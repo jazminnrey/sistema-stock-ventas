@@ -1,20 +1,17 @@
-import { Link } from 'react-router'
+import { useSession } from '@/features/auth/session-context'
 import { HealthStatus } from './HealthStatus'
 
 export function HomePage() {
+  const { user } = useSession()
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
-      <h1 className="text-3xl font-bold text-brand-ink">Stock y ventas</h1>
+    <section className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold text-brand-ink">Hola, {user?.name}</h1>
       <p className="text-muted">
-        Base del proyecto publicada. Las pantallas llegan sprint a sprint.
+        {user?.role === 'OWNER'
+          ? 'Desde acá vas a manejar el stock, los precios, las ventas y las usuarias.'
+          : 'Desde acá vas a ver el stock y cargar las ventas.'}
       </p>
       <HealthStatus />
-      <Link
-        to="/ingresar"
-        className="rounded-xl bg-brand px-4 py-3 text-center font-semibold text-white"
-      >
-        Ingresar
-      </Link>
-    </main>
+    </section>
   )
 }

@@ -8,7 +8,7 @@ RNF-07, RNF-12). Copias en [`../backlog.md`](../backlog.md) y [`../requerimiento
 Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 
 > Los criterios de aceptación (CA) salen del texto de los RF y de las tareas del Seguimiento. Lo que el plan
-> no define está en la **sección 2 (pendientes)**: no se programa hasta que jazmin lo confirme.
+> no definía se decidió el 10/12/2026 (sección 2) y está en el contrato, §8.3.
 
 ---
 
@@ -19,8 +19,8 @@ Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 | HU-01 | backend | jazmin | `main` (hecho) | `backend/prisma/`, `backend/src/health/` | Estructura, esquema, migración y seed hechos. Falta publicar y ordenar datos |
 | HU-01 | frontend | jazmin | `main` (hecho) | `frontend/src/features/home/` | Base hecha. Falta publicar |
 | HU-01 | infraestructura | jazmin | — | `render.yaml`, `frontend/vercel.json` | Falta crear cuentas y publicar |
-| HU-02 | backend | jazmin | `HU-02-login-roles` (PR #1) | `backend/src/auth/`, `backend/src/users/` | En revisión |
-| HU-02 | frontend | jazmin | `HU-02-login-roles` (PR #1) | `frontend/src/features/auth/`, `frontend/src/features/users/` | En revisión |
+| HU-02 | backend | jazmin | `HU-02-login-roles` (PR #1) | `backend/src/auth/`, `backend/src/users/` | En revisión. Falta el `code` en los errores (contrato §5) |
+| HU-02 | frontend | jazmin | `HU-02-login-roles` (PR #1) | `frontend/src/features/auth/`, `frontend/src/features/users/` | En revisión. Falta decidir por `code` y cambiar el `prompt` de contraseña por un formulario |
 
 ---
 
@@ -70,6 +70,8 @@ Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 | Login con JWT y roles jefa y empleada (Guards de NestJS) | 3 h | En revisión (PR #1) |
 | Menú distinto por rol y alta de usuarias por la jefa | 2 h | En revisión (PR #1) |
 | Probar los permisos con un usuario de cada rol | 1 h | En revisión (PR #1) |
+| Agregar `code` a cada error (backend) y usarlo en el front (contrato §5) | — | Por hacer |
+| Cambiar el `prompt` del navegador para la nueva contraseña por un formulario con campo oculto | — | Por hacer |
 
 ### Criterios de aceptación
 
@@ -84,6 +86,9 @@ Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 - **CA-02.7** (RNF-07) Las contraseñas se guardan cifradas y el permiso por rol se valida en el servidor, no solo
   en la pantalla.
 - **CA-02.8** (objetivo del sprint) La jefa y una empleada ven menús distintos según su rol.
+- **CA-02.9** (contrato §5) Cada error responde con su `code` de la tabla §5.1, y el front decide por `code`.
+- **CA-02.10** (contrato §8.3) Se cumplen las decisiones 1 a 6: sesión de 12 h, contraseña de 8 a 72,
+  formato del usuario, siempre una jefa activa, reactivación y cierre de sesiones al cambiar el rol.
 
 ---
 
@@ -94,23 +99,20 @@ ahora aunque el esquema ya tenga sus tablas.
 
 ---
 
-## 2. Pendientes (no programar hasta que jazmin confirme)
+## 2. Decisiones tomadas (10/12/2026)
 
-Estas reglas **no están en el plan**. La rama `HU-02-login-roles` ya tiene una propuesta para cada una,
-marcada como "propuesta" en el contrato (§8.3). Hay que aceptarlas o cambiarlas antes de mergear.
+Las aprobó jazmin. El detalle está en el contrato, §8.3.
 
-1. **Duración de la sesión.** Propuesta: access token de 15 minutos y sesión de 12 horas como máximo
-   (después hay que volver a ingresar). ¿Está bien para un turno del local?
-2. **Reglas de contraseña.** Propuesta: entre 8 y 72 caracteres, sin otras reglas.
-3. **Formato del usuario.** Propuesta: minúsculas, números, punto o guion bajo, de 3 a 30 (por ejemplo `zoe`).
-4. **Siempre una jefa activa.** Propuesta: no se puede dar de baja ni pasar a empleada a la última jefa
-   activa, y nadie puede darse de baja a sí misma ni cambiar su propio rol.
-5. **Reactivar usuarias.** El plan habla de baja lógica pero no de reactivar. La rama permite reactivar.
-   ¿Se deja?
-6. **Cambiar el rol cierra la sesión.** RF-02 lo pide para la contraseña; la rama lo hace también al cambiar el rol.
-7. **Códigos de error.** En Vitto Club cada error tenía un `code` (por ejemplo `INVALID_CREDENTIALS`) y el
-   front decidía por `code`. Hoy la API devuelve el formato de Nest sin `code`. ¿Lo agregamos?
-8. **Usuario de la jefa inicial.** El seed crea a la jefa con los datos de `SEED_OWNER_*`. Falta saber qué
-   nombre y usuario usar en producción.
-9. **Pantallas.** No hay prototipo de login, menú ni usuarias en el repo. ¿Se toma la demo que vio la clienta
-   como prototipo (y se sube a `docs/prototipo/`)?
+1. Sesión: access token de 15 minutos; sesión de 12 horas como máximo.
+2. Contraseña de 8 a 72 caracteres.
+3. Usuario en minúsculas, números, punto o guion bajo, de 3 a 30 (por ejemplo `zoe`).
+4. Siempre queda al menos una jefa activa; nadie se da de baja ni cambia su propio rol.
+5. Una usuaria dada de baja se puede reactivar.
+6. Cambiar el rol cierra las sesiones de esa usuaria.
+7. Cada error lleva un `code` (contrato §5).
+8. La jefa es **María**, usuario **`maria`**. Su contraseña la elige ella y no va al repo.
+9. La demo de la clienta es el prototipo del frontend: `docs/prototipo/demo.html`.
+
+## 3. Pendientes
+
+Ninguno de HU-01 ni HU-02.

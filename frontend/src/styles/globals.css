@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+/*
+ * Colores del local. Son provisorios hasta tener el logo (HU-15): se cambian solo acá
+ * y toda la app los toma. Se usan como clases de Tailwind: bg-brand, text-brand-ink, etc.
+ */
+@theme {
+  --color-brand: #c2185b;
+  --color-brand-soft: #fce4ec;
+  --color-brand-ink: #3b0a1f;
+  --color-bg: #fffafb;
+  --color-text: #1f1720;
+  --color-muted: #6b5e66;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+}

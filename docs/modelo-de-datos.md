@@ -1,0 +1,51 @@
+# Modelo de datos (etapa 1)
+
+Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqué.
+
+## Tablas
+
+| Tabla | Qué guarda | Requerimientos |
+|---|---|---|
+| `users` | Usuarias con rol `OWNER` (jefa) o `EMPLOYEE` (empleada). Baja lógica con `active`. | RF-01 a RF-06 |
+| `sessions` | Tokens de renovación (hasheados) de cada sesión abierta. Se revocan al cambiar la contraseña o dar de baja. | RF-02, RF-05 |
+| `store_settings` | Una sola fila: recargo de tarjeta por defecto (35%) y mínimo para avisar poco stock. | RF-12, RF-17 |
+| `categories` | Categorías de prendas. | RF-07, RF-11 |
+| `sizes` | Catálogo de talles con su orden: letras, números 34 a 60, talle único. | RF-10 |
+| `products` | Prenda: código (puede ser el de barras), nombre, categoría, costo, precio efectivo, tarjeta, promo y el % de recargo de su carga. | RF-07 a RF-09, RF-17, RF-19 |
+| `product_variants` | Prenda + talle + color, con su stock. Clave única (prenda, talle, color). | RF-10, RF-11 |
+| `product_price_history` | Cada cambio de precios, con quién y cuándo. | RNF-09 |
+| `stock_movements` | Cada cambio de stock con tipo, cantidad (+/-), stock resultante, motivo y usuaria. | RF-13, RF-14 |
+| `sales` | Venta: canal (local o Córdoba), lista de precios usada, total, vendedora, anulación. | RF-21, RF-25 a RF-27 |
+| `sale_items` | Línea: variante, cantidad y precio cobrado en ese momento. | RF-20, RF-21 |
+| `sale_payments` | Pagos de la venta; varios = pago mixto. Crédito en 1 o 3 cuotas. | RF-23, RF-24 |
+
+## Reglas que cuida la base (no solo el código)
+
+- El stock de una variante nunca queda negativo (`CHECK stock >= 0`), RNF-08.
+- Una venta anulada siempre tiene fecha, quién la anuló y motivo.
+- Cantidades y montos positivos; crédito solo con 1 o 3 cuotas, el resto sin cuotas.
+- `stock_movements` y `product_price_history` no se pueden editar ni borrar (trigger), RNF-09.
+- El stock de una variante solo se cambia en la misma transacción que registra su movimiento.
+- La plata es `Decimal(12,2)`, nunca `Float`.
+
+## Decisiones
+
+- **Color vacío en vez de NULL**: las prendas sin color usan `""`, porque en PostgreSQL dos NULL
+  no chocan en una clave única y se podrían duplicar variantes.
+- **El precio se guarda en la venta**: si la jefa cambia un precio, las ventas viejas no cambian (RF-20).
+- **Recargo por prenda**: `card_surcharge_pct` queda en cada prenda porque la jefa cambia el % según
+  la carga (35% por defecto, 28% la última). El precio tarjeta se calcula al cargar y ella lo puede
+  ajustar.
+- **Sin borrar**: prendas, variantes y usuarias se dan de baja con `active = false`.
+
+## Pendiente de definir con la clienta
+
+- **Pago mixto con crédito**: si una venta se paga mitad efectivo y mitad crédito, ¿qué precio se
+  aplica? La tabla lo soporta (precio por línea + lista usada), falta la regla (Sprint 3).
+- **3 cuotas**: si lleva un recargo distinto del precio tarjeta (RF-18).
+
+## Etapa 2 (sprints 6 y 7)
+
+Clientas, ventas a cuenta, pagos de deuda, señas y caja se agregan con su propia migración:
+`customers`, `customer_payments`, `reservations` y `cash_sessions`. Para eso `sales` va a sumar
+`customer_id` y `stock_movements` los tipos `RESERVATION` y `RESERVATION_RELEASE`.

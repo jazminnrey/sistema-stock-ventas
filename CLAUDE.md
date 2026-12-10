@@ -59,7 +59,7 @@ Si te contestan "decidí vos", proponé una opción y anotala en el resumen fina
 | **Las dos capas:** qué hace el sistema, permisos por rol (tabla 4.9), reglas de precios y stock, glosario | **Plan v0.4** (copia de trabajo) | `docs/requerimientos.md` |
 | Qué historias hay y en qué sprint van | **Product Backlog** (copia del Seguimiento) | `docs/backlog.md` |
 | Tablas, columnas, restricciones y por qué | **Modelo de datos** | `backend/prisma/schema.prisma` y `docs/modelo-de-datos.md` |
-| **Frontend:** cómo se ve una pantalla | **Todavía no hay prototipo en el repo** (pendiente #9 del Sprint 1) | Si el pedido no lo dice, preguntá |
+| **Frontend:** cómo se ve una pantalla, textos, qué ve cada rol | **Prototipo** (la demo que vio la clienta) | `docs/prototipo/demo.html` y su `LEEME.md` |
 | Cómo se escribe el código | Este archivo y el de la capa | `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md` |
 
 Los originales del plan y del seguimiento están en el Google Drive del proyecto. Cuando cambian, se
@@ -69,6 +69,8 @@ actualizan las copias de `docs/` en el mismo PR que el código que lo usa.
 
 | Choque | Qué manda |
 |---|---|
+| Contrato vs. prototipo, en datos, reglas, permisos o mensajes de error | **El contrato** |
+| Contrato vs. prototipo, en disposición, estilo o textos que el contrato no cita | **El prototipo** |
 | Contrato vs. requerimientos (RF) | **El contrato**, porque baja el RF a detalle. Si lo contradice (no solo lo detalla), frená y preguntá |
 | Criterio de `HISTORIAS_SPRINT_N.md` vs. contrato | **El contrato.** Avisá del choque en el resumen |
 | Contrato del sprint actual vs. uno anterior | **El del sprint actual**, en lo que cambia |
@@ -78,11 +80,13 @@ actualizan las copias de `docs/` en el mismo PR que el código que lo usa.
 
 ### 1.2 Lo que NO es fuente de verdad
 
-- Los datos de prueba del seed (`SEED_DEMO_DATA`) y los de la demo: son de ejemplo.
+- Los datos de prueba del seed (`SEED_DEMO_DATA`) y los datos de la demo (`docs/prototipo/`).
+- Los cálculos de la demo: precios, totales, pago mixto, caja. En la app los hace el backend.
 - El código o la estructura de Vitto Club u otro proyecto. Se toman las convenciones de este repo.
 - Lo que recuerdes de otras conversaciones.
-- Los datos reales del local (planillas del Drive, nombres y teléfonos de clientas): **no se cargan
-  en el repo ni en pruebas**. Para probar se usan datos ficticios.
+- Los datos reales del local (planillas del Drive, nombres y teléfonos de clientas): **no se suben al
+  repo ni se usan en pruebas**. Para probar se usan datos ficticios. (La demo trae algunos productos y
+  totales reales como ejemplo: no se copian al seed ni a los tests.)
 
 ### 1.3 Si falta un archivo
 
@@ -203,8 +207,8 @@ Si dudás, manda el contrato del sprint y, para lo que el contrato todavía no c
 **Convenciones técnicas**
 - Plata en `Decimal(12,2)`, nunca `float`. En el front se muestra en pesos (`$ 12.000`).
 - Fechas: la API responde ISO UTC; la pantalla muestra `dd/mm/aaaa hh:mm` en hora de Argentina.
-- Errores de la API: `{ statusCode, message, error }`; `message` puede ser `string` o `string[]`
-  (contrato S1 §5). Todavía no hay `code` por error (pendiente #7 del Sprint 1).
+- Errores de la API: `{ statusCode, code, message }` (contrato S1 §5). El front decide por `code`, nunca por
+  el texto. `message` es `string`, o `string[]` con `VALIDATION_ERROR`. Un `code` nuevo va al contrato del sprint.
 - Todo endpoint pide sesión salvo los marcados `@Public()`. Los de la jefa llevan `@Roles(UserRole.OWNER)`.
 
 ---

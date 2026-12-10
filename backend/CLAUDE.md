@@ -118,8 +118,9 @@ Al final de cada paso, revisá que no te desviaste del contrato.
 6. **Nunca devuelvas `passwordHash`.**
 7. **Permisos en el servidor** (RNF-07): todo endpoint pide sesión salvo `@Public()`. Un endpoint de la jefa
    lleva `@Roles(UserRole.OWNER)`. `@Public()` solo en lo que el contrato marca como público.
-8. **Errores** con las excepciones de Nest (`BadRequestException`, `UnauthorizedException`,
-   `ForbiddenException`, `NotFoundException`, `ConflictException`) y el mensaje exacto del contrato.
+8. **Errores** con el formato del contrato §5: `{ statusCode, code, message }`, con el `code` y el mensaje
+   exactos de la tabla del endpoint. Un `code` que no está en el contrato no se inventa: se pregunta.
+   (Cómo se arma en el código lo define HU-02 al implementar el §5; seguí lo que haya en `src/common/`.)
 9. **Validación global** con `whitelist` y `forbidNonWhitelisted`: un campo de más da 400.
 10. **Baja lógica**, nunca `delete` de usuarias, prendas ni variantes.
 11. **Variables nuevas** (si el contrato las pide) en `.env.example`, con comentario, y en `render.yaml` si

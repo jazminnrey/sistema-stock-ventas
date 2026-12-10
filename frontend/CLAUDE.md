@@ -24,11 +24,15 @@ de la raíz, preguntá.
 | Pregunta | Fuente |
 |---|---|
 | ¿A qué endpoint llamo? ¿Qué campos mando y cuáles llegan? ¿Qué error puede volver y qué muestro? ¿Qué rol ve esto? | **Contrato del sprint**, en `docs/sprint-N/API_CONTRACT_SPRINT_N.md` (y los de sprints anteriores para lo que ya existe) |
-| ¿Cómo se ve? ¿Qué texto dice? ¿Qué campos tiene y en qué orden? ¿Qué pasa al apretar el botón? ¿Qué se muestra vacío? | **Prototipo.** Todavía **no hay prototipo en el repo** (pendiente #9 del Sprint 1). Hasta que lo haya: lo que diga el pedido; si no lo dice, preguntá |
+| ¿Cómo se ve? ¿Qué texto dice? ¿Qué campos tiene y en qué orden? ¿Qué pasa al apretar el botón? ¿Qué se muestra vacío? ¿Qué ve cada rol? | **Prototipo:** la demo que vio la clienta, en `docs/prototipo/demo.html`. Leé `docs/prototipo/LEEME.md` antes de la primera pantalla. La demo no tiene ingreso ni usuarias: para esas, lo que diga el pedido |
 
 **Si no coinciden:**
 - Datos, reglas, permisos y mensajes de error → **el contrato**.
-- Disposición, estilos y textos que el contrato no cita → **el prototipo** (cuando exista).
+- Disposición, estilos y textos que el contrato no cita → **el prototipo**.
+
+Del prototipo **no** se toman sus datos (productos, clientas, totales), sus cálculos (precio tarjeta,
+pago mixto, caja) ni su código (es HTML con JavaScript a mano). Buscá con grep el texto que aparece en
+pantalla; la tabla de búsqueda está en el `LEEME.md`.
 
 **Si una pantalla, un texto o un estado no está en ninguna de las dos fuentes, preguntá.** No lo diseñes vos.
 
@@ -65,7 +69,7 @@ no está, preguntá antes de crearla.
    - Anotá los endpoints de la historia.
    - Anotá la forma exacta de cada respuesta.
    - Anotá cada caso de error: status y mensaje.
-2. **Cómo se ve.** Del prototipo (cuando exista) o del pedido: textos, campos, botones por rol, estados
+2. **Cómo se ve.** Del prototipo (o del pedido, si la pantalla no está en la demo): textos, campos, botones por rol, estados
    vacíos y de error. Lo que falte va a las dudas del Plan previo.
 3. **Tipos** del feature, **idénticos** al contrato §2: los mismos nombres, los nulos (`string | null`) y
    los enums como uniones de strings (`'OWNER' | 'EMPLOYEE'`).
@@ -93,8 +97,8 @@ no está, preguntá antes de crearla.
 3. **Sesión:** el access token vive **solo en memoria** (nunca `localStorage`). La API se llama siempre por
    `/api` relativo (proxy de Vite en local, rewrite de Vercel en producción) para que la cookie de sesión sea
    del mismo sitio.
-4. **Errores:** mostrá `apiErrorMessage(error)` cerca de donde pasó. `message` puede ser un arreglo. Hoy
-   no hay `code` (pendiente #7): si el contrato lo agrega, se decide por `code` y nunca por el texto.
+4. **Errores:** se decide por `code` (contrato §5), **nunca por el texto**. Para mostrar, el `message` que
+   manda el backend, cerca de donde pasó (`apiErrorMessage`). `message` puede ser un arreglo.
 5. **Fechas:** la API manda ISO UTC; la pantalla muestra `dd/mm/aaaa hh:mm` en hora de Argentina.
 6. **Plata:** pesos argentinos con `$` y separador de miles. El formato de entrada (si acepta coma decimal,
    puntos de miles, etc.) todavía no está definido: preguntá en la primera historia que lo necesite.

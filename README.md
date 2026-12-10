@@ -17,7 +17,7 @@ historia: `/historia HU-XX backend`. Más en `como-usar-claude.md`.
 |---|---|---|
 | `backend/` | API NestJS + Prisma (PostgreSQL) | Render (`render.yaml`) |
 | `frontend/` | React + Vite + Tailwind (shadcn/ui) | Vercel (`frontend/vercel.json`) |
-| `docs/` | Requerimientos, historias y modelo de datos | — |
+| `docs/` | Requerimientos, backlog, modelo de datos y una carpeta por sprint (historias y contrato de API) | — |
 
 La base de producción está en Neon (no en Render: la base gratis de Render vence a los 30 días).
 

@@ -6,7 +6,11 @@ Es un monorepo con:
 
 - `backend/`: API en NestJS 12 (ESM) con Prisma 7 y PostgreSQL. Módulos Nest simples, sin capas hexagonales.
 - `frontend/`: React 19 con Vite, Tailwind 4, shadcn/ui, TanStack Query y React Router.
-- `docs/`: requerimientos, historias, modelo de datos.
+- `docs/`: requerimientos, backlog, modelo de datos y una carpeta por sprint.
+
+**Sprint en curso: 1** (base técnica e inicio de sesión con roles). Las historias del sprint están en
+[`docs/sprint-1/HISTORIAS_SPRINT_1.md`](docs/sprint-1/HISTORIAS_SPRINT_1.md) y la API en
+[`docs/sprint-1/API_CONTRACT_SPRINT_1.md`](docs/sprint-1/API_CONTRACT_SPRINT_1.md).
 
 Además de este archivo, hay un `CLAUDE.md` en cada capa con sus reglas:
 
@@ -49,32 +53,57 @@ Si te contestan "decidí vos", proponé una opción y anotala en el resumen fina
 
 | Qué necesitás saber | Fuente | Dónde |
 |---|---|---|
-| Qué hace el sistema, permisos por rol, reglas de precios y stock, glosario | **Plan de proyecto v0.4** (copia de trabajo) | `docs/requerimientos.md` |
-| Qué hay que hacer en cada historia y en qué sprint | **Seguimiento de proyecto** (copia de trabajo) | `docs/historias.md` |
+| **Backend y frontend:** endpoints, cuerpos, respuestas, tipos, validaciones, mensajes de error, permisos por endpoint | **Contrato de API del sprint en curso** | `docs/sprint-N/API_CONTRACT_SPRINT_N.md` (hoy `docs/sprint-1/`) |
+| **Las dos capas:** lo que ya existe de sprints anteriores | Contrato de ese sprint | `docs/sprint-<anterior>/API_CONTRACT_SPRINT_<anterior>.md` |
+| **Las dos capas:** qué hay que hacer en cada historia, criterios de aceptación (CA-XX.n), rama, carpeta y estado | **Historias del sprint** | `docs/sprint-N/HISTORIAS_SPRINT_N.md` |
+| **Las dos capas:** qué hace el sistema, permisos por rol (tabla 4.9), reglas de precios y stock, glosario | **Plan v0.4** (copia de trabajo) | `docs/requerimientos.md` |
+| Qué historias hay y en qué sprint van | **Product Backlog** (copia del Seguimiento) | `docs/backlog.md` |
 | Tablas, columnas, restricciones y por qué | **Modelo de datos** | `backend/prisma/schema.prisma` y `docs/modelo-de-datos.md` |
-| Cómo se ve una pantalla | La demo que vio la clienta y lo que diga jazmin en el pedido | (fuera del repo: pedila si no está en el pedido) |
+| **Frontend:** cómo se ve una pantalla | **Todavía no hay prototipo en el repo** (pendiente #9 del Sprint 1) | Si el pedido no lo dice, preguntá |
 | Cómo se escribe el código | Este archivo y el de la capa | `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md` |
 
-Los originales del plan y del seguimiento están en el Google Drive del proyecto. Si una copia de `docs/`
-no coincide con lo que te dicen en el pedido, **manda lo que dice jazmin en el pedido** y avisá que
-`docs/` quedó desactualizado.
+Los originales del plan y del seguimiento están en el Google Drive del proyecto. Cuando cambian, se
+actualizan las copias de `docs/` en el mismo PR que el código que lo usa.
 
-### 1.1 Lo que NO es fuente de verdad
+### 1.1 Qué hacer cuando dos fuentes no coinciden
 
-- Los datos de prueba del seed (`SEED_DEMO_DATA`) ni los de la demo: son de ejemplo.
+| Choque | Qué manda |
+|---|---|
+| Contrato vs. requerimientos (RF) | **El contrato**, porque baja el RF a detalle. Si lo contradice (no solo lo detalla), frená y preguntá |
+| Criterio de `HISTORIAS_SPRINT_N.md` vs. contrato | **El contrato.** Avisá del choque en el resumen |
+| Contrato del sprint actual vs. uno anterior | **El del sprint actual**, en lo que cambia |
+| Código que ya existe vs. contrato | Hacé lo que pide tu historia según el contrato. Si hay que cambiar código de otra historia, frená y preguntá |
+| Una regla marcada *propuesta* o en "Pendientes" | **No está aprobada.** No la extiendas ni la uses en otra historia sin preguntar |
+| Algo que no está en ninguna fuente | **Preguntá** (sección 0) |
+
+### 1.2 Lo que NO es fuente de verdad
+
+- Los datos de prueba del seed (`SEED_DEMO_DATA`) y los de la demo: son de ejemplo.
 - El código o la estructura de Vitto Club u otro proyecto. Se toman las convenciones de este repo.
 - Lo que recuerdes de otras conversaciones.
 - Los datos reales del local (planillas del Drive, nombres y teléfonos de clientas): **no se cargan
   en el repo ni en pruebas**. Para probar se usan datos ficticios.
 
+### 1.3 Si falta un archivo
+
+Si no encontrás el contrato o las historias del sprint en la ruta indicada, **no sigas**. Avisá qué falta.
+No lo reconstruyas de memoria ni de otro documento.
+
 ---
 
 ## 2. Se trabaja por historia
 
-1. Cada pedido dice la **historia** (HU-XX) y la **capa** (backend, frontend o las dos). Si falta, preguntá.
-2. Buscá la historia en `docs/historias.md` y sus RF en `docs/requerimientos.md`.
-3. **Hacé solo esa historia.** Si encontrás algo de otra que falta o está mal, anotalo para el resumen.
-4. Si tu historia necesita algo de otra que no está hecha, frená y preguntá.
+1. **Cada pedido dice dos cosas:** la **historia** (HU-XX) y la **capa** (backend o frontend). Si falta
+   alguna, preguntá antes de leer código.
+2. Buscá la historia en `docs/sprint-N/HISTORIAS_SPRINT_N.md`. Frená y preguntá si:
+   - no está en el sprint en curso;
+   - un criterio depende de un punto de la sección "Pendientes";
+   - falta un dato que necesitás (rama, carpeta).
+3. **Hacé solo esa historia y solo esa capa.** Si encontrás algo de otra que falta o está mal, anotalo para el
+   resumen. No lo programes.
+4. **Si tu historia necesita algo de otra que no está hecha,** frená y preguntá.
+5. **Esquema compartido:** una tabla o columna nueva la agrega la historia que la necesita primero, y tiene
+   que estar en el contrato de su sprint. Si no está, preguntá.
 
 ---
 
@@ -83,49 +112,57 @@ no coincide con lo que te dicen en el pedido, **manda lo que dice jazmin en el p
 Mandá esto y **esperá el OK**:
 
 ```text
-PLAN PREVIO — HU-XX (backend | frontend) 
+PLAN PREVIO — HU-XX (backend | frontend)
 
-1. Lo que leí (citá el dato concreto: "RF-22: no se puede vender una variante sin stock")
+1. Lo que leí
+   - Contrato: secciones …
+   - Historias: HU-XX, criterios CA-XX.1 a CA-XX.n
    - Requerimientos: RF-…
-   - Historia: HU-XX
    - Modelo de datos: tablas …
    - Código existente que voy a tocar o reutilizar: …
-2. Lo que va a quedar funcionando (criterios verificables)
+2. Criterios que voy a cumplir: CA-XX.1 …, CA-XX.2 …
 3. Archivos que voy a crear o modificar (rutas completas)
 4. Pruebas que voy a escribir o correr
 5. Lo que NO voy a hacer (fuera de alcance o de otra historia)
 6. Dudas. Si hay alguna, no avanzo hasta tener la respuesta
 ```
 
+**Tiene que ser verificable.** Si citás una sección del contrato, poné el dato concreto. Por ejemplo:
+"§3.2.1: usuario inexistente, contraseña mala o usuaria dada de baja responden 401 con el mismo mensaje".
+No alcanza con "leí el contrato".
+
 ---
 
 ## 4. Reglas que no se negocian
 
-1. **No inventes** endpoints, campos, enums, textos ni roles. Si no está, preguntá.
-2. **Nada fuera de alcance** (`docs/requerimientos.md`, sección "Fuera de alcance"): facturación ARCA,
+1. **No inventes** endpoints, campos, enums, textos ni roles. Si no está en el contrato, preguntá.
+2. **No modifiques las fuentes de verdad** (`docs/sprint-*/`, `docs/requerimientos.md`, `docs/backlog.md`)
+   salvo que te lo pidan. Si te parece que algo está mal, decilo.
+3. **No toques la otra capa.** Una tarea de backend no modifica `frontend/`, y al revés.
+4. **Nada fuera de alcance** (`docs/requerimientos.md`, sección "Fuera de alcance"): facturación ARCA,
    tienda online, posnet o Mercado Pago, tickets, varias sucursales, etc. Si parece hacer falta, se pregunta.
-3. **No instales dependencias** sin permiso. Si te autorizan una, avisá en el resumen.
-4. **No cambies configuración compartida** sin preguntar: `tsconfig`, ESLint, oxlint, Vite, Jest,
+5. **No instales dependencias** sin permiso. Si te autorizan una, avisá en el resumen.
+6. **No cambies configuración compartida** sin preguntar: `tsconfig`, ESLint, oxlint, Vite, Jest,
    Docker, `render.yaml`, `vercel.json`, `.github/workflows/`.
-5. **Migraciones:** nunca edites una migración ya commiteada. Para cambiar el esquema, nueva migración con
+7. **Migraciones:** nunca edites una migración ya commiteada. Para cambiar el esquema, nueva migración con
    `npm run db:migrate -- --name descripcion`. Las restricciones que Prisma no sabe (CHECK, triggers) van a
    mano en el `migration.sql` nuevo.
-6. **Idioma:**
+8. **Idioma:**
    - Código en inglés: variables, funciones, archivos, modelos (`Product`, `ProductVariant`, `Sale`).
    - En castellano rioplatense: comentarios, mensajes de error de la API y textos de pantalla, con voseo
      ("Ingresá", "Buscá").
-7. **Nada de secretos** en el código, en los tests ni en `.env.example`. No escribas valores reales en `.env`.
-8. **Git:** no hagas `commit`, `push`, `merge` ni ramas salvo que te lo pidan. Si te piden un commit:
+9. **Nada de secretos** en el código, en los tests ni en `.env.example`. No escribas valores reales en `.env`.
+10. **Git:** no hagas `commit`, `push`, `merge` ni ramas salvo que te lo pidan. Si te piden un commit:
    - Conventional Commits con la historia: `feat(backend): HU-07 registrar venta`;
    - sin `Co-Authored-By` ni firmas.
-9. **Ramas:** `feature/HU-XX-descripcion-corta` (por ejemplo `feature/HU-07-registrar-venta`), con PR a `main`.
+11. **Ramas:** `feature/HU-XX-descripcion-corta` (por ejemplo `feature/HU-07-registrar-venta`), con PR a `main`.
    El CI tiene que pasar antes de mergear.
 
 ---
 
 ## 5. Reglas del negocio que más se olvidan
 
-Si dudás, manda `docs/requerimientos.md`.
+Si dudás, manda el contrato del sprint y, para lo que el contrato todavía no cubre, `docs/requerimientos.md`.
 
 **Roles (RF-06, tabla 4.9)**
 - Dos roles: `OWNER` (la jefa) y `EMPLOYEE` (empleadas: hoy Zoe y Angy).
@@ -166,7 +203,8 @@ Si dudás, manda `docs/requerimientos.md`.
 **Convenciones técnicas**
 - Plata en `Decimal(12,2)`, nunca `float`. En el front se muestra en pesos (`$ 12.000`).
 - Fechas: la API responde ISO UTC; la pantalla muestra `dd/mm/aaaa hh:mm` en hora de Argentina.
-- Errores de la API: `{ statusCode, message, error }`; `message` puede ser `string` o `string[]`.
+- Errores de la API: `{ statusCode, message, error }`; `message` puede ser `string` o `string[]`
+  (contrato S1 §5). Todavía no hay `code` por error (pendiente #7 del Sprint 1).
 - Todo endpoint pide sesión salvo los marcados `@Public()`. Los de la jefa llevan `@Roles(UserRole.OWNER)`.
 
 ---
@@ -204,7 +242,7 @@ Preguntas abiertas (para la clienta o para jazmin):
 Con el comando `/historia` (en `.claude/commands/historia.md`):
 
 ```text
-/historia HU-03 backend
+/historia HU-02 backend
 ```
 
 O a mano: ver `como-usar-claude.md`.

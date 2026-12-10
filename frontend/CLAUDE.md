@@ -1,73 +1,135 @@
 # CLAUDE.md — Frontend
 
-Completa al [`CLAUDE.md` de la raíz](../CLAUDE.md). Leé los dos. Si algo de acá choca con el de la raíz,
-preguntá.
+Este archivo completa al [`CLAUDE.md` de la raíz](../CLAUDE.md). Leé los dos. Si algo de acá choca con el
+de la raíz, preguntá.
 
-**Stack:** React 19, Vite 8, TypeScript, Tailwind 4, shadcn/ui (config en `components.json`),
-TanStack Query, React Router 8, axios.
+**Stack:**
+- React 19 con Vite 8 y TypeScript.
+- Tailwind CSS 4 y shadcn/ui (configuración en `components.json`; todavía sin componentes agregados).
+- React Router 8.
+- TanStack Query.
+- Axios (una sola instancia, en `src/shared/api/client.ts`).
 
-> **Estado:** en `main` está la base (inicio y estado del servidor). La sesión, `RequireSession`,
-> `AppLayout` y `apiErrorMessage` llegan con HU-02 (PR #1, rama `HU-02-login-roles`).
+> **Estado:** en `main` está la base (inicio con el estado del servidor). La sesión, `RequireSession`,
+> `AppLayout`, `apiErrorMessage` y las pantallas de ingreso y usuarias llegan con HU-02 (PR #1, rama
+> `HU-02-login-roles`).
+>
+> **A diferencia de Vitto Club, todavía no hay** React Hook Form, Zod ni MSW. Si una historia los
+> necesita, se pregunta antes (sección 4, regla 10).
 
 ---
 
-## 1. Estructura
+## 1. Dos fuentes de verdad, cada una para lo suyo
+
+| Pregunta | Fuente |
+|---|---|
+| ¿A qué endpoint llamo? ¿Qué campos mando y cuáles llegan? ¿Qué error puede volver y qué muestro? ¿Qué rol ve esto? | **Contrato del sprint**, en `docs/sprint-N/API_CONTRACT_SPRINT_N.md` (y los de sprints anteriores para lo que ya existe) |
+| ¿Cómo se ve? ¿Qué texto dice? ¿Qué campos tiene y en qué orden? ¿Qué pasa al apretar el botón? ¿Qué se muestra vacío? | **Prototipo.** Todavía **no hay prototipo en el repo** (pendiente #9 del Sprint 1). Hasta que lo haya: lo que diga el pedido; si no lo dice, preguntá |
+
+**Si no coinciden:**
+- Datos, reglas, permisos y mensajes de error → **el contrato**.
+- Disposición, estilos y textos que el contrato no cita → **el prototipo** (cuando exista).
+
+**Si una pantalla, un texto o un estado no está en ninguna de las dos fuentes, preguntá.** No lo diseñes vos.
+
+---
+
+## 2. Estructura
 
 ```text
 frontend/src/
   app/
-    main.tsx               # providers (Query, sesión, router)
-    router.tsx             # rutas; las privadas van dentro de RequireSession
-    layouts/AppLayout.tsx  # encabezado y menú según el rol
-  features/<feature>/      # una carpeta por pantalla o grupo: auth, users, products, sales...
-    XxxPage.tsx
-    componentes, hooks y llamadas a la API del feature
+    main.tsx                 # QueryClient, SessionProvider, RouterProvider
+    router.tsx               # rutas; las privadas van dentro de RequireSession
+    layouts/AppLayout.tsx    # encabezado, salir y MENU según el rol
+  features/<feature>/        # una carpeta por pantalla o grupo
+    <Xxx>Page.tsx
+    (componentes, hooks y llamadas a la API del feature)
   shared/
-    api/client.ts          # axios con token, renovación de sesión y apiErrorMessage
-    lib/utils.ts           # cn()
-    components/ui/         # componentes de shadcn/ui (se agregan con `npx shadcn add ...`)
-  styles/globals.css       # Tailwind y colores del local (@theme)
+    api/client.ts            # axios: token en memoria, renovación ante 401, apiErrorMessage
+    lib/utils.ts             # cn()
+    components/ui/           # componentes de shadcn/ui, cuando se agreguen
+  styles/globals.css         # Tailwind y colores del local (@theme)
 ```
 
-Un feature no importa archivos internos de otro: si hace falta compartir, va a `shared/`.
+Features que existen (con HU-02): `auth`, `home`, `users`.
+
+**Carpeta de un feature nuevo:** la dice la tabla de asignaciones de `HISTORIAS_SPRINT_N.md` (sección 0). Si
+no está, preguntá antes de crearla.
 
 ---
 
-## 2. Paso a paso de una pantalla
+## 3. Paso a paso de una historia de frontend
 
-1. Leé la historia, sus RF y lo que diga el pedido sobre cómo se ve (la demo de la clienta).
-2. Tipos del feature iguales a lo que devuelve el backend (mirá el controller y el servicio).
-3. Llamadas con `api` de `@/shared/api/client` y hooks de TanStack Query (`useQuery`, `useMutation`;
-   `invalidateQueries` después de guardar).
-4. Componentes y página. Primero el celular: se usa sobre todo desde el celu en el local (RNF-03).
-5. Ruta en `app/router.tsx`, con `RequireSession roles={['OWNER']}` si es solo de la jefa, y el ítem en
-   el `MENU` de `AppLayout` con sus roles.
-6. Probá a mano con el backend local (`npm run dev` en las dos capas), con una usuaria de cada rol.
-7. `npm run lint` y `npm run build`.
-
----
-
-## 3. Reglas del frontend
-
-1. **El front no decide permisos ni precios.** Oculta lo que el rol no usa, pero el control real es del
-   backend. Los totales y el precio por medio de pago los calcula el backend; el front solo los muestra.
-2. **El access token vive en memoria**, nunca en `localStorage`. La API se llama siempre por `/api`
-   relativo (proxy de Vite en local, rewrite de Vercel en producción) para que la cookie sea del mismo sitio.
-3. **Errores:** mostrá `apiErrorMessage(error)` cerca de donde pasó.
-4. **Mostrar plata** como pesos argentinos: `new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' })`.
-5. **Fechas** en `dd/mm/aaaa hh:mm`, hora de Argentina.
-6. **Colores** solo con las variables de `globals.css` (`bg-brand`, `text-brand-ink`, `text-muted`...).
-   Cuando llegue el logo se cambian ahí (HU-15).
-7. **Mostrador primero:** botones grandes, pocos pasos. Registrar una venta en 3 pasos como máximo (RNF-01).
-8. **Textos** en castellano con voseo: "Ingresá", "Buscá", "Guardá".
-9. **Componentes de shadcn/ui:** se agregan con `npx shadcn add <componente>` (pedí permiso: es una
-   dependencia nueva) y quedan en `shared/components/ui/`.
+1. **Contrato.**
+   - Anotá los endpoints de la historia.
+   - Anotá la forma exacta de cada respuesta.
+   - Anotá cada caso de error: status y mensaje.
+2. **Cómo se ve.** Del prototipo (cuando exista) o del pedido: textos, campos, botones por rol, estados
+   vacíos y de error. Lo que falte va a las dudas del Plan previo.
+3. **Tipos** del feature, **idénticos** al contrato §2: los mismos nombres, los nulos (`string | null`) y
+   los enums como uniones de strings (`'OWNER' | 'EMPLOYEE'`).
+4. **API:** llamadas con `api` de `@/shared/api/client` y hooks de TanStack Query (`useQuery`,
+   `useMutation`). Después de una mutación, invalidá las consultas afectadas.
+5. **Validación de formularios:** la de la pantalla **nunca puede ser más estricta que la del backend**
+   (contrato §3). Los mensajes, los del contrato.
+6. **Componentes y página.** Celular primero (RNF-03): se usa sobre todo desde el celu en el local.
+7. **Ruta** en `app/router.tsx`, dentro de `RequireSession` con los `roles` que dice el contrato §4.1, y la
+   entrada del `MENU` de `AppLayout` solo para esos roles.
+8. **Recorrido manual** con el backend local, criterio por criterio de la historia (sección 5).
+9. **Verificación** (sección 5).
 
 ---
 
-## 4. Verificar (desde `frontend/`)
+## 4. Reglas del frontend que no se negocian
+
+1. **No calcules lo que calcula el backend:** precio según el medio de pago, recargo, totales, stock
+   disponible, si se puede vender. La pantalla muestra lo que llega. Si el contrato no dice que el front
+   calcula algo, no lo calcula.
+2. **Roles:**
+   - Se tipan con `Role` (`'OWNER' | 'EMPLOYEE'`) de `@/shared/api/client`.
+   - En pantalla se dice "Jefa" y "Empleada".
+   - Que un botón no se vea no reemplaza al `403` del backend: hacen falta las dos cosas.
+3. **Sesión:** el access token vive **solo en memoria** (nunca `localStorage`). La API se llama siempre por
+   `/api` relativo (proxy de Vite en local, rewrite de Vercel en producción) para que la cookie de sesión sea
+   del mismo sitio.
+4. **Errores:** mostrá `apiErrorMessage(error)` cerca de donde pasó. `message` puede ser un arreglo. Hoy
+   no hay `code` (pendiente #7): si el contrato lo agrega, se decide por `code` y nunca por el texto.
+5. **Fechas:** la API manda ISO UTC; la pantalla muestra `dd/mm/aaaa hh:mm` en hora de Argentina.
+6. **Plata:** pesos argentinos con `$` y separador de miles. El formato de entrada (si acepta coma decimal,
+   puntos de miles, etc.) todavía no está definido: preguntá en la primera historia que lo necesite.
+7. **Colores** solo con las variables de `styles/globals.css` (`bg-brand`, `text-brand-ink`, `text-muted`…).
+   Son provisorios hasta tener el logo (HU-15).
+8. **Mostrador primero:** botones grandes, pocos pasos. Registrar una venta en 3 pasos como máximo (RNF-01).
+9. **Textos** en castellano con voseo: "Ingresá", "Buscá", "Guardá".
+10. **No instales dependencias** sin permiso: ni React Hook Form, ni Zod, ni MSW, ni librerías de
+    componentes, fechas o gráficos. Los componentes de shadcn/ui se agregan con `npx shadcn add <nombre>`,
+    también con permiso, y quedan en `shared/components/ui/`.
+11. **Imports:** alias `@/`. Un feature no importa archivos internos de otro: lo compartido va a `shared/`.
+12. **Accesibilidad:** cada input con su `label`; los botones de solo ícono con `aria-label`; el color no es
+    la única señal (un "sin stock" lleva texto, no solo rojo).
+13. **No toques `backend/`.**
+
+---
+
+## 5. Verificar (desde `frontend/`)
 
 ```bash
-npm run lint
-npm run build
+npm run lint      # ESLint
+npm run build     # tsc -b + vite build: tiene que compilar sin errores
+npm run dev       # con el backend local levantado, para el recorrido manual
 ```
+
+**El frontend no tiene framework de tests.** Si hace falta uno, se pregunta. El CI corre `npm ci`, lint y
+build en cada PR.
+
+La verificación es un **recorrido manual** con el backend local. Por cada criterio de la historia:
+1. qué hiciste;
+2. con qué rol (la jefa del seed y la empleada de prueba de `SEED_DEMO_DATA`);
+3. qué viste.
+
+También probá:
+- cada caso de error del contrato;
+- cada rol que ve la pantalla, y que el otro rol no la ve;
+- el estado vacío y el de carga;
+- la pantalla en el ancho de un celular.

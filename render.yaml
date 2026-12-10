@@ -1,0 +1,18 @@
+# Blueprint de Render para el backend (plan gratuito). La base NO va en Render (vence a los
+# 30 días): DATABASE_URL apunta a Neon y se carga a mano en el panel de Render.
+services:
+  - type: web
+    name: stock-ventas-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build && npx prisma migrate deploy
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

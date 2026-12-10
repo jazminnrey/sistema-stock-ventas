@@ -12,7 +12,7 @@ Drive del proyecto. Cada commit menciona su historia, por ejemplo `HU-01: esquem
 |---|---|---|
 | `backend/` | API NestJS + Prisma (PostgreSQL) | Render (`render.yaml`) |
 | `frontend/` | React + Vite + Tailwind (shadcn/ui) | Vercel (`frontend/vercel.json`) |
-| `docs/` | Modelo de datos y decisiones técnicas | — |
+| `docs/` | Requerimientos, historias y modelo de datos | — |
 
 La base de producción está en Neon (no en Render: la base gratis de Render vence a los 30 días).
 

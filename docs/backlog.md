@@ -1,4 +1,4 @@
-# Historias de usuario y sprints
+# Product Backlog y sprints
 
 Copia de trabajo del **Seguimiento de proyecto** (Google Drive). Cada historia tiene su issue en Jira
 con el mismo ID y cada commit la menciona (por ejemplo `HU-07`).
@@ -46,25 +46,8 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | 6 | Clientas, ventas a cuenta y señas | HU-19 a HU-22 | 22 h | — |
 | 7 | Caja por turno, carga de deudas y entrega final | HU-23, HU-24 | 14 h + margen | Etapa 2 |
 
-## Sprint 1
+## Detalle de cada sprint
 
-**Objetivo:** que la jefa y una empleada puedan entrar a la app publicada con su usuario y vean
-pantallas distintas según su rol.
+Cada sprint tiene su carpeta con las historias y el contrato de API:
 
-| Tarea | Historia | Estimación | Estado |
-|---|---|---|---|
-| Crear el repositorio y el proyecto web | HU-01 | 1 h | Por hacer |
-| Crear las cuentas de Vercel, Render y Neon a nombre del local | HU-01 | 1 h | Por hacer |
-| Diseñar las tablas: prendas, variantes, ventas, detalle, pagos, movimientos de stock y usuarias | HU-01 | 3 h | Por hacer |
-| Publicar la app vacía y verificar que abre en compu y celular | HU-01 | 1 h | Por hacer |
-| Ordenar los datos del Drive para la carga (categorías, precios, códigos) | HU-01 | 2 h | Por hacer |
-| Pantalla de inicio de sesión | HU-02 | 2 h | Por hacer |
-| Login con JWT y roles jefa y empleada (Guards de NestJS) | HU-02 | 3 h | Por hacer |
-| Menú distinto por rol y alta de usuarias por la jefa | HU-02 | 2 h | Por hacer |
-| Probar los permisos con un usuario de cada rol | HU-02 | 1 h | Por hacer |
-
-### Estado en el repo
-
-- HU-01: estructura, esquema y migración inicial en `main`. Falta crear las cuentas de Neon, Render
-  y Vercel, publicar y ordenar los datos del Drive.
-- HU-02: backend y frontend en la rama `HU-02-login-roles` (PR #1), sin mergear.
+- [`docs/sprint-1/`](sprint-1/): `HISTORIAS_SPRINT_1.md` y `API_CONTRACT_SPRINT_1.md`.

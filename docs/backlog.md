@@ -50,4 +50,5 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 
 Cada sprint tiene su carpeta con las historias y el contrato de API:
 
-- [`docs/sprint-1/`](sprint-1/): `HISTORIAS_SPRINT_1.md` y `API_CONTRACT_SPRINT_1.md`.
+- [`docs/sprint-1/`](sprint-1/): `HISTORIAS_SPRINT_1.md` y `API_CONTRACT_SPRINT_1.md` (cerrado el 11/12/2026).
+- [`docs/sprint-2/`](sprint-2/): `HISTORIAS_SPRINT_2.md` y `API_CONTRACT_SPRINT_2.md` (en curso, 11/12 al 18/12/2026).

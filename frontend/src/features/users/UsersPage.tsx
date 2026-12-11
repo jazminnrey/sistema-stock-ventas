@@ -1,12 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useSession } from '@/features/auth/session-context'
-import { api, apiErrorMessage, type Role, type SessionUser } from '@/shared/api/client'
-
-type UserRow = SessionUser & { active: boolean }
-
-const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }
-const input = 'rounded-lg border border-brand-soft px-3 py-2 text-base'
+import { api, apiErrorCode, apiErrorMessage } from '@/shared/api/client'
+import { ChangePasswordDialog } from './ChangePasswordDialog'
+import { CreateUserForm } from './CreateUserForm'
+import { ROLE_LABEL, type UserRow } from './types'
 
 /** RF-01 a RF-03: la jefa da de alta, cambia la contraseña y da de baja a las usuarias. */
 export function UsersPage() {
@@ -18,54 +16,49 @@ export function UsersPage() {
   })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['users'] })
 
+  // Aviso general, arriba de la pantalla: un error o la confirmación de un cambio.
   const [error, setError] = useState<string | null>(null)
-  const create = useMutation({
-    mutationFn: (body: { name: string; username: string; password: string; role: Role }) =>
-      api.post('/users', body),
-    onSuccess: refresh,
-    onError: (e) => setError(apiErrorMessage(e)),
-  })
+  const [notice, setNotice] = useState<string | null>(null)
+  const [passwordTarget, setPasswordTarget] = useState<UserRow | null>(null)
+
+  function clearMessages() {
+    setError(null)
+    setNotice(null)
+  }
+
   const toggle = useMutation({
     mutationFn: (u: UserRow) =>
       u.active ? api.delete(`/users/${u.id}`) : api.post(`/users/${u.id}/reactivate`),
     onSuccess: refresh,
-    onError: (e) => setError(apiErrorMessage(e)),
-  })
-  const changePassword = useMutation({
-    mutationFn: ({ id, password }: { id: number; password: string }) =>
-      api.patch(`/users/${id}`, { password }),
-    onSuccess: () => setError(null),
-    onError: (e) => setError(apiErrorMessage(e)),
+    onError: (e) => {
+      setError(apiErrorMessage(e))
+      // La lista quedó vieja: alguien más la cambió.
+      if (apiErrorCode(e) === 'USER_NOT_FOUND') refresh()
+    },
   })
 
-  function onCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const formEl = event.currentTarget
-    const form = new FormData(formEl)
-    setError(null)
-    create.mutate(
-      {
-        name: String(form.get('name')),
-        username: String(form.get('username')).trim().toLowerCase(),
-        password: String(form.get('password')),
-        role: form.get('role') as Role,
-      },
-      { onSuccess: () => formEl.reset() },
-    )
+  function onToggle(u: UserRow) {
+    clearMessages()
+    toggle.mutate(u)
   }
 
   function onChangePassword(u: UserRow) {
-    const password = window.prompt(`Nueva contraseña para ${u.name} (mínimo 8 caracteres)`)
-    if (password) changePassword.mutate({ id: u.id, password })
+    clearMessages()
+    setPasswordTarget(u)
   }
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-brand-ink">Usuarias</h1>
+      <h1 className="text-2xl font-bold text-brand-ink">Usuarios</h1>
 
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-ink">
+          {notice}
         </p>
       )}
 
@@ -90,7 +83,7 @@ export function UsersPage() {
                     Cambiar contraseña
                   </button>
                 )}
-                <button className="text-brand-ink" onClick={() => toggle.mutate(u)}>
+                <button className="text-brand-ink" onClick={() => onToggle(u)}>
                   {u.active ? 'Dar de baja' : 'Reactivar'}
                 </button>
               </div>
@@ -99,39 +92,24 @@ export function UsersPage() {
         ))}
       </ul>
 
-      <form onSubmit={onCreate} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="font-semibold text-brand-ink">Nueva usuaria</h2>
-        <input name="name" required placeholder="Nombre" className={input} />
-        <input
-          name="username"
-          required
-          placeholder="Usuario (ej.: zoe)"
-          autoCapitalize="none"
-          pattern="[a-z0-9._]{3,30}"
-          title="Minúsculas, números, punto o guion bajo (3 a 30)"
-          className={input}
+      {passwordTarget && (
+        <ChangePasswordDialog
+          key={passwordTarget.id}
+          user={passwordTarget}
+          onClose={() => setPasswordTarget(null)}
+          onChanged={(u) => {
+            setPasswordTarget(null)
+            setNotice(`Listo: ${u.name} tiene que ingresar con la nueva contraseña`)
+          }}
+          onUserGone={(message) => {
+            setPasswordTarget(null)
+            setError(message)
+            refresh()
+          }}
         />
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          placeholder="Contraseña (mínimo 8)"
-          autoComplete="new-password"
-          className={input}
-        />
-        <select name="role" defaultValue="EMPLOYEE" className={input}>
-          <option value="EMPLOYEE">Empleada</option>
-          <option value="OWNER">Jefa</option>
-        </select>
-        <button
-          type="submit"
-          disabled={create.isPending}
-          className="rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-60"
-        >
-          Crear usuaria
-        </button>
-      </form>
+      )}
+
+      <CreateUserForm onSubmitStart={clearMessages} onCreated={refresh} onError={setError} />
     </section>
   )
 }

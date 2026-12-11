@@ -45,7 +45,7 @@ describe('HttpExceptionFilter (contrato §5)', () => {
       new ApiException(
         HttpStatus.CONFLICT,
         'USERNAME_TAKEN',
-        'Ya existe una usuaria con ese usuario',
+        'Ya existe un usuario con ese nombre de usuario',
       ),
       host,
     );
@@ -54,7 +54,7 @@ describe('HttpExceptionFilter (contrato §5)', () => {
       body: {
         statusCode: 409,
         code: 'USERNAME_TAKEN',
-        message: 'Ya existe una usuaria con ese usuario',
+        message: 'Ya existe un usuario con ese nombre de usuario',
       },
     });
   });

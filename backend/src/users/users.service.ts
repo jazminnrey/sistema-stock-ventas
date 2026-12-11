@@ -56,7 +56,7 @@ export class UsersService {
         throw new ApiException(
           HttpStatus.CONFLICT,
           'USERNAME_TAKEN',
-          'Ya existe una usuaria con ese usuario',
+          'Ya existe un usuario con ese nombre de usuario',
         );
       }
       throw error;
@@ -139,7 +139,7 @@ export class UsersService {
       throw new ApiException(
         HttpStatus.NOT_FOUND,
         'USER_NOT_FOUND',
-        'No existe esa usuaria',
+        'No existe ese usuario',
       );
     }
     return user;

@@ -25,7 +25,9 @@ export class CreateUserDto {
   @MinLength(8, {
     message: 'La contraseña tiene que tener al menos 8 caracteres',
   })
-  @MaxLength(72)
+  @MaxLength(72, {
+    message: 'La contraseña puede tener hasta 72 caracteres',
+  })
   password: string;
 
   @IsEnum(UserRole)

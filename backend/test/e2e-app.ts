@@ -1,4 +1,4 @@
-import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { UserRole } from '@prisma/client';
@@ -18,13 +18,7 @@ export async function createTestApp(): Promise<{
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   app.setGlobalPrefix('api');
   app.use(cookieParser());
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  // La validación global y el filtro de errores vienen con AppModule.
   await app.init();
   return { app, prisma: app.get(PrismaService) };
 }

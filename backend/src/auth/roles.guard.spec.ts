@@ -1,5 +1,6 @@
-import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
+import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ApiException } from '../common/api-exception.js';
 import { RolesGuard } from './roles.guard.js';
 
 function contextFor(role: string | undefined): ExecutionContext {
@@ -28,8 +29,17 @@ describe('RolesGuard', () => {
 
   it('frena a la empleada en una ruta de jefa', () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['OWNER']);
-    expect(() => guard.canActivate(contextFor('EMPLOYEE'))).toThrow(
-      ForbiddenException,
-    );
+    let thrown: unknown;
+    try {
+      guard.canActivate(contextFor('EMPLOYEE'));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ApiException);
+    expect((thrown as ApiException).getResponse()).toEqual({
+      statusCode: 403,
+      code: 'FORBIDDEN',
+      message: 'No tenés permiso para esta acción',
+    });
   });
 });

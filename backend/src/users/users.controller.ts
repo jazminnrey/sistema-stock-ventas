@@ -5,13 +5,13 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser, Roles } from '../common/decorators.js';
+import { ParseIdPipe } from '../common/validation.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UsersService } from './users.service.js';
@@ -34,7 +34,7 @@ export class UsersController {
 
   @Patch(':id')
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseIdPipe) id: number,
     @Body() dto: UpdateUserDto,
     @CurrentUser() actor: AuthUser,
   ) {
@@ -44,7 +44,7 @@ export class UsersController {
   @Delete(':id')
   @HttpCode(204)
   deactivate(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseIdPipe) id: number,
     @CurrentUser() actor: AuthUser,
   ) {
     return this.users.deactivate(id, actor.id);
@@ -52,7 +52,7 @@ export class UsersController {
 
   @Post(':id/reactivate')
   @HttpCode(200)
-  reactivate(@Param('id', ParseIntPipe) id: number) {
+  reactivate(@Param('id', ParseIdPipe) id: number) {
     return this.users.reactivate(id);
   }
 }

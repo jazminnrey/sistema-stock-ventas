@@ -5,17 +5,19 @@ de la raíz, preguntá.
 
 **Stack:**
 - React 19 con Vite 8 y TypeScript.
-- Tailwind CSS 4 y shadcn/ui (configuración en `components.json`; todavía sin componentes agregados).
+- Tailwind CSS 4 y shadcn/ui (configuración en `components.json`; por ahora solo `dialog`).
+- React Hook Form y Zod (con `@hookform/resolvers`) para formularios, desde HU-02.
 - React Router 8.
 - TanStack Query.
 - Axios (una sola instancia, en `src/shared/api/client.ts`).
 
-> **Estado:** en `main` está la base (inicio con el estado del servidor). La sesión, `RequireSession`,
-> `AppLayout`, `apiErrorMessage` y las pantallas de ingreso y usuarias llegan con HU-02 (PR #1, rama
-> `HU-02-login-roles`).
+> **Estado:** en `main` están la base, la sesión, `RequireSession`, `AppLayout`, `apiErrorMessage` y las
+> pantallas de ingreso y usuarias (HU-02, PR #1). `apiErrorCode`, el diálogo de shadcn y el formulario de
+> contraseña con React Hook Form y Zod llegan con la rama `feature/HU-02-formulario-contrasena`.
 >
-> **A diferencia de Vitto Club, todavía no hay** React Hook Form, Zod ni MSW. Si una historia los
-> necesita, se pregunta antes (sección 4, regla 10).
+> **Todavía no hay** MSW ni otros componentes de shadcn. Si una historia los necesita, se pregunta antes
+> (sección 4, regla 10). Ojo: `npx shadcn add` puede instalar paquetes de más (al agregar `dialog` instaló
+> uno llamado `cn` y apuntó a un `button` que no existe): revisá `package.json` y los imports después.
 
 ---
 
@@ -97,7 +99,7 @@ no está, preguntá antes de crearla.
 3. **Sesión:** el access token vive **solo en memoria** (nunca `localStorage`). La API se llama siempre por
    `/api` relativo (proxy de Vite en local, rewrite de Vercel en producción) para que la cookie de sesión sea
    del mismo sitio.
-4. **Errores:** se decide por `code` (contrato §5), **nunca por el texto**. Para mostrar, el `message` que
+4. **Errores:** se decide por `code` (contrato §5) con `apiErrorCode(e)`, **nunca por el texto**. Para mostrar, el `message` que
    manda el backend, cerca de donde pasó (`apiErrorMessage`). `message` puede ser un arreglo.
 5. **Fechas:** la API manda ISO UTC; la pantalla muestra `dd/mm/aaaa hh:mm` en hora de Argentina.
 6. **Plata:** pesos argentinos con `$` y separador de miles. El formato de entrada (si acepta coma decimal,

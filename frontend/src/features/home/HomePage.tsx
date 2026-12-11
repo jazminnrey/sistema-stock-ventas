@@ -8,7 +8,7 @@ export function HomePage() {
       <h1 className="text-2xl font-bold text-brand-ink">Hola, {user?.name}</h1>
       <p className="text-muted">
         {user?.role === 'OWNER'
-          ? 'Desde acá vas a manejar el stock, los precios, las ventas y las usuarias.'
+          ? 'Desde acá vas a manejar el stock, los precios, las ventas y los usuarios.'
           : 'Desde acá vas a ver el stock y cargar las ventas.'}
       </p>
       <HealthStatus />

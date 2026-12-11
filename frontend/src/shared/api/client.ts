@@ -4,7 +4,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
  * Cliente HTTP de la API.
  * - El access token vive solo en memoria (no en localStorage) y va en Authorization.
  * - El token de renovación es una cookie httpOnly: withCredentials la manda sola.
- * - Si una llamada vuelve 401, se renueva la sesión una vez y se reintenta.
+ * - Si una llamada vuelve UNAUTHENTICATED o SESSION_EXPIRED, se renueva la sesión una vez y se reintenta.
  */
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
@@ -53,10 +53,49 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+/** Los `code` de error de la API (contrato S1 §5.1). */
+export type ErrorCode =
+  | 'VALIDATION_ERROR'
+  | 'INVALID_CREDENTIALS'
+  | 'UNAUTHENTICATED'
+  | 'SESSION_EXPIRED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'USER_NOT_FOUND'
+  | 'USERNAME_TAKEN'
+  | 'CANNOT_CHANGE_OWN_ROLE'
+  | 'CANNOT_DEACTIVATE_SELF'
+  | 'LAST_OWNER'
+  | 'INTERNAL_ERROR'
+
+/** Cuerpo de todo error de la API (contrato S1 §5). */
+export interface ApiErrorBody {
+  statusCode: number
+  code: ErrorCode
+  /** `string[]` solo con VALIDATION_ERROR. */
+  message: string | string[]
+}
+
+/**
+ * El `code` del error de la API, o `null` si no hubo respuesta (sin conexión) o no es un error
+ * de la API. Las pantallas deciden por esto, nunca por el texto (contrato §5).
+ */
+export function apiErrorCode(error: unknown): ErrorCode | null {
+  if (error instanceof AxiosError) {
+    const code = (error.response?.data as Partial<ApiErrorBody> | undefined)?.code
+    if (typeof code === 'string') return code
+  }
+  return null
+}
+
+/** Sin token o con el token vencido: se puede intentar renovar la sesión con la cookie. */
+const RENEWABLE: ErrorCode[] = ['UNAUTHENTICATED', 'SESSION_EXPIRED']
+
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const config = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined
   const isAuthCall = config?.url?.startsWith('/auth/')
-  if (error.response?.status !== 401 || !config || config._retried || isAuthCall) {
+  const code = apiErrorCode(error)
+  if (!code || !RENEWABLE.includes(code) || !config || config._retried || isAuthCall) {
     throw error
   }
   config._retried = true

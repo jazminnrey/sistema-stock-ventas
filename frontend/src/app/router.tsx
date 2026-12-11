@@ -16,7 +16,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       {
-        path: '/usuarias',
+        path: '/usuarios',
         element: (
           <RequireSession roles={['OWNER']}>
             <UsersPage />

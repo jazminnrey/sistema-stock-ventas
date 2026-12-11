@@ -1,7 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
 import type { User } from '@prisma/client';
+import { ApiException } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { authConfig } from './auth.config.js';
 import type { AuthUser } from './auth-user.js';
@@ -23,6 +24,15 @@ export interface SessionTokens {
 
 /** Hash fijo para comparar cuando el usuario no existe: así tarda lo mismo y no revela cuáles existen. */
 const DUMMY_HASH = bcrypt.hashSync('usuario-inexistente', 10);
+
+/** 401 SESSION_EXPIRED: token vencido o inválido, sesión cerrada o refresh inválido (contrato §5.1). */
+export function sessionExpired(): ApiException {
+  return new ApiException(
+    HttpStatus.UNAUTHORIZED,
+    'SESSION_EXPIRED',
+    'Sesión vencida',
+  );
+}
 
 export function toPublicUser(user: User): PublicUser {
   return {
@@ -47,14 +57,18 @@ export class AuthService {
     });
     const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok || !user.active) {
-      throw new UnauthorizedException('Usuario o contraseña incorrectos');
+      throw new ApiException(
+        HttpStatus.UNAUTHORIZED,
+        'INVALID_CREDENTIALS',
+        'Usuario o contraseña incorrectos',
+      );
     }
     return this.openSession(user);
   }
 
   /** Cambia el token de renovación por uno nuevo (rotación) y emite otro access token. */
   async refresh(refreshToken: string | undefined): Promise<SessionTokens> {
-    if (!refreshToken) throw new UnauthorizedException('Sesión vencida');
+    if (!refreshToken) throw sessionExpired();
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
       include: { user: true },
@@ -65,7 +79,7 @@ export class AuthService {
       session.expiresAt <= new Date() ||
       !session.user.active
     ) {
-      throw new UnauthorizedException('Sesión vencida');
+      throw sessionExpired();
     }
     const token = newRefreshToken();
     await this.prisma.session.update({

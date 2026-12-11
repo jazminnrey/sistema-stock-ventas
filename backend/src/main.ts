@@ -1,4 +1,3 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -12,13 +11,7 @@ async function bootstrap() {
   // Render está detrás de un proxy: así Express ve HTTPS y la cookie secure funciona.
   app.set('trust proxy', 1);
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // descarta campos que no están en el DTO
-      forbidNonWhitelisted: true, // y avisa con 400 si mandan de más
-      transform: true,
-    }),
-  );
+  // La validación global y el formato de error (contrato §5) están en AppModule.
 
   // Orígenes del front, separados por coma. Sin la variable, solo Vite en local.
   const origins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')

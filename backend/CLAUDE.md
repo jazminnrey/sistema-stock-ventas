@@ -11,8 +11,9 @@ de la raíz, preguntá.
 - Jest para unitarias y Supertest para e2e.
 - oxlint y Prettier.
 
-> **Estado:** en `main` están `prisma/`, `health/` y el seed. `auth/`, `users/`, `common/decorators.ts` y
-> `test/e2e-app.ts` llegan con HU-02 (PR #1, rama `HU-02-login-roles`).
+> **Estado:** en `main` están `prisma/`, `health/`, el seed, `auth/`, `users/`, `common/decorators.ts` y
+> `test/e2e-app.ts` (HU-02, PR #1). El formato de error (`common/api-exception.ts`,
+> `common/http-exception.filter.ts`, `common/validation.ts`) llega con la rama `feature/HU-02-codigos-de-error`.
 
 ---
 
@@ -120,7 +121,10 @@ Al final de cada paso, revisá que no te desviaste del contrato.
    lleva `@Roles(UserRole.OWNER)`. `@Public()` solo en lo que el contrato marca como público.
 8. **Errores** con el formato del contrato §5: `{ statusCode, code, message }`, con el `code` y el mensaje
    exactos de la tabla del endpoint. Un `code` que no está en el contrato no se inventa: se pregunta.
-   (Cómo se arma en el código lo define HU-02 al implementar el §5; seguí lo que haya en `src/common/`.)
+   En el código: `throw new ApiException(HttpStatus.X, 'CODE', 'Mensaje')` (`src/common/api-exception.ts`);
+   el tipo `ErrorCode` lista los `code` del contrato. Un `:id` se lee con `ParseIdPipe`
+   (`src/common/validation.ts`). El filtro global (`src/common/http-exception.filter.ts`) arma la respuesta y
+   convierte cualquier otro error en 500 `INTERNAL_ERROR`.
 9. **Validación global** con `whitelist` y `forbidNonWhitelisted`: un campo de más da 400.
 10. **Baja lógica**, nunca `delete` de usuarias, prendas ni variantes.
 11. **Variables nuevas** (si el contrato las pide) en `.env.example`, con comentario, y en `render.yaml` si

@@ -1,11 +1,12 @@
 import {
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
+  HttpStatus,
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { UserRole } from '@prisma/client';
+import { ApiException } from '../common/api-exception.js';
 import { ROLES_KEY } from '../common/decorators.js';
 
 /** Restringe por rol en el servidor, no solo en la pantalla (RF-06, RNF-07). */
@@ -21,7 +22,11 @@ export class RolesGuard implements CanActivate {
     if (!roles?.length) return true;
     const user = context.switchToHttp().getRequest().user;
     if (!user || !roles.includes(user.role)) {
-      throw new ForbiddenException('No tenés permiso para esta acción');
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'FORBIDDEN',
+        'No tenés permiso para esta acción',
+      );
     }
     return true;
   }

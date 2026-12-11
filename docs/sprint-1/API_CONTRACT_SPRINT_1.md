@@ -1,10 +1,8 @@
 # Contrato de API — Sprint 1
 
-**Versión:** v2 (10/12/2026). Describe la API de HU-01 (en `main`) y de HU-02 (rama `HU-02-login-roles`,
-PR #1). Las decisiones de la §8.3 las aprobó jazmin el 10/12/2026.
-
-> **Diferencia con la rama HU-02:** la rama todavía responde los errores sin `code` (§5). Agregarlo es una
-> tarea pendiente de HU-02 (ver `HISTORIAS_SPRINT_1.md`). Hasta que se haga, el código no cumple la §5.
+**Versión:** v3 (11/12/2026). Describe la API de HU-01 y de HU-02 (en `main` desde el PR #1; el `code` de
+los errores, rama `feature/HU-02-codigos-de-error`). Las decisiones de la §8.3 las aprobó jazmin el
+10/12/2026; las de la §5.1 sobre `NOT_FOUND`, el `:id` y el orden de `CANNOT_CHANGE_OWN_ROLE`, el 11/12/2026.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint: rutas, cuerpos, respuestas,
 errores y permisos. Si el código no coincide con este archivo, manda este archivo (o se corrige este archivo
@@ -208,14 +206,15 @@ Todo error de la API (salvo `GET /health`, §3.1) responde:
 
 | `code` | Status | Cuándo |
 |---|---|---|
-| `VALIDATION_ERROR` | 400 | El cuerpo no cumple las reglas, falta un campo o sobra uno |
+| `VALIDATION_ERROR` | 400 | El cuerpo no cumple las reglas, falta un campo o sobra uno. También: el cuerpo no es JSON válido (`["El cuerpo del pedido no es válido"]`) o el `:id` no es un entero de 1 a 2147483647 (`["El id tiene que ser un número"]`) |
 | `INVALID_CREDENTIALS` | 401 | Login con usuario inexistente, contraseña incorrecta o usuaria dada de baja |
 | `UNAUTHENTICATED` | 401 | Ruta privada sin token |
 | `SESSION_EXPIRED` | 401 | Token vencido o inválido, sesión cerrada o revocada, refresh sin cookie o ya usado |
 | `FORBIDDEN` | 403 | El rol no tiene permiso |
+| `NOT_FOUND` | 404 | La ruta no existe: "No existe esa ruta" |
 | `USER_NOT_FOUND` | 404 | La usuaria del `:id` no existe |
 | `USERNAME_TAKEN` | 409 | Ya hay una usuaria con ese usuario |
-| `CANNOT_CHANGE_OWN_ROLE` | 400 | La jefa intenta cambiar su propio rol |
+| `CANNOT_CHANGE_OWN_ROLE` | 400 | La jefa intenta cambiar su propio rol. Se revisa antes que `LAST_OWNER`: si se cumplen las dos, responde este |
 | `CANNOT_DEACTIVATE_SELF` | 400 | La jefa intenta darse de baja a sí misma |
 | `LAST_OWNER` | 400 | El cambio dejaría al local sin ninguna jefa activa |
 | `INTERNAL_ERROR` | 500 | Error no previsto |

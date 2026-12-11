@@ -1,0 +1,3 @@
+# Finales de línea LF en el working copy aunque Git en Windows tenga core.autocrlf=true:
+# Prettier (endOfLine "lf" por defecto) los pide así.
+* text=auto eol=lf

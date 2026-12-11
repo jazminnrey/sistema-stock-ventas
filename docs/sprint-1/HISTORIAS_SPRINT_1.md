@@ -19,7 +19,7 @@ Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 | HU-01 | backend | jazmin | `main` (hecho) | `backend/prisma/`, `backend/src/health/` | Estructura, esquema, migración y seed hechos. Falta publicar y ordenar datos |
 | HU-01 | frontend | jazmin | `main` (hecho) | `frontend/src/features/home/` | Base hecha. Falta publicar |
 | HU-01 | infraestructura | jazmin | — | `render.yaml`, `frontend/vercel.json` | Falta crear cuentas y publicar |
-| HU-02 | backend | jazmin | `HU-02-login-roles` (PR #1) | `backend/src/auth/`, `backend/src/users/` | En revisión. Falta el `code` en los errores (contrato §5) |
+| HU-02 | backend | jazmin | `HU-02-login-roles` (PR #1, mergeado); `feature/HU-02-codigos-de-error` | `backend/src/auth/`, `backend/src/users/`, `backend/src/common/` | Login en `main`. El `code` en los errores (contrato §5) está hecho en `feature/HU-02-codigos-de-error`, sin PR todavía |
 | HU-02 | frontend | jazmin | `HU-02-login-roles` (PR #1) | `frontend/src/features/auth/`, `frontend/src/features/users/` | En revisión. Falta decidir por `code` y cambiar el `prompt` de contraseña por un formulario |
 
 ---
@@ -70,7 +70,7 @@ Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 | Login con JWT y roles jefa y empleada (Guards de NestJS) | 3 h | En revisión (PR #1) |
 | Menú distinto por rol y alta de usuarias por la jefa | 2 h | En revisión (PR #1) |
 | Probar los permisos con un usuario de cada rol | 1 h | En revisión (PR #1) |
-| Agregar `code` a cada error (backend) y usarlo en el front (contrato §5) | — | Por hacer |
+| Agregar `code` a cada error (backend) y usarlo en el front (contrato §5) | — | Backend hecho (`feature/HU-02-codigos-de-error`); front por hacer |
 | Cambiar el `prompt` del navegador para la nueva contraseña por un formulario con campo oculto | — | Por hacer |
 
 ### Criterios de aceptación

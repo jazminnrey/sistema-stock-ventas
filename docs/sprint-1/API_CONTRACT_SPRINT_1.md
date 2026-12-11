@@ -119,15 +119,15 @@ Una empleada recibe **403** `FORBIDDEN`, "No tenés permiso para esta acción", 
 
 | Campo | Tipo | Reglas |
 |---|---|---|
-| `name` | string | obligatorio, hasta 80 |
+| `name` | string | obligatorio, hasta 80. Mensajes: "Ingresá el nombre" (vacío) y "El nombre puede tener hasta 80 caracteres" (aprobados el 11/12/2026) |
 | `username` | string | `^[a-z0-9._]{3,30}$`: minúsculas, números, punto o guion bajo, de 3 a 30 (§8.3 #3). Mensaje: "El usuario va en minúsculas, de 3 a 30 letras, números, punto o guion bajo" |
-| `password` | string | de 8 a 72 caracteres (§8.3 #2). Mensaje: "La contraseña tiene que tener al menos 8 caracteres" |
+| `password` | string | de 8 a 72 caracteres (§8.3 #2). Mensajes: "La contraseña tiene que tener al menos 8 caracteres" y "La contraseña puede tener hasta 72 caracteres" (este último, aprobado el 11/12/2026) |
 | `role` | `Role` | obligatorio |
 
 | Caso | Status | `code` | Mensaje |
 |---|---|---|---|
 | Creada | 201 | — | `UserRow` |
-| Usuario repetido | 409 | `USERNAME_TAKEN` | "Ya existe una usuaria con ese usuario" |
+| Usuario repetido | 409 | `USERNAME_TAKEN` | "Ya existe un usuario con ese nombre de usuario" |
 | Validación | 400 | `VALIDATION_ERROR` | `string[]` |
 
 #### 3.3.3 `PATCH /users/:id` (RF-02)
@@ -138,7 +138,7 @@ Campos opcionales: `name`, `role`, `password` (mismas reglas que el alta).
 |---|---|---|---|
 | Actualizada | 200 | — | `UserRow` |
 | Cambió la contraseña o el rol (§8.3 #6) | 200 | — | `UserRow`; además se revocan todas sus sesiones |
-| No existe | 404 | `USER_NOT_FOUND` | "No existe esa usuaria" |
+| No existe | 404 | `USER_NOT_FOUND` | "No existe ese usuario" |
 | Cambiar el propio rol | 400 | `CANNOT_CHANGE_OWN_ROLE` | "No podés cambiar tu propio rol" (§8.3 #4) |
 | Dejar al local sin jefa activa | 400 | `LAST_OWNER` | "Tiene que quedar al menos una jefa activa" (§8.3 #4) |
 | Validación | 400 | `VALIDATION_ERROR` | `string[]` |
@@ -151,7 +151,7 @@ Baja lógica: `active = false` y se revocan sus sesiones. Sus ventas quedan. **2
 |---|---|---|---|
 | Darse de baja a sí misma | 400 | `CANNOT_DEACTIVATE_SELF` | "No podés darte de baja a vos misma" (§8.3 #4) |
 | Última jefa activa | 400 | `LAST_OWNER` | "Tiene que quedar al menos una jefa activa" (§8.3 #4) |
-| No existe | 404 | `USER_NOT_FOUND` | "No existe esa usuaria" |
+| No existe | 404 | `USER_NOT_FOUND` | "No existe ese usuario" |
 
 #### 3.3.5 `POST /users/:id/reactivate`
 

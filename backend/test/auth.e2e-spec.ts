@@ -28,8 +28,8 @@ const MSG = {
   unauthenticated: 'Falta iniciar sesión',
   sessionExpired: 'Sesión vencida',
   forbidden: 'No tenés permiso para esta acción',
-  userNotFound: 'No existe esa usuaria',
-  usernameTaken: 'Ya existe una usuaria con ese usuario',
+  userNotFound: 'No existe ese usuario',
+  usernameTaken: 'Ya existe un usuario con ese nombre de usuario',
   ownRole: 'No podés cambiar tu propio rol',
   deactivateSelf: 'No podés darte de baja a vos misma',
   lastOwner: 'Tiene que quedar al menos una jefa activa',
@@ -231,6 +231,29 @@ describe('Sesiones y permisos (HU-02)', () => {
       'El usuario va en minúsculas, de 3 a 30 letras, números, punto o guion bajo',
       'La contraseña tiene que tener al menos 8 caracteres',
     ]);
+  });
+
+  it('una contraseña de más de 72 caracteres da VALIDATION_ERROR con el texto del contrato (§3.3.2)', async () => {
+    const jefa = await login('jefa');
+    const asJefa = (r: request.Test) =>
+      r.set('Authorization', `Bearer ${jefa.token}`);
+    const password = 'x'.repeat(73);
+    for (const res of [
+      await asJefa(
+        http()
+          .post('/api/users')
+          .send({ name: 'Angy', username: 'angy', password, role: 'EMPLOYEE' }),
+      ),
+      await asJefa(
+        http()
+          .patch(`/api/users/${await idOf('zoe')}`)
+          .send({ password }),
+      ),
+    ]) {
+      expectError(res, 400, 'VALIDATION_ERROR', [
+        'La contraseña puede tener hasta 72 caracteres',
+      ]);
+    }
   });
 
   it('un :id que no es número, o es enorme, da VALIDATION_ERROR', async () => {

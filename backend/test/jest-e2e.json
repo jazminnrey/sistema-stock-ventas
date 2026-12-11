@@ -1,0 +1,10 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": ".",
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
+  "extensionsToTreatAsEsm": [".ts"],
+  "setupFiles": ["<rootDir>/jest-esm-globals.ts", "<rootDir>/setup-e2e-env.ts"],
+  "transform": { "^.+\\.ts$": ["ts-jest", { "useESM": true }] },
+  "moduleNameMapper": { "^(\\.{1,2}/.*)\\.js$": "$1" }
+}

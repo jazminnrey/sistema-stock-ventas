@@ -1,6 +1,6 @@
 ---
-description: Arranca una historia del sprint siguiendo CLAUDE.md (uso /historia HU-02 backend)
-argument-hint: HU-XX backend|frontend
+description: Arranca una historia (o una operación de ella) siguiendo CLAUDE.md (uso /historia HU-03 backend RF-09)
+argument-hint: HU-XX backend|frontend [RF-XX]
 ---
 
 Pedido: $ARGUMENTS
@@ -8,7 +8,9 @@ Pedido: $ARGUMENTS
 Con ese pedido, hacé esto en orden y no te saltees ningún paso.
 
 1. **Revisá el pedido.** Separá la historia (HU-XX) y la capa (backend o frontend). Si falta alguna,
-   preguntala y frená.
+   preguntala y frená. Si además trae una operación (`RF-XX` o `RF-XX.n`), hacé **solo esa operación**: buscala
+   en la sección "Requisitos por operación" de `HISTORIAS_SPRINT_N.md` y usá su endpoint, sección del
+   contrato, criterios y decisiones. Si no está en esa tabla o no es de esa historia, frená y preguntá.
 2. **Leé las instrucciones.** Leé `CLAUDE.md` de la raíz y el `CLAUDE.md` de la capa (`backend/CLAUDE.md` o
    `frontend/CLAUDE.md`). Seguilos al pie de la letra.
 3. **Buscá el sprint en curso** (lo dice el encabezado de `CLAUDE.md`) y abrí
@@ -28,7 +30,7 @@ Con ese pedido, hacé esto en orden y no te saltees ningún paso.
    - si es frontend, cómo se ve (prototipo o pedido). Si no está, frená y preguntá;
    - el código existente que vas a tocar o reutilizar.
 6. **Mandá el PLAN PREVIO** con el formato de la sección 3 de `CLAUDE.md`. Tiene que incluir cada criterio
-   CA-XX.n de la historia y cómo lo vas a verificar.
+   CA-XX.n de la historia (o de la operación, si se pidió una) y cómo lo vas a verificar.
 7. **No escribas código** hasta que te respondan las dudas y te digan que sigas.
 8. **Programá** con el paso a paso de la capa.
 9. **Verificá** con los comandos de la capa.

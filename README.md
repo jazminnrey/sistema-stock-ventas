@@ -67,14 +67,7 @@ GitHub Actions corre lint, pruebas y build en cada Pull Request a `main`.
 - Toda ruta pide sesión salvo las marcadas `@Public()`. Las de la jefa llevan `@Roles(UserRole.OWNER)`.
 - Dar de baja, cambiar contraseña o rol cierra las sesiones de esa usuaria al instante.
 
-## Publicar (Sprint 1, HU-01)
+## Publicar (HU-01)
 
-1. **Neon**: crear el proyecto y copiar la connection string (con `?sslmode=require`).
-2. **Render**: New > Blueprint, elegir este repo (lee `render.yaml`). Cargar `DATABASE_URL`
-   (la de Neon) y `CORS_ORIGIN` (la URL de Vercel). `JWT_SECRET` lo genera Render solo. El build aplica las migraciones solo.
-   Después, una vez, correr el seed desde la Shell de Render con las variables `SEED_OWNER_*`.
-3. **Vercel**: importar el repo con Root Directory `frontend`. Antes, reemplazar en
-   `frontend/vercel.json` el host `CAMBIAR-POR-EL-SERVICIO.onrender.com` por el de Render.
-4. Abrir la URL de Vercel en la compu y en el celular: tiene que decir "Servidor funcionando".
-
-Las cuentas van a nombre del local (RNF-12).
+Guía paso a paso en [`docs/PUBLICAR.md`](docs/PUBLICAR.md): Neon (base), Render (API), `frontend/vercel.json`,
+Vercel (front), CORS y la creación de la jefa en producción. Las cuentas van a nombre del local (RNF-12).

@@ -1,16 +1,17 @@
 ---
-description: Arranca una historia (o una operación de ella) siguiendo CLAUDE.md (uso /historia HU-03 backend RF-09)
-argument-hint: HU-XX backend|frontend [RF-XX]
+description: Hace una historia completa del sprint siguiendo CLAUDE.md (uso /historia 03 backend)
+argument-hint: 03|HU-03 backend|frontend
 ---
 
 Pedido: $ARGUMENTS
 
 Con ese pedido, hacé esto en orden y no te saltees ningún paso.
 
-1. **Revisá el pedido.** Separá la historia (HU-XX) y la capa (backend o frontend). Si falta alguna,
-   preguntala y frená. Si además trae una operación (`RF-XX` o `RF-XX.n`), hacé **solo esa operación**: buscala
-   en la sección "Requisitos por operación" de `HISTORIAS_SPRINT_N.md` y usá su endpoint, sección del
-   contrato, criterios y decisiones. Si no está en esa tabla o no es de esa historia, frená y preguntá.
+1. **Revisá el pedido.** Separá la historia y la capa (backend o frontend). La historia puede venir como
+   `HU-03` o solo `03` (es lo mismo). Si falta alguna de las dos, preguntala y frená. Se hace **la historia
+   completa en esa capa**: todas sus operaciones de la sección "Requisitos por operación" de
+   `HISTORIAS_SPRINT_N.md`, en el orden de esa tabla. Si además trae una operación (`RF-XX` o `RF-XX.n`),
+   hacé solo esa.
 2. **Leé las instrucciones.** Leé `CLAUDE.md` de la raíz y el `CLAUDE.md` de la capa (`backend/CLAUDE.md` o
    `frontend/CLAUDE.md`). Seguilos al pie de la letra.
 3. **Buscá el sprint en curso** (lo dice el encabezado de `CLAUDE.md`) y abrí

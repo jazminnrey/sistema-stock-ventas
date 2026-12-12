@@ -6,7 +6,8 @@ services:
     runtime: node
     plan: free
     rootDir: backend
-    buildCommand: npm ci && npm run build && npx prisma migrate deploy
+    # --include=dev: con NODE_ENV=production npm ci saltea las devDependencies (nest, prisma) y el build falla.
+    buildCommand: npm ci --include=dev && npm run build && npx prisma migrate deploy
     startCommand: npm run start:prod
     healthCheckPath: /api/health
     envVars:

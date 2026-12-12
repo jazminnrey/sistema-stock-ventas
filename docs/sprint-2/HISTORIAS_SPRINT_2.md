@@ -8,8 +8,8 @@ RNF-02, RNF-03, RNF-07 a RNF-09). Copias en [`../backlog.md`](../backlog.md) y
 [`../requerimientos.md`](../requerimientos.md). Contrato de API: [`API_CONTRACT_SPRINT_2.md`](API_CONTRACT_SPRINT_2.md).
 Prototipo de las pantallas: [`../prototipo/demo.html`](../prototipo/demo.html) (pestaña "Stock").
 
-> Los criterios de aceptación (CA) salen del texto de los RF. Lo que el plan no define está en la sección 3
-> como **propuesta**: no se programa hasta que jazmin la confirme (o la cambie).
+> Los criterios de aceptación (CA) salen del texto de los RF. Lo que el plan no definía se decidió el
+> 12/12/2026 (sección 2) y está en el contrato, §8. Lo que sigue abierto está en la sección 3.
 
 **Jira:** CB Sprint 2 (11/12 al 18/12/2026). HU-03 = CB-5, HU-04 = CB-6, HU-05 = CB-7, HU-06 = CB-8.
 
@@ -168,20 +168,11 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 
 ---
 
-## 2. Decisiones tomadas
+## 2. Decisiones tomadas (12/12/2026)
 
-| # | Fecha | Decisión |
-|---|---|---|
-| 7 | 12/12/2026 | **El costo es opcional.** Si una prenda no tiene costo es porque no lo tiene, pero el formulario siempre muestra el campo para cargarlo (lo dijo jazmin) |
-| 9 | 12/12/2026 | **El precio tarjeta se calcula sobre el precio efectivo, nunca sobre la promo** (lo dijo jazmin). Tener promo no cambia el precio tarjeta |
+Las aprobó jazmin. El detalle está en el contrato, §8.
 
----
-
-## 3. Pendientes (a confirmar por jazmin)
-
-Ninguna sale del plan: son propuestas. El detalle de cada una está en el contrato, §8.
-
-| # | Tema | Propuesta | Historia |
+| # | Tema | Decisión | Historia |
 |---|---|---|---|
 | 1 | Código de la prenda | Se guarda sin espacios en los bordes y en mayúsculas, y es único sin importar mayúsculas | HU-03 |
 | 2 | Categorías | La jefa las crea desde el formulario de prenda (nombre único). Editarlas o borrarlas queda para más adelante | HU-03 |
@@ -189,13 +180,21 @@ Ninguna sale del plan: son propuestas. El detalle de cada una está en el contra
 | 4 | Talle y color | Una variante no cambia de talle ni de color: se da de baja y se crea otra | HU-03 |
 | 5 | Baja de variante | Solo si su stock es 0 | HU-03 |
 | 6 | Color | Texto libre, opcional, hasta 30 caracteres; se compara sin mayúsculas | HU-03 |
-| 7 | Costo obligatorio | **Decidido** (sección 2): opcional, con el campo siempre visible | HU-04 |
-| 8 | Precio tarjeta | Si la jefa no lo escribe, se calcula: efectivo × (1 + % / 100), redondeado a $10 (como el prototipo). Si lo escribe, se guarda el que escribió | HU-04 |
-| 9 | Promo y tarjeta | **Decidido** (sección 2): sobre el efectivo | HU-04 |
+| 7 | Costo | Opcional: si una prenda no tiene costo es porque no lo tiene, pero el formulario siempre muestra el campo | HU-04 |
+| 8 | Precio tarjeta | Si la jefa no lo escribe, se calcula: efectivo × (1 + % / 100), redondeado a $10. Si lo escribe, se guarda el que escribió | HU-04 |
+| 9 | Promo y tarjeta | El precio tarjeta se calcula sobre el efectivo, nunca sobre la promo | HU-04 |
 | 10 | Promo | Opcional y menor que el precio efectivo | HU-04 |
 | 11 | Montos en la API | Números (no strings), con hasta 2 decimales | HU-03, HU-04 |
 | 12 | Listado de stock | Paginado de 30 (hasta 100), ordenado por nombre; muestra solo las variantes que cumplen los filtros | HU-05 |
-| 13 | Búsqueda | Contiene el texto, sin importar mayúsculas, en nombre o código. Los acentos sí cuentan ("pantalon" no encuentra "pantalón") | HU-05 |
+| 13 | Búsqueda | Contiene el texto, sin importar mayúsculas, en nombre o código. Los acentos cuentan ("pantalon" no encuentra "pantalón") | HU-05 |
 | 14 | Prendas dadas de baja | La empleada nunca las ve; la jefa las ve si lo pide con un filtro | HU-03, HU-05 |
-| 15 | Poco stock | Una variante tiene poco stock si su stock es mayor que 0 y menor o igual al mínimo (con mínimo 2: quedan 1 o 2) | HU-06 |
-| 16 | Talle "Sin asignar" | Depende de lo que responda la clienta sobre el talle de la planilla. No entra en este sprint | HU-16 |
+| 15 | Poco stock | Stock mayor que 0 y menor o igual al mínimo (con mínimo 2: quedan 1 o 2) | HU-06 |
+
+---
+
+## 3. Pendientes
+
+| # | Tema | Estado | Historia |
+|---|---|---|---|
+| 16 | Talle "Sin asignar" | Fuera de este sprint: depende de lo que responda la clienta sobre el talle de la planilla | HU-16 |
+| 17 | Variante dada de baja que se vuelve a crear | Sin decidir: ¿se reactiva o responde `VARIANT_EXISTS`? (contrato §3.4.1). Ese caso no se programa hasta decidirlo | HU-03 |

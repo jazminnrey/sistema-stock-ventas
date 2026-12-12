@@ -29,8 +29,8 @@ Prototipo de las pantallas: [`../prototipo/demo.html`](../prototipo/demo.html) (
 
 Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anterior).
 
-**Arrastre del Sprint 1:** la publicación de HU-01 (cuentas de Vercel, Render y Neon y la app vacía en
-internet) sigue sin hacerse: `frontend/vercel.json` todavía apunta a `CAMBIAR-POR-EL-SERVICIO.onrender.com`.
+**Arrastre del Sprint 1:** la publicación de HU-01 quedó hecha el 12/12/2026 (Neon, Render y Vercel; guía en
+[`../PUBLICAR.md`](../PUBLICAR.md)). Cada merge a `main` se publica solo.
 
 ---
 
@@ -94,6 +94,8 @@ internet) sigue sin hacerse: `frontend/vercel.json` todavía apunta a `CAMBIAR-P
 - **CA-04.2** (RF-17) Al cargar o editar una prenda, la jefa puede usar otro % para esa carga (por ejemplo,
   28%). Se guarda en la prenda.
 - **CA-04.3** (dicho por la clienta, 10/12/2026) La jefa puede editar costo, promo, efectivo, tarjeta y el %.
+- **CA-04.8** (decisión #9, 12/12/2026) El precio tarjeta se calcula sobre el precio efectivo, aunque la prenda
+  tenga promo. Cargar o cambiar la promo no cambia el precio tarjeta.
 - **CA-04.7** (decisión #7, 12/12/2026) El costo es opcional: una prenda se guarda sin costo, y el formulario
   siempre muestra el campo para cargarlo o borrarlo.
 - **CA-04.4** (RF-19) El costo y el % de recargo los ve solo la jefa: la API no se los manda a una empleada.
@@ -171,6 +173,7 @@ internet) sigue sin hacerse: `frontend/vercel.json` todavía apunta a `CAMBIAR-P
 | # | Fecha | Decisión |
 |---|---|---|
 | 7 | 12/12/2026 | **El costo es opcional.** Si una prenda no tiene costo es porque no lo tiene, pero el formulario siempre muestra el campo para cargarlo (lo dijo jazmin) |
+| 9 | 12/12/2026 | **El precio tarjeta se calcula sobre el precio efectivo, nunca sobre la promo** (lo dijo jazmin). Tener promo no cambia el precio tarjeta |
 
 ---
 
@@ -188,7 +191,7 @@ Ninguna sale del plan: son propuestas. El detalle de cada una está en el contra
 | 6 | Color | Texto libre, opcional, hasta 30 caracteres; se compara sin mayúsculas | HU-03 |
 | 7 | Costo obligatorio | **Decidido** (sección 2): opcional, con el campo siempre visible | HU-04 |
 | 8 | Precio tarjeta | Si la jefa no lo escribe, se calcula: efectivo × (1 + % / 100), redondeado a $10 (como el prototipo). Si lo escribe, se guarda el que escribió | HU-04 |
-| 9 | Promo y tarjeta | En el prototipo el precio tarjeta sale de la promo cuando hay promo; en la planilla, no (sale del efectivo). Hay que preguntarle a la clienta | HU-04 |
+| 9 | Promo y tarjeta | **Decidido** (sección 2): sobre el efectivo | HU-04 |
 | 10 | Promo | Opcional y menor que el precio efectivo | HU-04 |
 | 11 | Montos en la API | Números (no strings), con hasta 2 decimales | HU-03, HU-04 |
 | 12 | Listado de stock | Paginado de 30 (hasta 100), ordenado por nombre; muestra solo las variantes que cumplen los filtros | HU-05 |

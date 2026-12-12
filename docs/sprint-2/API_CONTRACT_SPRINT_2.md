@@ -1,6 +1,6 @@
 # Contrato de API — Sprint 2
 
-**Versión:** v1.1 **borrador** (12/12/2026; v1 del 11/12). La #7 de la §8 ya está aprobada. Describe la API de HU-03 a HU-06. Lo marcado *propuesta* sale de
+**Versión:** v1.2 **borrador** (12/12/2026; v1 del 11/12). Las #7 y #9 de la §8 ya están aprobadas. Describe la API de HU-03 a HU-06. Lo marcado *propuesta* sale de
 la §8 y **no está aprobado**: no se programa hasta que jazmin lo confirme.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo del Sprint 1 (sesión,
@@ -176,7 +176,7 @@ Una empleada que pide una prenda dada de baja recibe 404.
 | `cost` | number \| null | opcional, ≥ 0. Si falta o es `null`, la prenda queda sin costo (§8 #7, aprobado). En el `PATCH`, `null` borra el costo |
 | `cashPrice` | number | obligatorio, > 0 |
 | `cardSurchargePct` | number | opcional, de 0 a 200. Si falta, `defaultCardSurchargePct` |
-| `cardPrice` | number | opcional, > 0. Si falta, se calcula (*propuesta* §8 #8 y #9) |
+| `cardPrice` | number | opcional, > 0. Si falta, se calcula **sobre `cashPrice`, nunca sobre `promoPrice`** (§8 #9, aprobado); el redondeo es *propuesta* §8 #8 |
 | `promoPrice` | number \| null | opcional, > 0 y menor que `cashPrice` (*propuesta* §8 #10) |
 | `variants` | `{ sizeId: number; color?: string; stock: number }[]` | opcional. `color` hasta 30 (*propuesta* §8 #6), `stock` entero ≥ 0 |
 
@@ -198,7 +198,7 @@ Campos opcionales: `code`, `name`, `categoryId`, `cost`, `cashPrice`, `cardSurch
 `promoPrice` (con `null` se saca la promo). Mismas reglas que el alta. **No** cambia variantes ni stock.
 
 - Si cambia `cashPrice` o `cardSurchargePct` y no viene `cardPrice`, el precio tarjeta se recalcula
-  (*propuesta* §8 #8).
+  (*propuesta* §8 #8). Cambiar solo `promoPrice` **no** lo recalcula (§8 #9, aprobado).
 - Si cambia cualquier precio, el costo o el %, se agrega una fila a `product_price_history`, en la misma
   transacción (RNF-09).
 
@@ -318,7 +318,7 @@ Ninguna sale del plan. Mismo número que la sección 3 de `HISTORIAS_SPRINT_2.md
 | 6 | Color | Texto libre, opcional, hasta 30, sin importar mayúsculas | El plan no da una lista de colores |
 | 7 | Costo | **Aprobado (12/12/2026):** opcional, con el campo siempre en el formulario | Si una prenda no tiene costo es porque no lo tiene |
 | 8 | Precio tarjeta | Si falta: efectivo × (1 + % / 100), redondeado a $10. Si la jefa lo escribe, se respeta | La clienta dijo que edita el precio tarjeta; el redondeo a $10 es el del prototipo |
-| 9 | Promo y tarjeta | **Preguntar a la clienta.** El prototipo calcula la tarjeta sobre la promo; la planilla, sobre el efectivo | Las dos fuentes no coinciden |
+| 9 | Promo y tarjeta | **Aprobado (12/12/2026):** el precio tarjeta sale del efectivo, nunca de la promo | Como en la planilla. El cálculo del prototipo (sobre la promo) no se toma |
 | 10 | Promo | Opcional, menor que el efectivo | Es un precio especial (glosario) |
 | 11 | Montos | `number` en la API, hasta 2 decimales | Los precios son en pesos enteros; evita convertir strings en el front |
 | 12 | Listado | 30 por página (hasta 100), por nombre, solo las variantes que cumplen el filtro | Son unas 660 prendas (RNF-02) |

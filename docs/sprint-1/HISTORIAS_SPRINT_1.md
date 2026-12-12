@@ -16,9 +16,9 @@ Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 
 | Historia | Capa | Responsable | Rama | Carpeta | Estado |
 |---|---|---|---|---|---|
-| HU-01 | backend | jazmin | `main` (hecho) | `backend/prisma/`, `backend/src/health/` | Estructura, esquema, migración y seed hechos. Falta publicar y ordenar datos |
-| HU-01 | frontend | jazmin | `main` (hecho) | `frontend/src/features/home/` | Base hecha. Falta publicar |
-| HU-01 | infraestructura | jazmin | — | `render.yaml`, `frontend/vercel.json` | Falta crear cuentas y publicar |
+| HU-01 | backend | jazmin | `main` (hecho) | `backend/prisma/`, `backend/src/health/` | Hecho y publicado en Render (12/12/2026). Falta ordenar datos (CA-01.6) |
+| HU-01 | frontend | jazmin | `main` (hecho) | `frontend/src/features/home/` | Hecho y publicado en Vercel (12/12/2026) |
+| HU-01 | infraestructura | jazmin | `main` | `render.yaml`, `frontend/vercel.json`, `docs/PUBLICAR.md` | Hecho (12/12/2026): Neon, Render y Vercel |
 | HU-02 | backend | jazmin | PR #1, #2 y #3 (mergeados) | `backend/src/auth/`, `backend/src/users/`, `backend/src/common/` | Hecho |
 | HU-02 | frontend | jazmin | PR #1 y #3 (mergeados) | `frontend/src/features/auth/`, `frontend/src/features/users/` | Hecho |
 
@@ -37,10 +37,10 @@ Contrato de API: [`API_CONTRACT_SPRINT_1.md`](API_CONTRACT_SPRINT_1.md).
 | Tarea | Estimación | Estado |
 |---|---|---|
 | Crear el repositorio y el proyecto web | 1 h | Hecho |
-| Crear las cuentas de Vercel, Render y Neon a nombre del local | 1 h | Por hacer |
+| Crear las cuentas de Vercel, Render y Neon a nombre del local | 1 h | Hecho (12/12/2026) |
 | Diseñar las tablas: prendas, variantes, ventas, detalle, pagos, movimientos de stock y usuarias | 3 h | Hecho (`docs/modelo-de-datos.md`) |
-| Publicar la app vacía y verificar que abre en compu y celular | 1 h | Por hacer |
-| Ordenar los datos del Drive para la carga (categorías, precios, códigos) | 2 h | Por hacer |
+| Publicar la app vacía y verificar que abre en compu y celular | 1 h | Hecho (12/12/2026) |
+| Ordenar los datos del Drive para la carga (categorías, precios, códigos) | 2 h | En pausa (`feature/HU-25-importar-planilla`) |
 
 ### Criterios de aceptación
 
@@ -120,8 +120,9 @@ Ninguno de HU-01 ni HU-02.
 ## 4. Cierre del sprint (11/12/2026)
 
 - **HU-02:** terminada. En `main`: lint, 20 pruebas unitarias, 22 e2e y build del back y del front pasan.
-- **HU-01:** código terminado. Pasa al Sprint 2 la publicación: crear las cuentas de Vercel, Render y Neon
-  a nombre del local y publicar la app vacía (CA-01.4 y CA-01.5). `frontend/vercel.json` todavía apunta a
-  `CAMBIAR-POR-EL-SERVICIO.onrender.com`.
+- **HU-01:** código terminado. La publicación pasó al Sprint 2 y se hizo el 12/12/2026 (CA-01.4 y CA-01.5):
+  base en Neon, API en Render (`stock-ventas-api-pl6u.onrender.com`) y front en Vercel
+  (`sistema-stock-ventas.vercel.app`). María (`maria`) quedó creada en producción y se probó el ingreso con
+  Zoe y Angy. Arreglos del día: `npm ci --include=dev` en el build de Render y el host en `vercel.json`.
 - **CA-01.6** (datos del Drive ordenados): la importación quedó en pausa en `feature/HU-25-importar-planilla`
   hasta que la clienta responda lo del talle.

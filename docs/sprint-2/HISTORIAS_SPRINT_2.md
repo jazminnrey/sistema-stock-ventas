@@ -198,3 +198,114 @@ Las aprobó jazmin. El detalle está en el contrato, §8.
 | # | Tema | Estado | Historia |
 |---|---|---|---|
 | 16 | Talle "Sin asignar" | Fuera de este sprint: depende de lo que responda la clienta sobre el talle de la planilla | HU-16 |
+
+---
+
+## 4. Requisitos por operación (para programar de a uno)
+
+Cada historia está partida en operaciones chicas, una por cosa que hace la usuaria (alta, edición, baja,
+consulta…). Cada operación lleva el RF del plan; cuando un RF tiene más de una operación, va con un sufijo
+(`RF-10.1`, `RF-10.2`). Se pide de a una:
+
+```text
+/historia HU-03 backend RF-09
+```
+
+Para cada una: el endpoint y sus reglas están en el contrato (sección indicada), los criterios son los CA de la
+historia y las decisiones son las de la sección 2. **Orden sugerido:** el de la tabla, de arriba hacia abajo.
+
+### 4.1 Resumen
+
+| ID | Operación | Historia | Endpoint | Quién | Contrato | CA | Decisiones |
+|---|---|---|---|---|---|---|---|
+| RF-10.0 | Listar talles | HU-03 | `GET /sizes` | Todas | §3.1 | CA-03.5 | — |
+| RF-07.1 | Listar categorías | HU-03 | `GET /categories` | Todas | §3.2.1 | — | — |
+| RF-07.2 | Crear categoría | HU-03 | `POST /categories` | Jefa | §3.2.2 | — | #2 |
+| RF-07 | Registrar prenda (con sus talles y colores) | HU-03 | `POST /products` | Jefa | §3.3.3 | CA-03.1, 03.2, 03.5 a 03.9 | #1, #3, #6, #7 a #11 |
+| RF-11.1 | Ver una prenda | HU-03 | `GET /products/:id` | Todas | §3.3.2 | CA-04.4 | #14 |
+| RF-08 | Editar prenda | HU-03 | `PATCH /products/:id` | Jefa | §3.3.4 | CA-03.3, 03.9 | #1, #4, #7 a #11 |
+| RF-09 | Dar de baja prenda | HU-03 | `DELETE /products/:id` | Jefa | §3.3.5 | CA-03.4, 03.9 | #14 |
+| RF-09.1 | Reactivar prenda | HU-03 | `POST /products/:id/reactivate` | Jefa | §3.3.6 | CA-03.4 | — |
+| RF-10.1 | Agregar talle y color a una prenda | HU-03 | `POST /products/:id/variants` | Jefa | §3.4.1 | CA-03.5 a 03.8 | #3, #4, #6, #17 |
+| RF-10.2 | Dar de baja talle y color | HU-03 | `DELETE /products/:id/variants/:variantId` | Jefa | §3.4.2 | CA-03.9 | #5 |
+| RF-17 | Configurar el recargo por defecto | HU-04 | `GET` y `PATCH /settings` | Jefa | §3.6 | CA-04.1 | — |
+| RF-17.1 | Recargo por prenda y cálculo del precio tarjeta | HU-04 | dentro de `POST` y `PATCH /products` | Jefa | §3.3.3, §3.3.4 | CA-04.2, 04.3, 04.7, 04.8 | #7, #8, #9, #10 |
+| RF-19 | Ocultar costo y % a las empleadas | HU-04 | todos los `GET /products` | Todas | §2, §4 | CA-04.4, 05.6 | — |
+| RF-20 | Historial de precios | HU-04 | se graba en `POST`/`PATCH /products`; se lee en `GET /products/:id/price-history` | Jefa | §3.3.4, §3.5 | CA-04.5, 04.6 | — |
+| RF-11 | Consultar stock con filtros y búsqueda | HU-05 | `GET /products` | Todas | §3.3.1 | CA-05.1 a 05.6 | #11 a #14 |
+| RF-12 | Señalar poco stock y agotadas | HU-06 | `status` de cada variante y filtro `stockStatus` en `GET /products` | Todas | §3.3.1 | CA-06.1 a 06.3 | #15 |
+| RF-12.1 | Configurar el mínimo de stock | HU-06 | `PATCH /settings` | Jefa | §3.6.2 | CA-06.2 | — |
+
+### 4.2 Detalle
+
+Para cada operación: qué hace, reglas que más se olvidan y la pantalla (frontend).
+
+**RF-10.0 · Listar talles.** Devuelve los talles del seed ordenados por `sortOrder` (Único, XS a XXXL, 34 a 60).
+No se crean ni se editan desde la app. *Pantalla:* el selector de talle del formulario de prenda y del filtro
+de stock.
+
+**RF-07.1 · Listar categorías.** Solo las activas, por nombre. *Pantalla:* selector del formulario y filtro de
+stock.
+
+**RF-07.2 · Crear categoría.** Nombre de 1 a 40, único sin importar mayúsculas (409 `CATEGORY_NAME_TAKEN`).
+Editar o borrar categorías no entra (#2). *Pantalla:* opción "Nueva categoría" dentro del selector del
+formulario de prenda.
+
+**RF-07 · Registrar prenda.** Código, nombre, categoría, costo (opcional, #7), efectivo, % (si falta, el por
+defecto), tarjeta (si falta, efectivo × (1 + %) redondeado a $10, nunca sobre la promo: #8 y #9), promo
+(opcional, menor que efectivo: #10) y sus talles y colores con stock inicial. Todo en **una transacción**:
+prenda, variantes, un `INITIAL_LOAD` por variante con stock > 0 y la primera fila del historial de precios.
+Código en mayúsculas y único (#1); dos variantes iguales en el pedido: 400 `DUPLICATE_VARIANT`. *Pantalla:*
+formulario de prenda (solo jefa), con el campo de costo siempre visible y una lista de talle + color + cantidad.
+
+**RF-11.1 · Ver una prenda.** La prenda con todas sus variantes. A la empleada: sin costo ni % (RF-19) y 404 si
+está dada de baja (#14). *Pantalla:* se usa para abrir el formulario de edición.
+
+**RF-08 · Editar prenda.** Cambia datos y precios, **no** variantes ni stock. Si cambia efectivo o % y no
+viene la tarjeta, la recalcula; cambiar solo la promo no la recalcula (#9). Si cambia algún precio, el costo o
+el %, agrega una fila al historial (RF-20) en la misma transacción. `cost: null` borra el costo. *Pantalla:*
+el mismo formulario de prenda, con los datos cargados.
+
+**RF-09 · Dar de baja prenda.** `active = false`. No toca variantes, stock ni historial. Deja de verse para
+las empleadas (#14). Responde 204, aunque ya estuviera dada de baja. *Pantalla:* botón "Dar de baja" con
+confirmación.
+
+**RF-09.1 · Reactivar prenda.** `active = true`. *Pantalla:* la jefa ve las dadas de baja con el filtro
+`includeInactive` y tiene un botón "Reactivar".
+
+**RF-10.1 · Agregar talle y color.** Crea la variante con su stock inicial y su `INITIAL_LOAD` si stock > 0.
+Si ya existe **activa** con ese talle y color: 409 `VARIANT_EXISTS`. Si existe **dada de baja**, se reactiva la
+misma con el stock nuevo (#17). Talle y color no se cambian después (#4); el stock tampoco, eso es HU-12 (#3).
+Color opcional, hasta 30, sin importar mayúsculas (#6). *Pantalla:* "Agregar talle" dentro de la prenda.
+
+**RF-10.2 · Dar de baja talle y color.** Solo con stock 0; si no, 400 `VARIANT_HAS_STOCK` (#5). *Pantalla:*
+botón en cada talle de la prenda (solo jefa).
+
+**RF-17 · Configurar el recargo por defecto.** `defaultCardSurchargePct` de 0 a 200 (hoy 35). Cambiarlo **no**
+recalcula las prendas que ya existen: se usa en las próximas cargas. *Pantalla:* configuración del local
+(solo jefa).
+
+**RF-17.1 · Recargo por prenda y precio tarjeta.** Cada prenda guarda su propio % (por ejemplo 28% en una
+carga). El precio tarjeta se calcula sobre el efectivo y se redondea a $10, pero la jefa lo puede escribir a
+mano y se respeta (#8, #9). *Pantalla:* en el formulario de prenda, al escribir efectivo o %, se muestra el
+precio tarjeta calculado y se puede pisar.
+
+**RF-19 · Ocultar costo y % a las empleadas.** En toda respuesta a una empleada, las claves `cost` y
+`cardSurchargePct` **no existen** (no van en `null`). No alcanza con esconderlas en pantalla. *Pruebas:* una
+e2e por cada `GET` de prendas con usuaria empleada.
+
+**RF-20 · Historial de precios.** Cada alta y cada cambio de precios, costo o % graba una fila con quién y
+cuándo; no se edita ni se borra (trigger). La jefa la consulta, la más nueva primero. *Pantalla:* "Ver
+historial de precios" en la prenda (solo jefa).
+
+**RF-11 · Consultar stock.** Filtros por categoría, talle, color y búsqueda por nombre o código (contiene, sin
+mayúsculas, con acentos: #13). Paginado de 30, hasta 100, por nombre (#12). Si se filtra por talle, color o
+estado, vienen solo esas variantes. La empleada no ve lo dado de baja (#14). Responde en 3 segundos o menos
+(RNF-02). *Pantalla:* la pestaña "Stock" del prototipo, cómoda en el celular.
+
+**RF-12 · Señalar poco stock y agotadas.** Cada variante trae `status`: `OUT` con stock 0; `LOW` con stock
+entre 1 y el mínimo, incluido (#15); `OK` el resto. Filtro `stockStatus` = `LOW`, `OUT` o `LOW_OR_OUT`.
+*Pantalla:* marca de color en cada talle y un filtro "Poco stock / agotadas".
+
+**RF-12.1 · Configurar el mínimo de stock.** `lowStockThreshold` entero de 0 a 100 (hoy 2). *Pantalla:* la
+misma configuración del local que RF-17.

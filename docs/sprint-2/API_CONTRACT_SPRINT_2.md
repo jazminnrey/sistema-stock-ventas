@@ -1,7 +1,7 @@
 # Contrato de API — Sprint 2
 
-**Versión:** v1.2 **borrador** (12/12/2026; v1 del 11/12). Las #7 y #9 de la §8 ya están aprobadas. Describe la API de HU-03 a HU-06. Lo marcado *propuesta* sale de
-la §8 y **no está aprobado**: no se programa hasta que jazmin lo confirme.
+**Versión:** v2 (12/12/2026). Describe la API de HU-03 a HU-06. Todas las decisiones de la §8 (#1 a #15) las
+aprobó jazmin el 12/12/2026. Queda una sola pregunta abierta: §3.4.1, variante dada de baja que se vuelve a crear.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo del Sprint 1 (sesión,
 usuarias, formato de error) sigue en [`../sprint-1/API_CONTRACT_SPRINT_1.md`](../sprint-1/API_CONTRACT_SPRINT_1.md)
@@ -65,7 +65,7 @@ interface ProductPublic {
   code: string
   name: string
   category: Category
-  cashPrice: number        // montos: number con hasta 2 decimales (propuesta §8 #11)
+  cashPrice: number        // montos: number con hasta 2 decimales (§8 #11)
   cardPrice: number
   promoPrice: number | null
   active: boolean
@@ -75,7 +75,7 @@ interface ProductPublic {
 
 // Lo que ve la jefa: lo mismo más costo y recargo (RF-19)
 interface ProductOwner extends ProductPublic {
-  cost: number | null      // null = sin costo (§8 #7, aprobado)
+  cost: number | null      // null = sin costo (§8 #7)
   cardSurchargePct: number // 0 a 200
 }
 
@@ -119,7 +119,7 @@ existen** en su respuesta (no van en `null`: no van).
 
 **200** `Category[]` activas, por nombre.
 
-#### 3.2.2 `POST /categories` (jefa, *propuesta* §8 #2)
+#### 3.2.2 `POST /categories` (jefa, §8 #2)
 
 | Campo | Tipo | Reglas |
 |---|---|---|
@@ -139,20 +139,20 @@ Query (todos opcionales):
 
 | Parámetro | Tipo | Qué hace |
 |---|---|---|
-| `q` | string | Contiene el texto en `name` o `code`, sin importar mayúsculas (*propuesta* §8 #13) |
+| `q` | string | Contiene el texto en `name` o `code`, sin importar mayúsculas (§8 #13) |
 | `categoryId` | number | Solo esa categoría |
 | `sizeId` | number | Solo variantes de ese talle |
 | `color` | string | Solo variantes de ese color (sin importar mayúsculas) |
 | `stockStatus` | `LOW` \| `OUT` \| `LOW_OR_OUT` | Solo variantes con ese estado (HU-06) |
-| `includeInactive` | boolean | Jefa: incluye prendas y variantes dadas de baja. Empleada: se ignora (*propuesta* §8 #14) |
+| `includeInactive` | boolean | Jefa: incluye prendas y variantes dadas de baja. Empleada: se ignora (§8 #14) |
 | `page` | number | Desde 1. Por defecto 1 |
-| `pageSize` | number | De 1 a 100. Por defecto 30 (*propuesta* §8 #12) |
+| `pageSize` | number | De 1 a 100. Por defecto 30 (§8 #12) |
 
 - Una prenda aparece si tiene al menos una variante que cumple `sizeId`, `color` y `stockStatus`; en
-  `variants` vienen **solo las que cumplen** (*propuesta* §8 #12). Sin esos filtros, vienen todas sus
+  `variants` vienen **solo las que cumplen** (§8 #12). Sin esos filtros, vienen todas sus
   variantes activas (y una prenda sin variantes aparece con `variants: []`).
 - Orden: por `name`, después `code`.
-- `status` de cada variante (*propuesta* §8 #15): `OUT` si `stock = 0`; `LOW` si `0 < stock ≤
+- `status` de cada variante (§8 #15): `OUT` si `stock = 0`; `LOW` si `0 < stock ≤
   lowStockThreshold`; si no, `OK`.
 
 **200** `Page<ProductPublic>` (empleada) o `Page<ProductOwner>` (jefa).
@@ -170,15 +170,15 @@ Una empleada que pide una prenda dada de baja recibe 404.
 
 | Campo | Tipo | Reglas |
 |---|---|---|
-| `code` | string | obligatorio, de 1 a 40. Se guarda sin espacios en los bordes y en mayúsculas; único sin importar mayúsculas (*propuesta* §8 #1) |
+| `code` | string | obligatorio, de 1 a 40. Se guarda sin espacios en los bordes y en mayúsculas; único sin importar mayúsculas (§8 #1) |
 | `name` | string | obligatorio, de 1 a 120 |
 | `categoryId` | number | obligatorio, categoría activa |
-| `cost` | number \| null | opcional, ≥ 0. Si falta o es `null`, la prenda queda sin costo (§8 #7, aprobado). En el `PATCH`, `null` borra el costo |
+| `cost` | number \| null | opcional, ≥ 0. Si falta o es `null`, la prenda queda sin costo (§8 #7). En el `PATCH`, `null` borra el costo |
 | `cashPrice` | number | obligatorio, > 0 |
 | `cardSurchargePct` | number | opcional, de 0 a 200. Si falta, `defaultCardSurchargePct` |
-| `cardPrice` | number | opcional, > 0. Si falta, se calcula **sobre `cashPrice`, nunca sobre `promoPrice`** (§8 #9, aprobado); el redondeo es *propuesta* §8 #8 |
-| `promoPrice` | number \| null | opcional, > 0 y menor que `cashPrice` (*propuesta* §8 #10) |
-| `variants` | `{ sizeId: number; color?: string; stock: number }[]` | opcional. `color` hasta 30 (*propuesta* §8 #6), `stock` entero ≥ 0 |
+| `cardPrice` | number | opcional, > 0. Si falta, se calcula **sobre `cashPrice`, nunca sobre `promoPrice`** (§8 #9); el redondeo, §8 #8 |
+| `promoPrice` | number \| null | opcional, > 0 y menor que `cashPrice` (§8 #10) |
+| `variants` | `{ sizeId: number; color?: string; stock: number }[]` | opcional. `color` hasta 30 (§8 #6), `stock` entero ≥ 0 |
 
 Hace todo en **una transacción**: la prenda, sus variantes, un movimiento `INITIAL_LOAD` por cada variante
 con `stock > 0` (motivo "Alta de la prenda") y la primera fila de `product_price_history`.
@@ -198,7 +198,7 @@ Campos opcionales: `code`, `name`, `categoryId`, `cost`, `cashPrice`, `cardSurch
 `promoPrice` (con `null` se saca la promo). Mismas reglas que el alta. **No** cambia variantes ni stock.
 
 - Si cambia `cashPrice` o `cardSurchargePct` y no viene `cardPrice`, el precio tarjeta se recalcula
-  (*propuesta* §8 #8). Cambiar solo `promoPrice` **no** lo recalcula (§8 #9, aprobado).
+  (§8 #8). Cambiar solo `promoPrice` **no** lo recalcula (§8 #9).
 - Si cambia cualquier precio, el costo o el %, se agrega una fila a `product_price_history`, en la misma
   transacción (RNF-09).
 
@@ -226,7 +226,8 @@ existe. Dar de baja una ya dada de baja responde 204 igual.
 Cuerpo: `{ sizeId: number; color?: string; stock: number }`. Crea la variante y, si `stock > 0`, su
 movimiento `INITIAL_LOAD` (motivo "Alta de la variante"), en una transacción.
 
-Si ya existe una variante **dada de baja** con el mismo talle y color: *pendiente* (¿se reactiva o es error?).
+Si ya existe una variante **dada de baja** con el mismo talle y color: **pendiente** (§8 #17). No se programa ese
+caso hasta que se decida.
 
 | Caso | Status | `code` | Mensaje |
 |---|---|---|---|
@@ -236,8 +237,8 @@ Si ya existe una variante **dada de baja** con el mismo talle y color: *pendient
 | Ya existe ese talle y color | 409 | `VARIANT_EXISTS` | "Esa prenda ya tiene ese talle y color" |
 | Validación | 400 | `VALIDATION_ERROR` | `string[]` |
 
-Una variante no cambia de talle ni de color (*propuesta* §8 #4), y su stock no se cambia acá: eso es HU-12
-(*propuesta* §8 #3).
+Una variante no cambia de talle ni de color (§8 #4), y su stock no se cambia acá: eso es HU-12
+(§8 #3).
 
 #### 3.4.2 `DELETE /products/:id/variants/:variantId`
 
@@ -246,7 +247,7 @@ Baja lógica. **204**.
 | Caso | Status | `code` | Mensaje |
 |---|---|---|---|
 | No existe (o es de otra prenda) | 404 | `VARIANT_NOT_FOUND` | "No existe esa variante" |
-| Tiene stock | 400 | `VARIANT_HAS_STOCK` | "Para dar de baja la variante, su stock tiene que estar en 0" (*propuesta* §8 #5) |
+| Tiene stock | 400 | `VARIANT_HAS_STOCK` | "Para dar de baja la variante, su stock tiene que estar en 0" (§8 #5) |
 
 ### 3.5 `GET /products/:id/price-history` (jefa; RNF-09)
 
@@ -293,7 +294,7 @@ Mismo formato que el Sprint 1 (§5 de su contrato).
 | `DUPLICATE_VARIANT` | 400 | El alta trae dos variantes con el mismo talle y color |
 | `VARIANT_EXISTS` | 409 | La prenda ya tiene una variante con ese talle y color |
 | `VARIANT_NOT_FOUND` | 404 | La variante del `:variantId` no existe o es de otra prenda |
-| `VARIANT_HAS_STOCK` | 400 | Baja de una variante con stock (*propuesta* §8 #5) |
+| `VARIANT_HAS_STOCK` | 400 | Baja de una variante con stock (§8 #5) |
 
 ---
 
@@ -304,11 +305,12 @@ HU-04 agrega una migración nueva: `products.cost` y `product_price_history.cost
 
 ---
 
-## 8. Propuestas a confirmar
+## 8. Decisiones del Sprint 2
 
-Ninguna sale del plan. Mismo número que la sección 3 de `HISTORIAS_SPRINT_2.md`.
+Ninguna sale del plan: se definieron en este sprint. Mismo número que `HISTORIAS_SPRINT_2.md`, secciones 2 y 3.
+Aprobadas por jazmin el 12/12/2026 (la #7 y la #9 por pedido propio; el resto, tal como se propusieron).
 
-| # | Tema | Propuesta | Por qué |
+| # | Tema | Decisión | Por qué |
 |---|---|---|---|
 | 1 | Código | Sin espacios en los bordes, en mayúsculas, único sin importar mayúsculas | En la planilla conviven formatos (`CB-01-01`, `CB01-17`); así una mayúscula de más al tipear no crea otra prenda |
 | 2 | Categorías | La jefa las crea desde el formulario. Editar o borrar, después | El plan no tiene un RF de categorías |
@@ -316,13 +318,14 @@ Ninguna sale del plan. Mismo número que la sección 3 de `HISTORIAS_SPRINT_2.md
 | 4 | Talle y color fijos | Se da de baja la variante y se crea otra | Si cambiara, el historial de movimientos quedaría con otro talle |
 | 5 | Baja de variante | Solo con stock 0 | Si no, el stock desaparece sin movimiento |
 | 6 | Color | Texto libre, opcional, hasta 30, sin importar mayúsculas | El plan no da una lista de colores |
-| 7 | Costo | **Aprobado (12/12/2026):** opcional, con el campo siempre en el formulario | Si una prenda no tiene costo es porque no lo tiene |
+| 7 | Costo | Opcional, con el campo siempre en el formulario | Si una prenda no tiene costo es porque no lo tiene |
 | 8 | Precio tarjeta | Si falta: efectivo × (1 + % / 100), redondeado a $10. Si la jefa lo escribe, se respeta | La clienta dijo que edita el precio tarjeta; el redondeo a $10 es el del prototipo |
-| 9 | Promo y tarjeta | **Aprobado (12/12/2026):** el precio tarjeta sale del efectivo, nunca de la promo | Como en la planilla. El cálculo del prototipo (sobre la promo) no se toma |
+| 9 | Promo y tarjeta | El precio tarjeta sale del efectivo, nunca de la promo | Como en la planilla. El cálculo del prototipo (sobre la promo) no se toma |
 | 10 | Promo | Opcional, menor que el efectivo | Es un precio especial (glosario) |
 | 11 | Montos | `number` en la API, hasta 2 decimales | Los precios son en pesos enteros; evita convertir strings en el front |
 | 12 | Listado | 30 por página (hasta 100), por nombre, solo las variantes que cumplen el filtro | Son unas 660 prendas (RNF-02) |
 | 13 | Búsqueda | Contiene, sin mayúsculas; los acentos cuentan | Ignorar acentos necesita la extensión `unaccent` en Neon |
 | 14 | Dadas de baja | La empleada no las ve; la jefa con `includeInactive` | RF-09: no se venden |
-| 15 | Poco stock | `0 < stock ≤ mínimo` | RF-12 dice "por debajo de un mínimo": hay que confirmar si el mínimo cuenta |
-| 16 | Talle "Sin asignar" | Fuera de este sprint, depende de la clienta | Ver rama `feature/HU-25-importar-planilla` |
+| 15 | Poco stock | `0 < stock ≤ mínimo` | RF-12 dice "por debajo de un mínimo"; se decidió que el mínimo cuenta |
+| 16 | Talle "Sin asignar" | **Fuera de este sprint**, depende de la clienta | Ver rama `feature/HU-25-importar-planilla` |
+| 17 | Variante dada de baja que se vuelve a crear | **Pendiente.** Opciones: reactivarla (con stock 0 y el stock nuevo como `INITIAL_LOAD`) o responder `VARIANT_EXISTS` y que la jefa la reactive aparte | §3.4.1 |

@@ -189,6 +189,7 @@ Las aprobó jazmin. El detalle está en el contrato, §8.
 | 13 | Búsqueda | Contiene el texto, sin importar mayúsculas, en nombre o código. Los acentos cuentan ("pantalon" no encuentra "pantalón") | HU-05 |
 | 14 | Prendas dadas de baja | La empleada nunca las ve; la jefa las ve si lo pide con un filtro | HU-03, HU-05 |
 | 15 | Poco stock | Stock mayor que 0 y menor o igual al mínimo (con mínimo 2: quedan 1 o 2) | HU-06 |
+| 17 | Variante dada de baja que se vuelve a crear | Se reactiva la misma, con el stock nuevo (y su movimiento `INITIAL_LOAD`) | HU-03 |
 
 ---
 
@@ -197,4 +198,3 @@ Las aprobó jazmin. El detalle está en el contrato, §8.
 | # | Tema | Estado | Historia |
 |---|---|---|---|
 | 16 | Talle "Sin asignar" | Fuera de este sprint: depende de lo que responda la clienta sobre el talle de la planilla | HU-16 |
-| 17 | Variante dada de baja que se vuelve a crear | Sin decidir: ¿se reactiva o responde `VARIANT_EXISTS`? (contrato §3.4.1). Ese caso no se programa hasta decidirlo | HU-03 |

@@ -1,7 +1,7 @@
 # Contrato de API — Sprint 2
 
-**Versión:** v2 (12/12/2026). Describe la API de HU-03 a HU-06. Todas las decisiones de la §8 (#1 a #15) las
-aprobó jazmin el 12/12/2026. Queda una sola pregunta abierta: §3.4.1, variante dada de baja que se vuelve a crear.
+**Versión:** v2 (12/12/2026). Describe la API de HU-03 a HU-06. Todas las decisiones de la §8 (#1 a #15 y #17) las
+aprobó jazmin el 12/12/2026. Solo queda fuera la #16 (talle "Sin asignar"), que depende de la clienta.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo del Sprint 1 (sesión,
 usuarias, formato de error) sigue en [`../sprint-1/API_CONTRACT_SPRINT_1.md`](../sprint-1/API_CONTRACT_SPRINT_1.md)
@@ -226,15 +226,16 @@ existe. Dar de baja una ya dada de baja responde 204 igual.
 Cuerpo: `{ sizeId: number; color?: string; stock: number }`. Crea la variante y, si `stock > 0`, su
 movimiento `INITIAL_LOAD` (motivo "Alta de la variante"), en una transacción.
 
-Si ya existe una variante **dada de baja** con el mismo talle y color: **pendiente** (§8 #17). No se programa ese
-caso hasta que se decida.
+Si ya existe una variante **dada de baja** con el mismo talle y color, **se reactiva esa misma** (§8 #17): queda
+`active = true` y recibe el `stock` del pedido (antes tenía 0, por la §8 #5), con su movimiento `INITIAL_LOAD`
+(motivo "Reactivación de la variante") si `stock > 0`. Responde **201** `Variant`, igual que un alta.
 
 | Caso | Status | `code` | Mensaje |
 |---|---|---|---|
 | Creada | 201 | — | `Variant` |
 | Prenda inexistente | 404 | `PRODUCT_NOT_FOUND` | "No existe esa prenda" |
 | Talle inexistente | 400 | `SIZE_NOT_FOUND` | "No existe ese talle" |
-| Ya existe ese talle y color | 409 | `VARIANT_EXISTS` | "Esa prenda ya tiene ese talle y color" |
+| Ya existe ese talle y color **activo** | 409 | `VARIANT_EXISTS` | "Esa prenda ya tiene ese talle y color" |
 | Validación | 400 | `VALIDATION_ERROR` | `string[]` |
 
 Una variante no cambia de talle ni de color (§8 #4), y su stock no se cambia acá: eso es HU-12
@@ -292,7 +293,7 @@ Mismo formato que el Sprint 1 (§5 de su contrato).
 | `CATEGORY_NAME_TAKEN` | 409 | Ya hay una categoría con ese nombre |
 | `SIZE_NOT_FOUND` | 400 | El talle del cuerpo no existe |
 | `DUPLICATE_VARIANT` | 400 | El alta trae dos variantes con el mismo talle y color |
-| `VARIANT_EXISTS` | 409 | La prenda ya tiene una variante con ese talle y color |
+| `VARIANT_EXISTS` | 409 | La prenda ya tiene una variante **activa** con ese talle y color |
 | `VARIANT_NOT_FOUND` | 404 | La variante del `:variantId` no existe o es de otra prenda |
 | `VARIANT_HAS_STOCK` | 400 | Baja de una variante con stock (§8 #5) |
 
@@ -328,4 +329,4 @@ Aprobadas por jazmin el 12/12/2026 (la #7 y la #9 por pedido propio; el resto, t
 | 14 | Dadas de baja | La empleada no las ve; la jefa con `includeInactive` | RF-09: no se venden |
 | 15 | Poco stock | `0 < stock ≤ mínimo` | RF-12 dice "por debajo de un mínimo"; se decidió que el mínimo cuenta |
 | 16 | Talle "Sin asignar" | **Fuera de este sprint**, depende de la clienta | Ver rama `feature/HU-25-importar-planilla` |
-| 17 | Variante dada de baja que se vuelve a crear | **Pendiente.** Opciones: reactivarla (con stock 0 y el stock nuevo como `INITIAL_LOAD`) o responder `VARIANT_EXISTS` y que la jefa la reactive aparte | §3.4.1 |
+| 17 | Variante dada de baja que se vuelve a crear | Se reactiva la misma, con el stock nuevo como `INITIAL_LOAD` (§3.4.1) | Es más simple para la jefa y conserva el historial de esa variante |

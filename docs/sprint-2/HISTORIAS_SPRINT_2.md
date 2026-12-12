@@ -94,6 +94,8 @@ internet) sigue sin hacerse: `frontend/vercel.json` todavía apunta a `CAMBIAR-P
 - **CA-04.2** (RF-17) Al cargar o editar una prenda, la jefa puede usar otro % para esa carga (por ejemplo,
   28%). Se guarda en la prenda.
 - **CA-04.3** (dicho por la clienta, 10/12/2026) La jefa puede editar costo, promo, efectivo, tarjeta y el %.
+- **CA-04.7** (decisión #7, 12/12/2026) El costo es opcional: una prenda se guarda sin costo, y el formulario
+  siempre muestra el campo para cargarlo o borrarlo.
 - **CA-04.4** (RF-19) El costo y el % de recargo los ve solo la jefa: la API no se los manda a una empleada.
 - **CA-04.5** (RNF-09) Cada cambio de precios (costo, efectivo, tarjeta, promo o %) guarda una fila en el
   historial con quién y cuándo; ese historial no se edita ni se borra.
@@ -166,7 +168,9 @@ internet) sigue sin hacerse: `frontend/vercel.json` todavía apunta a `CAMBIAR-P
 
 ## 2. Decisiones tomadas
 
-Ninguna todavía. Las propuestas están en la sección 3.
+| # | Fecha | Decisión |
+|---|---|---|
+| 7 | 12/12/2026 | **El costo es opcional.** Si una prenda no tiene costo es porque no lo tiene, pero el formulario siempre muestra el campo para cargarlo (lo dijo jazmin) |
 
 ---
 
@@ -182,7 +186,7 @@ Ninguna sale del plan: son propuestas. El detalle de cada una está en el contra
 | 4 | Talle y color | Una variante no cambia de talle ni de color: se da de baja y se crea otra | HU-03 |
 | 5 | Baja de variante | Solo si su stock es 0 | HU-03 |
 | 6 | Color | Texto libre, opcional, hasta 30 caracteres; se compara sin mayúsculas | HU-03 |
-| 7 | Costo obligatorio | ¿Es obligatorio? En la planilla de la clienta 337 de 661 prendas no tienen costo. Propuesta: opcional | HU-04 |
+| 7 | Costo obligatorio | **Decidido** (sección 2): opcional, con el campo siempre visible | HU-04 |
 | 8 | Precio tarjeta | Si la jefa no lo escribe, se calcula: efectivo × (1 + % / 100), redondeado a $10 (como el prototipo). Si lo escribe, se guarda el que escribió | HU-04 |
 | 9 | Promo y tarjeta | En el prototipo el precio tarjeta sale de la promo cuando hay promo; en la planilla, no (sale del efectivo). Hay que preguntarle a la clienta | HU-04 |
 | 10 | Promo | Opcional y menor que el precio efectivo | HU-04 |

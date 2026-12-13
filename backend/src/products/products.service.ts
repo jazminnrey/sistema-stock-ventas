@@ -13,6 +13,17 @@ import {
   type ProductPublic,
 } from './product-view.js';
 
+/** Contrato S2 §2. */
+export interface PriceHistoryRow {
+  cost: number | null;
+  cashPrice: number;
+  cardPrice: number;
+  promoPrice: number | null;
+  cardSurchargePct: number;
+  changedBy: { id: number; name: string };
+  changedAt: string;
+}
+
 type Tx = Prisma.TransactionClient;
 type Db = Tx | PrismaService;
 
@@ -236,6 +247,32 @@ export class ProductsService {
       throw error;
     }
     return (await this.findOne(id, UserRole.OWNER)) as ProductOwner;
+  }
+
+  /**
+   * GET /products/:id/price-history (§3.5): la más nueva primero; si dos tienen la misma fecha,
+   * desempata el id. Solo la jefa, así que puede ver el de una prenda dada de baja.
+   */
+  async priceHistory(id: number): Promise<PriceHistoryRow[]> {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!product) throw productNotFound();
+    const rows = await this.prisma.productPriceHistory.findMany({
+      where: { productId: id },
+      include: { changedBy: { select: { id: true, name: true } } },
+      orderBy: [{ changedAt: 'desc' }, { id: 'desc' }],
+    });
+    return rows.map((row) => ({
+      cost: row.cost === null ? null : row.cost.toNumber(),
+      cashPrice: row.cashPrice.toNumber(),
+      cardPrice: row.cardPrice.toNumber(),
+      promoPrice: row.promoPrice === null ? null : row.promoPrice.toNumber(),
+      cardSurchargePct: row.cardSurchargePct.toNumber(),
+      changedBy: row.changedBy,
+      changedAt: row.changedAt.toISOString(),
+    }));
   }
 
   /** DELETE /products/:id (§3.3.5): baja lógica; no toca variantes, stock ni historial. */

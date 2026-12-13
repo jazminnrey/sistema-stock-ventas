@@ -118,7 +118,7 @@ model StoreSettings {
   id                       Int      @id @default(1)
   /// Recargo de tarjeta por defecto sobre el precio efectivo, en % (RF-17).
   defaultCardSurchargePct  Decimal  @default(35) @map("default_card_surcharge_pct") @db.Decimal(5, 2)
-  /// Por debajo de esta cantidad la variante se marca con poco stock (RF-12).
+  /// Con stock mayor que 0 y menor o igual a esta cantidad, la variante tiene poco stock (RF-12, contrato S2 §8 #15).
   lowStockThreshold        Int      @default(2) @map("low_stock_threshold")
   updatedAt                DateTime @updatedAt @map("updated_at")
 

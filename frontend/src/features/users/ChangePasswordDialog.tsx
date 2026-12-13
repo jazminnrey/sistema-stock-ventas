@@ -101,10 +101,7 @@ export function ChangePasswordDialog({ user, onClose, onChanged, onUserGone }: P
 
           <DialogFooter>
             <DialogClose asChild>
-              <button
-                type="button"
-                className="rounded-xl px-4 py-3 font-semibold text-brand-ink"
-              >
+              <button type="button" className="rounded-xl px-4 py-3 font-semibold text-brand-ink">
                 Cancelar
               </button>
             </DialogClose>

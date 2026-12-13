@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { UserRole } from '@prisma/client';
+import { SizeKind, UserRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module.js';
@@ -45,5 +45,32 @@ export async function createUser(
       role,
       passwordHash: await bcrypt.hash(PASSWORD, 4),
     },
+  });
+}
+
+/**
+ * Talles y configuración del local, como los deja el seed (contrato S2 §3.1): Único, XS a XXXL y 34 a
+ * 60 de a 2; recargo 35% y mínimo de stock 2.
+ */
+export async function seedCatalog(prisma: PrismaService) {
+  await prisma.storeSettings.create({
+    data: { id: 1, defaultCardSurchargePct: 35, lowStockThreshold: 2 },
+  });
+  const letters = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+  const numbers = Array.from({ length: 14 }, (_, i) => String(34 + i * 2));
+  await prisma.size.createMany({
+    data: [
+      { label: 'Único', kind: SizeKind.ONE_SIZE, sortOrder: 0 },
+      ...letters.map((label, i) => ({
+        label,
+        kind: SizeKind.LETTER,
+        sortOrder: 10 + i,
+      })),
+      ...numbers.map((label, i) => ({
+        label,
+        kind: SizeKind.NUMBER,
+        sortOrder: 100 + i,
+      })),
+    ],
   });
 }

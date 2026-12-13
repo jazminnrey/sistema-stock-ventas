@@ -1,0 +1,295 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { Prisma, StockMovementType, UserRole } from '@prisma/client';
+import type { AuthUser } from '../auth/auth-user.js';
+import { ApiException } from '../common/api-exception.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { CreateProductDto } from './dto/create-product.dto.js';
+import type { UpdateProductDto } from './dto/update-product.dto.js';
+import { cardPriceFrom } from './pricing.js';
+import {
+  productInclude,
+  toProductView,
+  type ProductOwner,
+  type ProductPublic,
+} from './product-view.js';
+
+type Tx = Prisma.TransactionClient;
+type Db = Tx | PrismaService;
+
+const Decimal = Prisma.Decimal;
+const decimal = (value: number) => new Decimal(value);
+const decimalOrNull = (value: number | null | undefined) =>
+  value === null || value === undefined ? null : new Decimal(value);
+const sameDecimal = (a: Prisma.Decimal | null, b: Prisma.Decimal | null) =>
+  a === null || b === null ? a === b : a.equals(b);
+
+export function productNotFound(): ApiException {
+  return new ApiException(
+    HttpStatus.NOT_FOUND,
+    'PRODUCT_NOT_FOUND',
+    'No existe esa prenda',
+  );
+}
+
+export function sizeNotFound(): ApiException {
+  return new ApiException(
+    HttpStatus.BAD_REQUEST,
+    'SIZE_NOT_FOUND',
+    'No existe ese talle',
+  );
+}
+
+function codeTaken(): ApiException {
+  return new ApiException(
+    HttpStatus.CONFLICT,
+    'PRODUCT_CODE_TAKEN',
+    'Ya existe una prenda con ese código',
+  );
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
+
+/** La configuración del local (una sola fila, la crea el seed). */
+export function storeSettings(db: Db) {
+  return db.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
+}
+
+/** Prendas (RF-07 a RF-09, RF-17, RF-19, RF-20; contrato S2 §3.3). */
+@Injectable()
+export class ProductsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** GET /products/:id: a la empleada, sin costo ni % y 404 si está dada de baja (§8 #14). */
+  async findOne(
+    id: number,
+    role: UserRole,
+  ): Promise<ProductPublic | ProductOwner> {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: productInclude,
+    });
+    if (!product || (role !== UserRole.OWNER && !product.active)) {
+      throw productNotFound();
+    }
+    const { lowStockThreshold } = await storeSettings(this.prisma);
+    return toProductView(product, role, lowStockThreshold);
+  }
+
+  /**
+   * POST /products (§3.3.3). En una transacción: la prenda, sus variantes, un `INITIAL_LOAD` por
+   * cada variante con stock > 0 y la primera fila del historial de precios (RNF-08, RNF-09).
+   */
+  async create(dto: CreateProductDto, actor: AuthUser): Promise<ProductOwner> {
+    const variants = (dto.variants ?? []).map((v) => ({
+      sizeId: v.sizeId,
+      color: v.color ?? '',
+      stock: v.stock,
+    }));
+    const keys = variants.map((v) => `${v.sizeId}|${v.color.toLowerCase()}`);
+    if (new Set(keys).size !== keys.length) {
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        'DUPLICATE_VARIANT',
+        'Hay dos variantes con el mismo talle y color',
+      );
+    }
+
+    try {
+      const id = await this.prisma.$transaction(async (tx) => {
+        const settings = await storeSettings(tx);
+        await this.ensureActiveCategory(tx, dto.categoryId);
+        await this.ensureSizes(
+          tx,
+          variants.map((v) => v.sizeId),
+        );
+        await this.ensureCodeFree(tx, dto.code);
+
+        const cashPrice = decimal(dto.cashPrice);
+        const cardSurchargePct =
+          dto.cardSurchargePct === undefined
+            ? settings.defaultCardSurchargePct
+            : decimal(dto.cardSurchargePct);
+        const prices = {
+          cost: decimalOrNull(dto.cost),
+          cashPrice,
+          cardSurchargePct,
+          cardPrice:
+            dto.cardPrice === undefined
+              ? cardPriceFrom(cashPrice, cardSurchargePct)
+              : decimal(dto.cardPrice),
+          promoPrice: decimalOrNull(dto.promoPrice),
+        };
+
+        const product = await tx.product.create({
+          data: {
+            code: dto.code,
+            name: dto.name,
+            categoryId: dto.categoryId,
+            ...prices,
+          },
+        });
+        for (const v of variants) {
+          const variant = await tx.productVariant.create({
+            data: { productId: product.id, ...v },
+          });
+          if (v.stock > 0) {
+            await tx.stockMovement.create({
+              data: {
+                variantId: variant.id,
+                type: StockMovementType.INITIAL_LOAD,
+                quantity: v.stock,
+                stockAfter: v.stock,
+                reason: 'Alta de la prenda',
+                userId: actor.id,
+              },
+            });
+          }
+        }
+        await tx.productPriceHistory.create({
+          data: { productId: product.id, ...prices, changedById: actor.id },
+        });
+        return product.id;
+      });
+      return (await this.findOne(id, UserRole.OWNER)) as ProductOwner;
+    } catch (error) {
+      if (isUniqueViolation(error)) throw codeTaken();
+      throw error;
+    }
+  }
+
+  /**
+   * PATCH /products/:id (§3.3.4). No toca variantes ni stock. Si cambia el efectivo o el % y no
+   * viene el precio tarjeta, se recalcula; cambiar solo la promo no lo recalcula (§8 #9). Si cambia
+   * algún precio, el costo o el %, se agrega una fila al historial en la misma transacción.
+   */
+  async update(
+    id: number,
+    dto: UpdateProductDto,
+    actor: AuthUser,
+  ): Promise<ProductOwner> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // Una edición por prenda a la vez: el historial queda en orden.
+        await tx.$queryRaw`SELECT id FROM products WHERE id = ${id} FOR UPDATE`;
+        const current = await tx.product.findUnique({ where: { id } });
+        if (!current) throw productNotFound();
+        if (dto.categoryId !== undefined) {
+          await this.ensureActiveCategory(tx, dto.categoryId);
+        }
+        if (dto.code !== undefined) await this.ensureCodeFree(tx, dto.code, id);
+
+        const cashPrice =
+          dto.cashPrice === undefined
+            ? current.cashPrice
+            : decimal(dto.cashPrice);
+        const cardSurchargePct =
+          dto.cardSurchargePct === undefined
+            ? current.cardSurchargePct
+            : decimal(dto.cardSurchargePct);
+        const recalculate =
+          !cashPrice.equals(current.cashPrice) ||
+          !cardSurchargePct.equals(current.cardSurchargePct);
+        const prices = {
+          cost: dto.cost === undefined ? current.cost : decimalOrNull(dto.cost),
+          cashPrice,
+          cardSurchargePct,
+          cardPrice:
+            dto.cardPrice !== undefined
+              ? decimal(dto.cardPrice)
+              : recalculate
+                ? cardPriceFrom(cashPrice, cardSurchargePct)
+                : current.cardPrice,
+          promoPrice:
+            dto.promoPrice === undefined
+              ? current.promoPrice
+              : decimalOrNull(dto.promoPrice),
+        };
+
+        await tx.product.update({
+          where: { id },
+          data: {
+            code: dto.code,
+            name: dto.name,
+            categoryId: dto.categoryId,
+            ...prices,
+          },
+        });
+        const pricesChanged =
+          !sameDecimal(prices.cost, current.cost) ||
+          !sameDecimal(prices.cashPrice, current.cashPrice) ||
+          !sameDecimal(prices.cardPrice, current.cardPrice) ||
+          !sameDecimal(prices.promoPrice, current.promoPrice) ||
+          !sameDecimal(prices.cardSurchargePct, current.cardSurchargePct);
+        if (pricesChanged) {
+          await tx.productPriceHistory.create({
+            data: { productId: id, ...prices, changedById: actor.id },
+          });
+        }
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw codeTaken();
+      throw error;
+    }
+    return (await this.findOne(id, UserRole.OWNER)) as ProductOwner;
+  }
+
+  /** DELETE /products/:id (§3.3.5): baja lógica; no toca variantes, stock ni historial. */
+  async deactivate(id: number): Promise<void> {
+    const { count } = await this.prisma.product.updateMany({
+      where: { id },
+      data: { active: false },
+    });
+    if (count === 0) throw productNotFound();
+  }
+
+  /** POST /products/:id/reactivate (§3.3.6). */
+  async reactivate(id: number): Promise<ProductOwner> {
+    const { count } = await this.prisma.product.updateMany({
+      where: { id },
+      data: { active: true },
+    });
+    if (count === 0) throw productNotFound();
+    return (await this.findOne(id, UserRole.OWNER)) as ProductOwner;
+  }
+
+  private async ensureActiveCategory(tx: Tx, categoryId: number) {
+    const category = await tx.category.findFirst({
+      where: { id: categoryId, active: true },
+      select: { id: true },
+    });
+    if (!category) {
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        'CATEGORY_NOT_FOUND',
+        'No existe esa categoría',
+      );
+    }
+  }
+
+  private async ensureSizes(tx: Tx, sizeIds: number[]) {
+    const unique = [...new Set(sizeIds)];
+    if (unique.length === 0) return;
+    const found = await tx.size.count({ where: { id: { in: unique } } });
+    if (found !== unique.length) throw sizeNotFound();
+  }
+
+  /**
+   * El código ya viene en mayúsculas (§8 #1). Se busca sin importar mayúsculas por si hay códigos
+   * viejos cargados de otra forma; el índice único de la base cubre las altas simultáneas.
+   */
+  private async ensureCodeFree(tx: Tx, code: string, exceptId?: number) {
+    const existing = await tx.product.findFirst({
+      where: {
+        code: { equals: code, mode: 'insensitive' },
+        ...(exceptId === undefined ? {} : { id: { not: exceptId } }),
+      },
+      select: { id: true },
+    });
+    if (existing) throw codeTaken();
+  }
+}

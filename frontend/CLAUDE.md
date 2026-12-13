@@ -10,6 +10,7 @@ de la raíz, preguntá.
 - React Router 8.
 - TanStack Query.
 - Axios (una sola instancia, en `src/shared/api/client.ts`).
+- Prettier (`.prettierrc`: comillas simples, sin `;`, 100 columnas), desde HU-03.
 
 > **Estado:** en `main` están la base, la sesión, `RequireSession`, `AppLayout`, `apiErrorMessage` y las
 > pantallas de ingreso y usuarias (HU-02, PR #1). `apiErrorCode`, el diálogo de shadcn y el formulario de
@@ -122,6 +123,7 @@ no está, preguntá antes de crearla.
 
 ```bash
 npm run lint      # ESLint
+npm run format    # Prettier sobre src/ (antes de commitear)
 npm run build     # tsc -b + vite build: tiene que compilar sin errores
 npm run dev       # con el backend local levantado, para el recorrido manual
 ```

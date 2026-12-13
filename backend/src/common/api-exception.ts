@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
-/** Los `code` de error de la API (contrato S1 §5.1). Un `code` nuevo va primero al contrato del sprint. */
+/** Los `code` de error de la API (contrato S1 §5.1 y S2 §5). Un `code` nuevo va primero al contrato del sprint. */
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'INVALID_CREDENTIALS'
@@ -13,7 +13,17 @@ export type ErrorCode =
   | 'CANNOT_CHANGE_OWN_ROLE'
   | 'CANNOT_DEACTIVATE_SELF'
   | 'LAST_OWNER'
-  | 'INTERNAL_ERROR';
+  | 'INTERNAL_ERROR'
+  // Sprint 2 (contrato S2 §5)
+  | 'PRODUCT_NOT_FOUND'
+  | 'PRODUCT_CODE_TAKEN'
+  | 'CATEGORY_NOT_FOUND'
+  | 'CATEGORY_NAME_TAKEN'
+  | 'SIZE_NOT_FOUND'
+  | 'DUPLICATE_VARIANT'
+  | 'VARIANT_EXISTS'
+  | 'VARIANT_NOT_FOUND'
+  | 'VARIANT_HAS_STOCK';
 
 /** Cuerpo de todo error de la API (contrato S1 §5). */
 export interface ApiErrorBody {

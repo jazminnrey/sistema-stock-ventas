@@ -11,6 +11,8 @@
   --color-bg: #fffafb;
   --color-text: #1f1720;
   --color-muted: #6b5e66;
+  /* Talle con poco stock (HU-03). */
+  --color-stock-low: #c2410c;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 

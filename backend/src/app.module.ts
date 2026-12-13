@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { createValidationPipe } from './common/validation.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ProductsModule } from './products/products.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -15,6 +17,8 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     HealthModule,
     UsersModule,
+    CatalogModule,
+    ProductsModule,
   ],
   providers: [
     // Registrados acá (y no en main.ts) para que la app y los e2e usen lo mismo.

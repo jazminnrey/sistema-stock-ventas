@@ -653,6 +653,83 @@ describe('Prendas, talles y colores (HU-03)', () => {
     );
   });
 
+  // --- Historial de precios (HU-04: RF-20, CA-04.5, CA-04.6) ---
+
+  it('el historial trae cada cambio de precios, la más nueva primero, con quién y cuándo (CA-04.5)', async () => {
+    const created = await newProduct({ cost: 5000, cashPrice: 10000 }).expect(
+      201,
+    );
+    const id = created.body.id;
+    await asOwner(http().patch(`/api/products/${id}`))
+      .send({ cashPrice: 12000 })
+      .expect(200);
+    await asOwner(http().patch(`/api/products/${id}`))
+      .send({ promoPrice: 9000, cost: null })
+      .expect(200);
+    // Cambiar solo el nombre no agrega fila.
+    await asOwner(http().patch(`/api/products/${id}`))
+      .send({ name: 'Otro nombre' })
+      .expect(200);
+
+    const res = await asOwner(
+      http().get(`/api/products/${id}/price-history`),
+    ).expect(200);
+    expect(res.body).toEqual([
+      {
+        cost: null,
+        cashPrice: 12000,
+        cardPrice: 16200,
+        promoPrice: 9000,
+        cardSurchargePct: 35,
+        changedBy: { id: ownerId, name: 'jefa' },
+        changedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
+      },
+      expect.objectContaining({
+        cost: 5000,
+        cashPrice: 12000,
+        promoPrice: null,
+      }),
+      expect.objectContaining({
+        cost: 5000,
+        cashPrice: 10000,
+        cardPrice: 13500,
+      }),
+    ]);
+  });
+
+  it('cambiar un precio no borra el anterior (CA-04.6) y el historial se ve aunque la prenda esté dada de baja', async () => {
+    const created = await newProduct({ cashPrice: 10000 }).expect(201);
+    const id = created.body.id;
+    await asOwner(http().patch(`/api/products/${id}`))
+      .send({ cashPrice: 15000 })
+      .expect(200);
+    await asOwner(http().delete(`/api/products/${id}`)).expect(204);
+    const res = await asOwner(
+      http().get(`/api/products/${id}/price-history`),
+    ).expect(200);
+    expect(res.body.map((r: { cashPrice: number }) => r.cashPrice)).toEqual([
+      15000, 10000,
+    ]);
+  });
+
+  it('historial de una prenda que no existe: PRODUCT_NOT_FOUND; de la empleada: 403 (CA-04.4)', async () => {
+    expectError(
+      await asOwner(http().get('/api/products/9999/price-history')),
+      404,
+      'PRODUCT_NOT_FOUND',
+      'No existe esa prenda',
+    );
+    const created = await newProduct().expect(201);
+    expectError(
+      await asEmployee(
+        http().get(`/api/products/${created.body.id}/price-history`),
+      ),
+      403,
+      'FORBIDDEN',
+      'No tenés permiso para esta acción',
+    );
+  });
+
   // --- Permisos (CA-03.9) ---
 
   it('la empleada no puede crear, editar ni dar de baja prendas, talles ni categorías (CA-03.9)', async () => {

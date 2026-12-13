@@ -19,8 +19,8 @@ Prototipo de las pantallas: [`../prototipo/demo.html`](../prototipo/demo.html) (
 
 | Historia | Capa | Responsable | Rama | Carpeta | Estado |
 |---|---|---|---|---|---|
-| HU-03 | backend | jazmin | `feature/HU-03-prendas` | `backend/src/products/`, `backend/src/catalog/` | Por hacer |
-| HU-03 | frontend | jazmin | `feature/HU-03-prendas` | `frontend/src/features/products/` | Por hacer |
+| HU-03 | backend | jazmin | `feature/HU-03-prendas` | `backend/src/products/`, `backend/src/catalog/` | Hecho |
+| HU-03 | frontend | jazmin | `feature/HU-03-prendas` | `frontend/src/features/products/` | Hecho |
 | HU-04 | backend | jazmin | `feature/HU-04-precios` | `backend/src/products/`, `backend/src/settings/` | Por hacer |
 | HU-04 | frontend | jazmin | `feature/HU-04-precios` | `frontend/src/features/products/` | Por hacer |
 | HU-05 | backend | jazmin | `feature/HU-05-stock` | `backend/src/products/` | Por hacer |
@@ -46,11 +46,11 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: listar talles y categorías, y crear categorías (jefa) | 1 h | Por hacer |
-| Backend: alta, edición, baja y reactivación de prendas | 2 h | Por hacer |
-| Backend: variantes por talle y color, con stock inicial y su movimiento `INITIAL_LOAD` | 2 h | Por hacer |
-| Frontend: formulario de prenda con sus talles y colores (solo jefa) | 2 h | Por hacer |
-| Pruebas e2e: prendas, variantes y permisos por rol | 1 h | Por hacer |
+| Backend: listar talles y categorías, y crear categorías (jefa) | 1 h | Hecho |
+| Backend: alta, edición, baja y reactivación de prendas | 2 h | Hecho |
+| Backend: variantes por talle y color, con stock inicial y su movimiento `INITIAL_LOAD` | 2 h | Hecho |
+| Frontend: formulario de prenda con sus talles y colores (solo jefa) | 2 h | Hecho |
+| Pruebas e2e: prendas, variantes y permisos por rol | 1 h | Hecho |
 
 ### Criterios de aceptación
 

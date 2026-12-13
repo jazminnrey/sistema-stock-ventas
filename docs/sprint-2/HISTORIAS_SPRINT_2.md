@@ -183,7 +183,7 @@ Las aprobó jazmin. El detalle está en el contrato, §8.
 | 7 | Costo | Opcional: si una prenda no tiene costo es porque no lo tiene, pero el formulario siempre muestra el campo | HU-04 |
 | 8 | Precio tarjeta | Si la jefa no lo escribe, se calcula: efectivo × (1 + % / 100), redondeado a $10. Si lo escribe, se guarda el que escribió | HU-04 |
 | 9 | Promo y tarjeta | El precio tarjeta se calcula sobre el efectivo, nunca sobre la promo | HU-04 |
-| 10 | Promo | Opcional y menor que el precio efectivo | HU-04 |
+| 10 | Promo | Opcional y mayor que 0; el monto lo decide la jefa, sin tope respecto del efectivo (cambiado el 12/12/2026) | HU-04 |
 | 11 | Montos en la API | Números (no strings), con hasta 2 decimales | HU-03, HU-04 |
 | 12 | Listado de stock | Paginado de 30 (hasta 100), ordenado por nombre; muestra solo las variantes que cumplen los filtros | HU-05 |
 | 13 | Búsqueda | Contiene el texto, sin importar mayúsculas, en nombre o código. Los acentos cuentan ("pantalon" no encuentra "pantalón") | HU-05 |
@@ -253,7 +253,7 @@ formulario de prenda.
 
 **RF-07 · Registrar prenda.** Código, nombre, categoría, costo (opcional, #7), efectivo, % (si falta, el por
 defecto), tarjeta (si falta, efectivo × (1 + %) redondeado a $10, nunca sobre la promo: #8 y #9), promo
-(opcional, menor que efectivo: #10) y sus talles y colores con stock inicial. Todo en **una transacción**:
+(opcional, el monto que quiera la jefa: #10) y sus talles y colores con stock inicial. Todo en **una transacción**:
 prenda, variantes, un `INITIAL_LOAD` por variante con stock > 0 y la primera fila del historial de precios.
 Código en mayúsculas y único (#1); dos variantes iguales en el pedido: 400 `DUPLICATE_VARIANT`. *Pantalla:*
 formulario de prenda (solo jefa), con el campo de costo siempre visible y una lista de talle + color + cantidad.

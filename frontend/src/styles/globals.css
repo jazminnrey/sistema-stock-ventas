@@ -4,8 +4,8 @@
  * Colores y letra del local, sacados del logo de Chicas Bonitas (HU-15). Se cambian solo acá y toda
  * la app los toma. Se usan como clases de Tailwind: bg-brand, text-brand-dark, text-brand-ink, etc.
  *
- * Ojo con el contraste: el dorado (brand) es claro, así que sobre él va texto marrón (text-brand-ink),
- * no blanco. Para texto dorado sobre blanco o crema se usa brand-dark.
+ * Ojo con el contraste: el dorado (brand y bg-gold) es claro, así que sobre él va texto marrón
+ * (text-brand-ink), nunca blanco. Para texto dorado sobre blanco o crema se usa brand-dark.
  */
 @theme {
   --color-brand: #c9a24a; /* dorado del logo: botones y acentos */
@@ -18,6 +18,15 @@
   /* Toda la app en Lora (se carga desde Google Fonts en index.html). El nombre del local va con la
      imagen del logo (shared/assets), no con una fuente. */
   --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+}
+
+/*
+ * Dorado como el del logo (efecto de lámina dorada), para botones y la pestaña activa del menú.
+ * Siempre con letra marrón (text-brand-ink): la blanca no se lee sobre el dorado.
+ */
+@utility bg-gold {
+  background-color: var(--color-brand);
+  background-image: linear-gradient(135deg, #ead595 0%, #d4b05a 45%, #c9a24a 60%, #b8913b 100%);
 }
 
 @layer base {

@@ -22,7 +22,7 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-brand-soft bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <img src={logoName} alt="Chicas Bonitas" className="h-9 w-auto shrink-0" />
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0 text-right">
@@ -34,7 +34,7 @@ export function AppLayout() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2 pb-2">
+        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 sm:px-4">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -43,7 +43,7 @@ export function AppLayout() {
               className={({ isActive }) =>
                 cn(
                   'rounded-full px-4 py-2 text-sm whitespace-nowrap',
-                  isActive ? 'bg-brand text-brand-ink' : 'text-brand-ink hover:bg-brand-soft',
+                  isActive ? 'bg-gold font-semibold text-brand-ink shadow-sm' : 'text-brand-ink hover:bg-brand-soft',
                 )
               }
             >

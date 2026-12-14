@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 export function ProductsPage() {
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-brand-ink">Prendas</h1>
+      <h1 className="text-2xl font-bold text-brand-dark">Prendas</h1>
       <Link
         to="/prendas/nueva"
         className="self-start rounded-xl border border-brand px-4 py-3 font-semibold text-brand"

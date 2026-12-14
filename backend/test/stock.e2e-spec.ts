@@ -286,6 +286,29 @@ describe('Listado de stock (HU-05)', () => {
     );
   });
 
+  it('lista los colores cargados para el filtro, sin repetir ni contar lo dado de baja (HU-05)', async () => {
+    // "negro" en minúscula se junta con "Negro", que se usa más.
+    await product('R-03', 'Remera rayada', remeras, [
+      { size: 'S', color: 'negro', stock: 1 },
+      { size: 'M', color: 'Verde', stock: 0, active: false },
+    ]);
+    await product(
+      'V-02',
+      'Vestido azul',
+      remeras,
+      [{ size: 'S', color: 'Celeste', stock: 2 }],
+      {
+        active: false,
+      },
+    );
+    for (const as of [asOwner, asEmployee]) {
+      const res = await as('/api/products/colors').expect(200);
+      // Sin Rojo ni Verde (variantes de baja), sin Celeste (prenda de baja) y sin "" (sin color).
+      expect(res.body).toEqual(['Azul', 'Blanco', 'Negro']);
+    }
+    await http().get('/api/products/colors').expect(401);
+  });
+
   it('responde en 3 segundos o menos con 700 prendas de 6 talles (CA-05.4, RNF-02)', async () => {
     await prisma.product.createMany({
       data: Array.from({ length: 700 }, (_, i) => ({

@@ -19,10 +19,10 @@ Prototipo de las pantallas: [`../prototipo/demo.html`](../prototipo/demo.html) (
 
 | Historia | Capa | Responsable | Rama | Carpeta | Estado |
 |---|---|---|---|---|---|
-| HU-03 | backend | jazmin | `feature/HU-03-prendas` | `backend/src/products/`, `backend/src/catalog/` | Por hacer |
-| HU-03 | frontend | jazmin | `feature/HU-03-prendas` | `frontend/src/features/products/` | Por hacer |
-| HU-04 | backend | jazmin | `feature/HU-04-precios` | `backend/src/products/`, `backend/src/settings/` | Por hacer |
-| HU-04 | frontend | jazmin | `feature/HU-04-precios` | `frontend/src/features/products/` | Por hacer |
+| HU-03 | backend | jazmin | `feature/HU-03-prendas` | `backend/src/products/`, `backend/src/catalog/` | Hecho |
+| HU-03 | frontend | jazmin | `feature/HU-03-prendas` | `frontend/src/features/products/` | Hecho |
+| HU-04 | backend | jazmin | `feature/HU-04-precios` | `backend/src/products/`, `backend/src/settings/` | Hecho |
+| HU-04 | frontend | jazmin | `feature/HU-04-precios` | `frontend/src/features/products/`, `frontend/src/features/settings/` | Hecho |
 | HU-05 | backend | jazmin | `feature/HU-05-stock` | `backend/src/products/` | Por hacer |
 | HU-05 | frontend | jazmin | `feature/HU-05-stock` | `frontend/src/features/stock/` | Por hacer |
 | HU-06 | backend y frontend | jazmin | `feature/HU-06-poco-stock` | `backend/src/products/`, `frontend/src/features/stock/` | Por hacer |
@@ -46,11 +46,11 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: listar talles y categorías, y crear categorías (jefa) | 1 h | Por hacer |
-| Backend: alta, edición, baja y reactivación de prendas | 2 h | Por hacer |
-| Backend: variantes por talle y color, con stock inicial y su movimiento `INITIAL_LOAD` | 2 h | Por hacer |
-| Frontend: formulario de prenda con sus talles y colores (solo jefa) | 2 h | Por hacer |
-| Pruebas e2e: prendas, variantes y permisos por rol | 1 h | Por hacer |
+| Backend: listar talles y categorías, y crear categorías (jefa) | 1 h | Hecho |
+| Backend: alta, edición, baja y reactivación de prendas | 2 h | Hecho |
+| Backend: variantes por talle y color, con stock inicial y su movimiento `INITIAL_LOAD` | 2 h | Hecho |
+| Frontend: formulario de prenda con sus talles y colores (solo jefa) | 2 h | Hecho |
+| Pruebas e2e: prendas, variantes y permisos por rol | 1 h | Hecho |
 
 ### Criterios de aceptación
 
@@ -83,10 +83,10 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: precios con recargo por prenda y su historial (`product_price_history`) | 1,5 h | Por hacer |
-| Backend: recargo por defecto en la configuración del local (solo jefa) | 0,5 h | Por hacer |
-| Frontend: campos de precios con el precio tarjeta calculado, ocultos para empleadas | 1,5 h | Por hacer |
-| Pruebas: una empleada nunca recibe el costo ni el % de recargo | 0,5 h | Por hacer |
+| Backend: precios con recargo por prenda y su historial (`product_price_history`) | 1,5 h | Hecho |
+| Backend: recargo por defecto en la configuración del local (solo jefa) | 0,5 h | Hecho |
+| Frontend: campos de precios con el precio tarjeta calculado, ocultos para empleadas | 1,5 h | Hecho |
+| Pruebas: una empleada nunca recibe el costo ni el % de recargo | 0,5 h | Hecho |
 
 ### Criterios de aceptación
 
@@ -183,7 +183,7 @@ Las aprobó jazmin. El detalle está en el contrato, §8.
 | 7 | Costo | Opcional: si una prenda no tiene costo es porque no lo tiene, pero el formulario siempre muestra el campo | HU-04 |
 | 8 | Precio tarjeta | Si la jefa no lo escribe, se calcula: efectivo × (1 + % / 100), redondeado a $10. Si lo escribe, se guarda el que escribió | HU-04 |
 | 9 | Promo y tarjeta | El precio tarjeta se calcula sobre el efectivo, nunca sobre la promo | HU-04 |
-| 10 | Promo | Opcional y menor que el precio efectivo | HU-04 |
+| 10 | Promo | Opcional y mayor que 0; el monto lo decide la jefa, sin tope respecto del efectivo (cambiado el 12/12/2026) | HU-04 |
 | 11 | Montos en la API | Números (no strings), con hasta 2 decimales | HU-03, HU-04 |
 | 12 | Listado de stock | Paginado de 30 (hasta 100), ordenado por nombre; muestra solo las variantes que cumplen los filtros | HU-05 |
 | 13 | Búsqueda | Contiene el texto, sin importar mayúsculas, en nombre o código. Los acentos cuentan ("pantalon" no encuentra "pantalón") | HU-05 |
@@ -253,7 +253,7 @@ formulario de prenda.
 
 **RF-07 · Registrar prenda.** Código, nombre, categoría, costo (opcional, #7), efectivo, % (si falta, el por
 defecto), tarjeta (si falta, efectivo × (1 + %) redondeado a $10, nunca sobre la promo: #8 y #9), promo
-(opcional, menor que efectivo: #10) y sus talles y colores con stock inicial. Todo en **una transacción**:
+(opcional, el monto que quiera la jefa: #10) y sus talles y colores con stock inicial. Todo en **una transacción**:
 prenda, variantes, un `INITIAL_LOAD` por variante con stock > 0 y la primera fila del historial de precios.
 Código en mayúsculas y único (#1); dos variantes iguales en el pedido: 400 `DUPLICATE_VARIANT`. *Pantalla:*
 formulario de prenda (solo jefa), con el campo de costo siempre visible y una lista de talle + color + cantidad.

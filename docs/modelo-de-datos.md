@@ -37,6 +37,13 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
   la carga (35% por defecto, 28% la última). El precio tarjeta se calcula al cargar y ella lo puede
   ajustar.
 - **Sin borrar**: prendas, variantes y usuarias se dan de baja con `active = false`.
+- **Costo opcional** (HU-03, migración `cost_opcional`, contrato S2 §8 #7): `products.cost` y
+  `product_price_history.cost` aceptan `NULL`, que significa que la prenda no tiene costo. El CHECK de
+  montos no negativos sigue valiendo para los que sí tienen.
+- **Mayúsculas**: el código de la prenda se guarda en mayúsculas, así que su índice único ya no distingue
+  mayúsculas. El nombre de categoría y el color de la variante se guardan como los escribió la jefa y
+  se comparan sin mayúsculas en el código (con un lock, para que dos altas simultáneas no se dupliquen),
+  porque sus índices únicos sí las distinguen.
 
 ## Pendiente de definir con la clienta
 

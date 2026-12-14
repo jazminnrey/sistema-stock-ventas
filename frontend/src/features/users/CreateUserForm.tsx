@@ -6,10 +6,7 @@ import { api, apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 
 // Mismas reglas y mensajes que el backend (contrato §3.3.2).
 const schema = z.object({
-  name: z
-    .string()
-    .min(1, 'Ingresá el nombre')
-    .max(80, 'El nombre puede tener hasta 80 caracteres'),
+  name: z.string().min(1, 'Ingresá el nombre').max(80, 'El nombre puede tener hasta 80 caracteres'),
   // Se manda en minúsculas y sin espacios en los bordes, como antes.
   username: z
     .string()

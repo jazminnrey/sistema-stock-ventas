@@ -2,6 +2,9 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireSession } from '@/features/auth/RequireSession'
 import { HomePage } from '@/features/home/HomePage'
+import { NewProductPage, ProductPage } from '@/features/products/ProductFormPage'
+import { ProductsPage } from '@/features/products/ProductsPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
 import { UsersPage } from '@/features/users/UsersPage'
 import { AppLayout } from './layouts/AppLayout'
 
@@ -15,6 +18,18 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: '/', element: <HomePage /> },
+      // Prendas y configuración: solo la jefa (contrato S2 §4). El backend igual responde 403 a la empleada.
+      ...(
+        [
+          ['/prendas', <ProductsPage />],
+          ['/prendas/nueva', <NewProductPage />],
+          ['/prendas/:id', <ProductPage />],
+          ['/configuracion', <SettingsPage />],
+        ] as const
+      ).map(([path, page]) => ({
+        path,
+        element: <RequireSession roles={['OWNER']}>{page}</RequireSession>,
+      })),
       {
         path: '/usuarios',
         element: (

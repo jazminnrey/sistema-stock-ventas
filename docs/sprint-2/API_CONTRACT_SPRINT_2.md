@@ -177,7 +177,7 @@ Una empleada que pide una prenda dada de baja recibe 404.
 | `cashPrice` | number | obligatorio, > 0 |
 | `cardSurchargePct` | number | opcional, de 0 a 200. Si falta, `defaultCardSurchargePct` |
 | `cardPrice` | number | opcional, > 0. Si falta, se calcula **sobre `cashPrice`, nunca sobre `promoPrice`** (§8 #9); el redondeo, §8 #8 |
-| `promoPrice` | number \| null | opcional, > 0 y menor que `cashPrice` (§8 #10) |
+| `promoPrice` | number \| null | opcional, > 0. La fija la jefa: puede ser cualquier monto, también mayor que `cashPrice` (§8 #10) |
 | `variants` | `{ sizeId: number; color?: string; stock: number }[]` | opcional. `color` hasta 30 (§8 #6), `stock` entero ≥ 0 |
 
 Hace todo en **una transacción**: la prenda, sus variantes, un movimiento `INITIAL_LOAD` por cada variante
@@ -301,8 +301,9 @@ Mismo formato que el Sprint 1 (§5 de su contrato).
 
 ## 6. Cambios al esquema
 
-HU-04 agrega una migración nueva: `products.cost` y `product_price_history.cost` pasan a aceptar `NULL`
-(§8 #7, aprobado el 12/12/2026). Nada más cambia.
+HU-03 agrega una migración nueva (`cost_opcional`): `products.cost` y `product_price_history.cost` pasan a
+aceptar `NULL` (§8 #7, aprobado el 12/12/2026). Va en HU-03 porque es la primera que la necesita (el alta
+de prenda ya acepta el costo opcional); lo aprobó jazmin el 12/12/2026. Nada más cambia.
 
 ---
 
@@ -322,7 +323,7 @@ Aprobadas por jazmin el 12/12/2026 (la #7 y la #9 por pedido propio; el resto, t
 | 7 | Costo | Opcional, con el campo siempre en el formulario | Si una prenda no tiene costo es porque no lo tiene |
 | 8 | Precio tarjeta | Si falta: efectivo × (1 + % / 100), redondeado a $10. Si la jefa lo escribe, se respeta | La clienta dijo que edita el precio tarjeta; el redondeo a $10 es el del prototipo |
 | 9 | Promo y tarjeta | El precio tarjeta sale del efectivo, nunca de la promo | Como en la planilla. El cálculo del prototipo (sobre la promo) no se toma |
-| 10 | Promo | Opcional, menor que el efectivo | Es un precio especial (glosario) |
+| 10 | Promo | Opcional, mayor que 0; el monto lo decide la jefa, sin tope respecto del efectivo | Cambiado por jazmin el 12/12/2026: antes era "menor que el efectivo" |
 | 11 | Montos | `number` en la API, hasta 2 decimales | Los precios son en pesos enteros; evita convertir strings en el front |
 | 12 | Listado | 30 por página (hasta 100), por nombre, solo las variantes que cumplen el filtro | Son unas 660 prendas (RNF-02) |
 | 13 | Búsqueda | Contiene, sin mayúsculas; los acentos cuentan | Ignorar acentos necesita la extensión `unaccent` en Neon |
@@ -330,3 +331,4 @@ Aprobadas por jazmin el 12/12/2026 (la #7 y la #9 por pedido propio; el resto, t
 | 15 | Poco stock | `0 < stock ≤ mínimo` | RF-12 dice "por debajo de un mínimo"; se decidió que el mínimo cuenta |
 | 16 | Talle "Sin asignar" | **Fuera de este sprint**, depende de la clienta | Ver rama `feature/HU-25-importar-planilla` |
 | 17 | Variante dada de baja que se vuelve a crear | Se reactiva la misma, con el stock nuevo como `INITIAL_LOAD` (§3.4.1) | Es más simple para la jefa y conserva el historial de esa variante |
+| 18 | Vista previa del precio tarjeta | El front la calcula mientras la jefa escribe, con la misma cuenta del #8 (sobre el efectivo, redondeo a $10). Es solo una sugerencia: vale lo que guarda el backend | Aprobado por jazmin el 13/12/2026 (HU-04). No hay endpoint para pedir la cuenta y la jefa la necesita mientras carga |

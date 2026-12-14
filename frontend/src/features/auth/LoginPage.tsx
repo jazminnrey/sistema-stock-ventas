@@ -61,7 +61,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={sending}
-          className="rounded-xl bg-brand px-4 py-3 font-semibold text-brand-ink hover:bg-brand-dark hover:text-white disabled:opacity-60"
+          className="rounded-xl bg-gold px-4 py-3 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
         >
           {sending ? 'Ingresando…' : 'Ingresar'}
         </button>

@@ -21,15 +21,15 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-brand-soft bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-brand-soft bg-bg/95 backdrop-blur">
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <img src={logoName} alt="Chicas Bonitas" className="h-9 w-auto shrink-0" />
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-5">
             <div className="min-w-0 text-right">
               <p className="truncate font-semibold text-brand-ink">{user.name}</p>
-              <p className="text-xs text-muted">{ROLE_LABEL[user.role]}</p>
+              <p className="mt-0.5 text-xs text-muted">{ROLE_LABEL[user.role]}</p>
             </div>
-            <button onClick={() => void logout()} className="text-sm font-medium text-brand-dark">
+            <button onClick={() => void logout()} className="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-soft">
               Salir
             </button>
           </div>

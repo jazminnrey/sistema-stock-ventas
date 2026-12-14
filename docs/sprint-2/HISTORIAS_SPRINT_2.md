@@ -21,8 +21,8 @@ Prototipo de las pantallas: [`../prototipo/demo.html`](../prototipo/demo.html) (
 |---|---|---|---|---|---|
 | HU-03 | backend | jazmin | `feature/HU-03-prendas` | `backend/src/products/`, `backend/src/catalog/` | Hecho |
 | HU-03 | frontend | jazmin | `feature/HU-03-prendas` | `frontend/src/features/products/` | Hecho |
-| HU-04 | backend | jazmin | `feature/HU-04-precios` | `backend/src/products/`, `backend/src/settings/` | Por hacer |
-| HU-04 | frontend | jazmin | `feature/HU-04-precios` | `frontend/src/features/products/` | Por hacer |
+| HU-04 | backend | jazmin | `feature/HU-04-precios` | `backend/src/products/`, `backend/src/settings/` | Hecho |
+| HU-04 | frontend | jazmin | `feature/HU-04-precios` | `frontend/src/features/products/`, `frontend/src/features/settings/` | Hecho |
 | HU-05 | backend | jazmin | `feature/HU-05-stock` | `backend/src/products/` | Por hacer |
 | HU-05 | frontend | jazmin | `feature/HU-05-stock` | `frontend/src/features/stock/` | Por hacer |
 | HU-06 | backend y frontend | jazmin | `feature/HU-06-poco-stock` | `backend/src/products/`, `frontend/src/features/stock/` | Por hacer |
@@ -83,10 +83,10 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: precios con recargo por prenda y su historial (`product_price_history`) | 1,5 h | Por hacer |
-| Backend: recargo por defecto en la configuración del local (solo jefa) | 0,5 h | Por hacer |
-| Frontend: campos de precios con el precio tarjeta calculado, ocultos para empleadas | 1,5 h | Por hacer |
-| Pruebas: una empleada nunca recibe el costo ni el % de recargo | 0,5 h | Por hacer |
+| Backend: precios con recargo por prenda y su historial (`product_price_history`) | 1,5 h | Hecho |
+| Backend: recargo por defecto en la configuración del local (solo jefa) | 0,5 h | Hecho |
+| Frontend: campos de precios con el precio tarjeta calculado, ocultos para empleadas | 1,5 h | Hecho |
+| Pruebas: una empleada nunca recibe el costo ni el % de recargo | 0,5 h | Hecho |
 
 ### Criterios de aceptación
 

@@ -1,0 +1,330 @@
+import type { INestApplication } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import request, { type Response } from 'supertest';
+import type { PrismaService } from '../src/prisma/prisma.service.js';
+import {
+  createTestApp,
+  createUser,
+  PASSWORD,
+  resetDatabase,
+  seedCatalog,
+} from './e2e-app.js';
+
+interface VariantRow {
+  size: { label: string };
+  color: string;
+  stock: number;
+  active: boolean;
+  status: string;
+}
+interface ProductRow {
+  code: string;
+  name: string;
+  totalStock: number;
+  variants: VariantRow[];
+}
+
+const codes = (res: Response) =>
+  (res.body.items as ProductRow[]).map((p) => p.code);
+
+// HU-05: ver stock por talle con filtros y búsqueda (RF-11, RNF-02; contrato S2 §3.3.1).
+describe('Listado de stock (HU-05)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let owner: string;
+  let employee: string;
+  let sizes: Record<string, number>;
+  let remeras: number;
+  let jeans: number;
+
+  beforeAll(async () => {
+    ({ app, prisma } = await createTestApp());
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const http = () => request(app.getHttpServer());
+  const asOwner = (path: string) =>
+    http().get(path).set('Authorization', `Bearer ${owner}`);
+  const asEmployee = (path: string) =>
+    http().get(path).set('Authorization', `Bearer ${employee}`);
+
+  async function login(username: string) {
+    const res = await http()
+      .post('/api/auth/login')
+      .send({ username, password: PASSWORD });
+    return res.body.accessToken as string;
+  }
+
+  /** Crea una prenda con sus variantes directo en la base (los datos son ficticios). */
+  async function product(
+    code: string,
+    name: string,
+    categoryId: number,
+    variants: {
+      size: string;
+      color?: string;
+      stock: number;
+      active?: boolean;
+    }[],
+    extra: { active?: boolean } = {},
+  ) {
+    return prisma.product.create({
+      data: {
+        code,
+        name,
+        categoryId,
+        cost: 5000,
+        cashPrice: 10000,
+        cardPrice: 13500,
+        cardSurchargePct: 35,
+        active: extra.active ?? true,
+        variants: {
+          create: variants.map((v) => ({
+            sizeId: sizes[v.size],
+            color: v.color ?? '',
+            stock: v.stock,
+            active: v.active ?? true,
+          })),
+        },
+      },
+    });
+  }
+
+  beforeEach(async () => {
+    await resetDatabase(prisma);
+    await seedCatalog(prisma);
+    await createUser(prisma, 'jefa', UserRole.OWNER);
+    await createUser(prisma, 'zoe', UserRole.EMPLOYEE);
+    owner = await login('jefa');
+    employee = await login('zoe');
+    sizes = Object.fromEntries(
+      (await prisma.size.findMany()).map((s) => [s.label, s.id]),
+    );
+    remeras = (await prisma.category.create({ data: { name: 'Remeras' } })).id;
+    jeans = (await prisma.category.create({ data: { name: 'Jeans' } })).id;
+
+    await product('R-02', 'Remera lisa', remeras, [
+      { size: 'S', color: 'Negro', stock: 3 },
+      { size: 'M', color: 'Negro', stock: 1 },
+      { size: 'M', color: 'Blanco', stock: 0 },
+      { size: 'L', color: 'Rojo', stock: 0, active: false },
+    ]);
+    await product('R-01', 'Remera lisa', remeras, [
+      { size: 'XL', color: 'Azul', stock: 5 },
+    ]);
+    await product('J-01', 'Pantalón mom', jeans, [
+      { size: '40', stock: 2 },
+      { size: '42', stock: 4 },
+    ]);
+    await product('J-02', 'Jean 100% algodón', jeans, []);
+    await product('V-01', 'Vestido viejo', remeras, [{ size: 'S', stock: 7 }], {
+      active: false,
+    });
+  });
+
+  it('las dos ven el stock por prenda, talle y color, ordenado por nombre y código (CA-05.1)', async () => {
+    for (const as of [asOwner, asEmployee]) {
+      const res = await as('/api/products').expect(200);
+      expect(res.body).toMatchObject({ total: 4, page: 1, pageSize: 30 });
+      // "Jean 100%…" < "Pantalón…" < "Remera lisa" (R-01 antes que R-02).
+      expect(codes(res)).toEqual(['J-02', 'J-01', 'R-01', 'R-02']);
+      const remera = res.body.items[3] as ProductRow;
+      // Solo las variantes activas, por talle (sortOrder) y color.
+      expect(
+        remera.variants.map((v) => [v.size.label, v.color, v.stock, v.status]),
+      ).toEqual([
+        ['S', 'Negro', 3, 'OK'],
+        ['M', 'Blanco', 0, 'OUT'],
+        ['M', 'Negro', 1, 'LOW'],
+      ]);
+      expect(remera.totalStock).toBe(4);
+      // Una prenda sin variantes aparece con variants: [].
+      expect(res.body.items[0]).toMatchObject({ code: 'J-02', variants: [] });
+    }
+  });
+
+  it('a la empleada no le llegan costo ni % pero sí los precios (CA-05.6, RF-19)', async () => {
+    const res = await asEmployee('/api/products').expect(200);
+    for (const item of res.body.items) {
+      expect(Object.keys(item)).not.toContain('cost');
+      expect(Object.keys(item)).not.toContain('cardSurchargePct');
+      expect(item).toMatchObject({
+        cashPrice: 10000,
+        cardPrice: 13500,
+        promoPrice: null,
+      });
+    }
+    const asJefa = await asOwner('/api/products').expect(200);
+    expect(asJefa.body.items[0]).toMatchObject({
+      cost: 5000,
+      cardSurchargePct: 35,
+    });
+  });
+
+  it('filtra por categoría (CA-05.2)', async () => {
+    const res = await asEmployee(`/api/products?categoryId=${jeans}`).expect(
+      200,
+    );
+    expect(codes(res)).toEqual(['J-02', 'J-01']);
+    expect(
+      (await asEmployee('/api/products?categoryId=9999').expect(200)).body,
+    ).toMatchObject({ items: [], total: 0 });
+  });
+
+  it('filtra por talle: solo las prendas que lo tienen y solo esas variantes; totalStock sigue completo (CA-05.2)', async () => {
+    const res = await asEmployee(`/api/products?sizeId=${sizes['M']}`).expect(
+      200,
+    );
+    expect(codes(res)).toEqual(['R-02']);
+    const remera = res.body.items[0] as ProductRow;
+    expect(remera.variants.map((v) => [v.size.label, v.color])).toEqual([
+      ['M', 'Blanco'],
+      ['M', 'Negro'],
+    ]);
+    expect(remera.totalStock).toBe(4);
+    expect(res.body.total).toBe(1);
+  });
+
+  it('filtra por color sin importar mayúsculas, y combina con el talle (CA-05.2)', async () => {
+    const res = await asEmployee('/api/products?color=%20negro%20').expect(200);
+    expect(codes(res)).toEqual(['R-02']);
+    expect(
+      (res.body.items[0] as ProductRow).variants.map((v) => v.size.label),
+    ).toEqual(['S', 'M']);
+
+    const both = await asEmployee(
+      `/api/products?color=NEGRO&sizeId=${sizes['S']}`,
+    ).expect(200);
+    expect(
+      (both.body.items[0] as ProductRow).variants.map((v) => v.size.label),
+    ).toEqual(['S']);
+    // El color es exacto, no "contiene".
+    expect(
+      (await asEmployee('/api/products?color=neg').expect(200)).body.total,
+    ).toBe(0);
+  });
+
+  it('busca por nombre o código, sin mayúsculas; los acentos cuentan y % es texto (CA-05.3, #13)', async () => {
+    expect(codes(await asEmployee('/api/products?q=REMERA'))).toEqual([
+      'R-01',
+      'R-02',
+    ]);
+    expect(codes(await asEmployee('/api/products?q=j-0'))).toEqual([
+      'J-02',
+      'J-01',
+    ]);
+    expect(codes(await asEmployee('/api/products?q=pantalón'))).toEqual([
+      'J-01',
+    ]);
+    expect(codes(await asEmployee('/api/products?q=pantalon'))).toEqual([]);
+    expect(codes(await asEmployee('/api/products?q=100%25'))).toEqual(['J-02']);
+    expect(codes(await asEmployee('/api/products?q=%25'))).toEqual(['J-02']);
+    expect(codes(await asEmployee('/api/products?q=_'))).toEqual([]);
+    expect(codes(await asEmployee('/api/products?q=%5C'))).toEqual([]);
+    // Vacío o con espacios: no filtra.
+    expect((await asEmployee('/api/products?q=%20%20')).body.total).toBe(4);
+  });
+
+  it('la jefa ve lo dado de baja con includeInactive; la empleada nunca (#14)', async () => {
+    const res = await asOwner('/api/products?includeInactive=true').expect(200);
+    expect(codes(res)).toEqual(['J-02', 'J-01', 'R-01', 'R-02', 'V-01']);
+    const remera = res.body.items[3] as ProductRow;
+    expect(remera.variants).toHaveLength(4);
+    // totalStock suma solo las activas.
+    expect(remera.totalStock).toBe(4);
+    expect(res.body.items[4]).toMatchObject({ active: false, totalStock: 7 });
+
+    const conTalle = await asOwner(
+      `/api/products?includeInactive=true&sizeId=${sizes['L']}`,
+    ).expect(200);
+    expect(codes(conTalle)).toEqual(['R-02']);
+
+    const empleada = await asEmployee(
+      `/api/products?includeInactive=true&sizeId=${sizes['L']}`,
+    ).expect(200);
+    expect(empleada.body.total).toBe(0);
+    expect(
+      (await asEmployee('/api/products?includeInactive=true')).body.total,
+    ).toBe(4);
+  });
+
+  it('pagina por prenda, de a 30 por defecto y hasta 100 (#12)', async () => {
+    const p1 = await asEmployee('/api/products?pageSize=3').expect(200);
+    expect(p1.body).toMatchObject({ total: 4, page: 1, pageSize: 3 });
+    expect(codes(p1)).toEqual(['J-02', 'J-01', 'R-01']);
+    const p2 = await asEmployee('/api/products?pageSize=3&page=2').expect(200);
+    expect(codes(p2)).toEqual(['R-02']);
+    const lejos = await asEmployee('/api/products?page=50').expect(200);
+    expect(lejos.body).toMatchObject({ items: [], total: 4, page: 50 });
+  });
+
+  it('valida el query (§3.3.1)', async () => {
+    for (const query of [
+      'page=0',
+      'page=abc',
+      'page=1.5',
+      'pageSize=0',
+      'pageSize=101',
+      'categoryId=abc',
+      'sizeId=-1',
+      'includeInactive=si',
+      'stockStatus=LOW', // llega con HU-06
+      'otro=1',
+      'q=a&q=b',
+    ]) {
+      const res = await asOwner(`/api/products?${query}`);
+      expect({ query, status: res.status, code: res.body.code }).toEqual({
+        query,
+        status: 400,
+        code: 'VALIDATION_ERROR',
+      });
+    }
+    await asOwner('/api/products?pageSize=100&includeInactive=false').expect(
+      200,
+    );
+  });
+
+  it('responde en 3 segundos o menos con 700 prendas de 6 talles (CA-05.4, RNF-02)', async () => {
+    await prisma.product.createMany({
+      data: Array.from({ length: 700 }, (_, i) => ({
+        code: `P-${String(i).padStart(4, '0')}`,
+        name: `Prenda de prueba ${i}`,
+        categoryId: i % 2 ? remeras : jeans,
+        cost: 5000,
+        cashPrice: 10000,
+        cardPrice: 13500,
+        cardSurchargePct: 35,
+      })),
+    });
+    const ids = await prisma.product.findMany({
+      where: { code: { startsWith: 'P-' } },
+      select: { id: true },
+    });
+    const labels = ['S', 'M', 'L', 'XL', '40', '42'];
+    await prisma.productVariant.createMany({
+      data: ids.flatMap(({ id }, i) =>
+        labels.map((label, j) => ({
+          productId: id,
+          sizeId: sizes[label],
+          color: j % 2 ? 'Negro' : 'Blanco',
+          stock: (i + j) % 5,
+        })),
+      ),
+    });
+
+    for (const path of [
+      '/api/products?pageSize=100',
+      '/api/products?q=prueba&pageSize=100&page=5',
+      `/api/products?sizeId=${sizes['M']}&color=negro`,
+      `/api/products?categoryId=${remeras}&pageSize=100`,
+    ]) {
+      const start = Date.now();
+      const res = await asEmployee(path).expect(200);
+      const ms = Date.now() - start;
+      expect({ path, ms: ms <= 3000 }).toEqual({ path, ms: true });
+      expect(res.body.items.length).toBeGreaterThan(0);
+    }
+  });
+});

@@ -84,6 +84,11 @@ export function toProductView(
   product: ProductWithRelations,
   role: UserRole,
   lowStockThreshold: number,
+  /**
+   * Stock de todas las variantes activas. Hace falta pasarlo cuando `product.variants` viene filtrado
+   * (listado con filtro de talle o color, §3.3.1); si no, se suma de `product.variants`.
+   */
+  totalStock?: number,
 ): ProductPublic | ProductOwner {
   const isOwner = role === UserRole.OWNER;
   const variants = isOwner
@@ -98,9 +103,11 @@ export function toProductView(
     cardPrice: money(product.cardPrice),
     promoPrice: product.promoPrice === null ? null : money(product.promoPrice),
     active: product.active,
-    totalStock: product.variants
-      .filter((v) => v.active)
-      .reduce((sum, v) => sum + v.stock, 0),
+    totalStock:
+      totalStock ??
+      product.variants
+        .filter((v) => v.active)
+        .reduce((sum, v) => sum + v.stock, 0),
     variants: variants.map((v) => toVariantView(v, lowStockThreshold)),
   };
   if (!isOwner) return view;

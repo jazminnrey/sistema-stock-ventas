@@ -4,6 +4,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
+import type { ListProductsQuery } from './dto/list-products.query.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
 import { cardPriceFrom } from './pricing.js';
 import {
@@ -22,6 +23,14 @@ export interface PriceHistoryRow {
   cardSurchargePct: number;
   changedBy: { id: number; name: string };
   changedAt: string;
+}
+
+/** Contrato S2 §2. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -65,6 +74,14 @@ function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+/**
+ * Prisma arma un LIKE con `contains` y no escapa los comodines: sin esto, buscar "%" o "_" encontraría
+ * cualquier cosa. Se escapan para que se busquen como texto (§8 #13).
+ */
+export function likeText(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
 /** La configuración del local (una sola fila, la crea el seed). */
 export function storeSettings(db: Db) {
   return db.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
@@ -74,6 +91,81 @@ export function storeSettings(db: Db) {
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * GET /products (§3.3.1). La empleada nunca ve lo dado de baja; la jefa, solo con `includeInactive`.
+   * Una prenda aparece si tiene al menos una variante que cumple talle y color, y trae solo esas; sin esos
+   * filtros, trae todas sus variantes (las activas, salvo `includeInactive`). Se pagina por prenda; `total`
+   * cuenta prendas. Orden: nombre y después código.
+   */
+  async list(
+    query: ListProductsQuery,
+    role: UserRole,
+  ): Promise<Page<ProductPublic | ProductOwner>> {
+    const includeInactive =
+      role === UserRole.OWNER && query.includeInactive === 'true';
+    const variantWhere: Prisma.ProductVariantWhereInput = {
+      ...(includeInactive ? {} : { active: true }),
+      ...(query.sizeId === undefined ? {} : { sizeId: query.sizeId }),
+      ...(query.color === undefined
+        ? {}
+        : { color: { equals: query.color, mode: 'insensitive' } }),
+    };
+    const filtersVariants =
+      query.sizeId !== undefined || query.color !== undefined;
+    const where: Prisma.ProductWhereInput = {
+      ...(includeInactive ? {} : { active: true }),
+      ...(query.categoryId === undefined
+        ? {}
+        : { categoryId: query.categoryId }),
+      ...(query.q === undefined
+        ? {}
+        : {
+            OR: [
+              { name: { contains: likeText(query.q), mode: 'insensitive' } },
+              { code: { contains: likeText(query.q), mode: 'insensitive' } },
+            ],
+          }),
+      ...(filtersVariants ? { variants: { some: variantWhere } } : {}),
+    };
+
+    const [total, products, settings] = await this.prisma.$transaction([
+      this.prisma.product.count({ where }),
+      this.prisma.product.findMany({
+        where,
+        include: {
+          ...productInclude,
+          variants: { ...productInclude.variants, where: variantWhere },
+        },
+        orderBy: [{ name: 'asc' }, { code: 'asc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } }),
+    ]);
+
+    // totalStock suma todas las variantes activas, aunque `variants` venga filtrado (§2).
+    const sums = await this.prisma.productVariant.groupBy({
+      by: ['productId'],
+      where: { productId: { in: products.map((p) => p.id) }, active: true },
+      _sum: { stock: true },
+    });
+    const stockOf = new Map(sums.map((s) => [s.productId, s._sum.stock ?? 0]));
+
+    return {
+      items: products.map((p) =>
+        toProductView(
+          p,
+          role,
+          settings.lowStockThreshold,
+          stockOf.get(p.id) ?? 0,
+        ),
+      ),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
 
   /** GET /products/:id: a la empleada, sin costo ni % y 404 si está dada de baja (§8 #14). */
   async findOne(

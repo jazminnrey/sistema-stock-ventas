@@ -5,7 +5,7 @@ export function HomePage() {
   const { user } = useSession()
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold text-brand-ink">Hola, {user?.name}</h1>
+      <h1 className="text-2xl font-bold text-brand-dark">Hola, {user?.name}</h1>
       <p className="text-muted">
         {user?.role === 'OWNER'
           ? 'Desde acá vas a manejar el stock, los precios, las ventas y los usuarios.'

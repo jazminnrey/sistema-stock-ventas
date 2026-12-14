@@ -8,6 +8,7 @@ const MENU: { to: string; label: string; roles: Role[] }[] = [
   { to: '/', label: 'Inicio', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/prendas', label: 'Prendas', roles: ['OWNER'] },
   { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
+  { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ]
 
 const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }

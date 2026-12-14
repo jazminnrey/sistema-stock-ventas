@@ -1,52 +1,6 @@
 import { z } from 'zod'
+import { amount, surchargePct, toInput, toNumber } from '@/shared/lib/amount'
 import type { CreateProductBody, ProductOwner, UpdateProductBody, VariantBody } from './types'
-
-/**
- * Montos (decisión de jazmin, HU-03): solo dígitos, con hasta 2 decimales con coma o punto
- * ("12000" o "12000,50"), sin puntos de miles.
- */
-const NUMBER = /^\d+([.,]\d+)?$/
-const FORMAT_MESSAGE = 'Escribí solo números (ej.: 12000 o 12000,50)'
-
-export const toNumber = (value: string) => Number(value.trim().replace(',', '.'))
-/** Para cargar un monto de la API en un campo: 12000.5 → "12000,5". */
-export const toInput = (value: number | null) =>
-  value === null ? '' : String(value).replace('.', ',')
-
-interface AmountRules {
-  /** Mensaje si está vacío; sin él, el campo es opcional. */
-  required?: string
-  /** `true`: > 0. `false`: ≥ 0. */
-  positive: boolean
-  /** Para el %: de 0 a 200. */
-  max?: { value: number; message: string }
-}
-
-/** Mismas reglas que el backend (contrato S2 §3.3.3 y §8 #11), nunca más estrictas. */
-function amount({ required, positive, max }: AmountRules) {
-  return z.string().superRefine((raw, ctx) => {
-    const value = raw.trim()
-    if (!value) {
-      if (required) ctx.addIssue({ code: 'custom', message: required })
-      return
-    }
-    if (!NUMBER.test(value)) {
-      ctx.addIssue({ code: 'custom', message: FORMAT_MESSAGE })
-      return
-    }
-    if (/[.,]\d{3,}$/.test(value)) {
-      ctx.addIssue({ code: 'custom', message: 'Hasta 2 decimales' })
-      return
-    }
-    const n = toNumber(value)
-    if (positive && n <= 0) {
-      ctx.addIssue({ code: 'custom', message: 'Tiene que ser mayor que 0' })
-    }
-    if (max && n > max.value) ctx.addIssue({ code: 'custom', message: max.message })
-  })
-}
-
-const PCT_MESSAGE = 'El recargo va de 0 a 200'
 
 export const variantSchema = z.object({
   sizeId: z.string().min(1, 'Elegí un talle'),
@@ -70,10 +24,7 @@ export const productSchema = z.object({
   categoryId: z.string().regex(/^\d+$/, 'Elegí una categoría'),
   cost: amount({ positive: false }),
   cashPrice: amount({ required: 'Ingresá el precio efectivo', positive: true }),
-  cardSurchargePct: amount({
-    positive: false,
-    max: { value: 200, message: PCT_MESSAGE },
-  }),
+  cardSurchargePct: surchargePct(),
   cardPrice: amount({ positive: true }),
   promoPrice: amount({ positive: true }),
   variants: z.array(variantSchema),

@@ -34,6 +34,13 @@ export class ProductsController {
     return this.products.findOne(id, user.role);
   }
 
+  /** Historial de precios (§3.5): solo la jefa. */
+  @Get(':id/price-history')
+  @Roles(UserRole.OWNER)
+  priceHistory(@Param('id', ParseIdPipe) id: number) {
+    return this.products.priceHistory(id);
+  }
+
   @Post()
   @Roles(UserRole.OWNER)
   create(@Body() dto: CreateProductDto, @CurrentUser() user: AuthUser) {

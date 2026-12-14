@@ -1,9 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { useEffect, useState } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
+import { useStoreSettings } from '@/shared/api/settings'
+import { toInput } from '@/shared/lib/amount'
+import { money } from '@/shared/lib/format'
 import { createProduct, updateProduct } from './api'
+import { cardPricePreview } from './card-price-preview'
 import { CategorySelect } from './CategorySelect'
 import { Field } from './Field'
 import { describedBy, errorClass, ghostButton, inputClass, primaryButton } from './styles'
@@ -30,6 +34,9 @@ interface Props {
 
 type MoneyField = 'cost' | 'cashPrice' | 'promoPrice' | 'cardSurchargePct' | 'cardPrice'
 
+/** Los % que sugiere el prototipo; la jefa puede escribir cualquier otro de 0 a 200. */
+const SURCHARGE_SUGGESTIONS = [35, 30, 28, 25, 20]
+
 /** Formulario de prenda, solo de la jefa (prototipo: "Prenda nueva" y "Editar precios"). */
 export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel }: Props) {
   const editing = product !== undefined
@@ -40,6 +47,26 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
   })
   const { errors, dirtyFields } = form.formState
   const [variantsError, setVariantsError] = useState<string | null>(null)
+
+  // En el alta, el % arranca con el del local (RF-17), como en el prototipo.
+  const settings = useStoreSettings()
+  const defaultPct = editing ? undefined : settings.data?.defaultCardSurchargePct
+  useEffect(() => {
+    if (defaultPct === undefined || form.getFieldState('cardSurchargePct').isDirty) return
+    form.resetField('cardSurchargePct', { defaultValue: toInput(defaultPct) })
+  }, [defaultPct, form])
+
+  // Vista previa del precio tarjeta (RF-17.1): sobre el efectivo, nunca sobre la promo (#9).
+  const [cashPrice, cardSurchargePct] = useWatch({
+    control: form.control,
+    name: ['cashPrice', 'cardSurchargePct'],
+  })
+  const preview = cardPricePreview(cashPrice, cardSurchargePct)
+  const willRecalculate =
+    editing &&
+    (dirtyFields.cashPrice || dirtyFields.cardSurchargePct) &&
+    !dirtyFields.cardPrice &&
+    preview !== null
 
   const save = useMutation({
     mutationFn: (values: ProductFormValues) =>
@@ -79,7 +106,7 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
   function moneyField(
     name: MoneyField,
     label: string,
-    extra: { placeholder?: string; hint?: string } = {},
+    extra: { placeholder?: string; hint?: string; list?: string } = {},
   ) {
     const id = `product-${name}`
     const error = errors[name]?.message
@@ -89,6 +116,7 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
           inputMode="decimal"
           autoComplete="off"
           placeholder={extra.placeholder}
+          list={extra.list}
           className={inputClass}
           {...describedBy(id, error)}
           {...form.register(name)}
@@ -161,17 +189,29 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
         })}
       </div>
       <div className="flex flex-wrap gap-3">
-        {/* En la edición vaciar estos campos no cambia nada, así que no llevan estas ayudas. */}
         {moneyField(
           'cardSurchargePct',
           'Recargo tarjeta (%)',
-          editing ? {} : { placeholder: 'Vacío = el del local' },
+          // En la edición vaciarlo no cambia nada, así que no lleva esa ayuda.
+          editing
+            ? { list: 'surcharge-suggestions' }
+            : { placeholder: 'Vacío = el del local', list: 'surcharge-suggestions' },
         )}
         {moneyField(
           'cardPrice',
           'Precio tarjeta (opcional)',
-          editing ? {} : { hint: 'Si lo dejás vacío, se calcula solo' },
+          editing
+            ? { hint: willRecalculate ? `Al guardar se recalcula: ${money(preview)}` : undefined }
+            : {
+                placeholder: preview === null ? undefined : money(preview),
+                hint: 'Si lo dejás vacío, se calcula solo',
+              },
         )}
+        <datalist id="surcharge-suggestions">
+          {SURCHARGE_SUGGESTIONS.map((pct) => (
+            <option key={pct} value={pct} />
+          ))}
+        </datalist>
       </div>
 
       {!editing && (

@@ -68,3 +68,15 @@ export interface VariantBody {
   color?: string
   stock: number
 }
+
+/** Una fila del historial de precios (contrato S2 §2). */
+export interface PriceHistoryRow {
+  cost: number | null
+  cashPrice: number
+  cardPrice: number
+  promoPrice: number | null
+  cardSurchargePct: number
+  changedBy: { id: number; name: string }
+  /** ISO UTC. */
+  changedAt: string
+}

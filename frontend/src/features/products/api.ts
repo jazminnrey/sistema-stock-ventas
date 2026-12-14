@@ -3,6 +3,7 @@ import { api } from '@/shared/api/client'
 import type {
   Category,
   CreateProductBody,
+  PriceHistoryRow,
   ProductOwner,
   Size,
   UpdateProductBody,
@@ -36,6 +37,16 @@ export function useProduct(id: number) {
     queryKey: productKey(id),
     queryFn: async () => (await api.get<ProductOwner>(`/products/${id}`)).data,
     retry: false,
+  })
+}
+
+export const priceHistoryKey = (id: number) => [...productKey(id), 'price-history'] as const
+
+/** GET /products/:id/price-history (§3.5): la más nueva primero. Solo la jefa. */
+export function usePriceHistory(id: number) {
+  return useQuery({
+    queryKey: priceHistoryKey(id),
+    queryFn: async () => (await api.get<PriceHistoryRow[]>(`/products/${id}/price-history`)).data,
   })
 }
 

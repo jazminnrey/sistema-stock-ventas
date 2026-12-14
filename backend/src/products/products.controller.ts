@@ -31,6 +31,15 @@ export class ProductsController {
     private readonly variants: VariantsService,
   ) {}
 
+  /**
+   * Colores cargados, para el filtro del listado de stock (HU-05). Va antes de `:id` para que
+   * "colors" no se tome como un id.
+   */
+  @Get('colors')
+  colors() {
+    return this.products.colors();
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseIdPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.products.findOne(id, user.role);

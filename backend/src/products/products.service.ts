@@ -167,6 +167,31 @@ export class ProductsService {
     };
   }
 
+  /**
+   * GET /products/colors: los colores de las variantes activas de prendas activas, sin repetir y sin
+   * importar mayúsculas (el filtro `color` tampoco las distingue, §8 #6). Si un color está escrito de
+   * varias formas ("Negro" y "negro"), se muestra la que más se usa. Las variantes sin color no cuentan.
+   * Orden alfabético.
+   */
+  async colors(): Promise<string[]> {
+    const rows = await this.prisma.productVariant.groupBy({
+      by: ['color'],
+      where: { active: true, color: { not: '' }, product: { active: true } },
+      _count: { _all: true },
+    });
+    const best = new Map<string, { color: string; count: number }>();
+    for (const row of rows) {
+      const key = row.color.toLocaleLowerCase('es');
+      const current = best.get(key);
+      if (!current || row._count._all > current.count) {
+        best.set(key, { color: row.color, count: row._count._all });
+      }
+    }
+    return [...best.values()]
+      .map((b) => b.color)
+      .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+  }
+
   /** GET /products/:id: a la empleada, sin costo ni % y 404 si está dada de baja (§8 #14). */
   async findOne(
     id: number,

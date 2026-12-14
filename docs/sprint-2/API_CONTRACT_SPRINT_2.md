@@ -331,3 +331,4 @@ Aprobadas por jazmin el 12/12/2026 (la #7 y la #9 por pedido propio; el resto, t
 | 15 | Poco stock | `0 < stock ≤ mínimo` | RF-12 dice "por debajo de un mínimo"; se decidió que el mínimo cuenta |
 | 16 | Talle "Sin asignar" | **Fuera de este sprint**, depende de la clienta | Ver rama `feature/HU-25-importar-planilla` |
 | 17 | Variante dada de baja que se vuelve a crear | Se reactiva la misma, con el stock nuevo como `INITIAL_LOAD` (§3.4.1) | Es más simple para la jefa y conserva el historial de esa variante |
+| 18 | Vista previa del precio tarjeta | El front la calcula mientras la jefa escribe, con la misma cuenta del #8 (sobre el efectivo, redondeo a $10). Es solo una sugerencia: vale lo que guarda el backend | Aprobado por jazmin el 13/12/2026 (HU-04). No hay endpoint para pedir la cuenta y la jefa la necesita mientras carga |

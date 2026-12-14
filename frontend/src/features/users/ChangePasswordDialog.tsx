@@ -108,7 +108,7 @@ export function ChangePasswordDialog({ user, onClose, onChanged, onUserGone }: P
             <button
               type="submit"
               disabled={change.isPending}
-              className="rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-60"
+              className="rounded-xl bg-brand px-4 py-3 font-semibold text-brand-ink hover:bg-brand-dark hover:text-white disabled:opacity-60"
             >
               {change.isPending ? 'Guardando…' : 'Guardar'}
             </button>

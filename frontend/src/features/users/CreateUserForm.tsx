@@ -152,7 +152,7 @@ export function CreateUserForm({ onCreated, onError, onSubmitStart }: Props) {
       <button
         type="submit"
         disabled={create.isPending}
-        className="rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="rounded-xl bg-brand px-4 py-3 font-semibold text-brand-ink hover:bg-brand-dark hover:text-white disabled:opacity-60"
       >
         Crear usuario
       </button>

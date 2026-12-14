@@ -117,7 +117,7 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 | Tarea | Estimación | Estado |
 |---|---|---|
 | Backend: listado de prendas con stock por variante, filtros, búsqueda y paginado | 2,5 h | Por hacer |
-| Frontend: pantalla de stock por talle (como la pestaña "Stock" del prototipo) | 3 h | Por hacer |
+| Frontend: pantalla de stock por talle en tabla (diseño en `docs/prototipo/STOCK_TABLA.md`) | 3 h | Por hacer |
 | Pruebas de filtros, búsqueda y de lo que ve cada rol | 0,5 h | Por hacer |
 
 ### Criterios de aceptación
@@ -144,7 +144,7 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 |---|---|---|
 | Backend: filtro de poco stock y agotadas según el mínimo del local | 0,5 h | Por hacer |
 | Backend: la jefa cambia el mínimo en la configuración | 0,5 h | Por hacer |
-| Frontend: marca y filtro de poco stock y agotadas en la pantalla de stock | 1 h | Por hacer |
+| Frontend: marca y filtro de poco stock y agotadas en la pantalla de stock (cómo se ven: `docs/prototipo/STOCK_TABLA.md`) | 1 h | Por hacer |
 
 ### Criterios de aceptación
 

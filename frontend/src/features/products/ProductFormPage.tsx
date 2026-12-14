@@ -1,9 +1,16 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
-import { deactivateProduct, reactivateProduct, useProduct, useSetProduct } from './api'
+import {
+  deactivateProduct,
+  priceHistoryKey,
+  reactivateProduct,
+  useProduct,
+  useSetProduct,
+} from './api'
 import { DeactivateProductDialog } from './DeactivateProductDialog'
+import { PriceHistoryDialog } from './PriceHistoryDialog'
 import { ghostButton } from './styles'
 import { ProductForm } from './ProductForm'
 import { ProductVariants } from './ProductVariants'
@@ -89,6 +96,8 @@ interface DetailProps {
 function ProductDetail({ product, notice, error, onNotice, onError, onActionStart }: DetailProps) {
   const setProduct = useSetProduct()
   const [confirming, setConfirming] = useState(false)
+  const [showingHistory, setShowingHistory] = useState(false)
+  const queryClient = useQueryClient()
 
   const onActionError = (e: unknown) => onError(apiErrorMessage(e))
 
@@ -153,9 +162,26 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
         onError={onError}
         onSaved={(saved) => {
           setProduct(saved)
+          // Si cambió algún precio hay una fila nueva en el historial (RF-20).
+          void queryClient.invalidateQueries({ queryKey: priceHistoryKey(saved.id) })
           onNotice('Cambios guardados.')
         }}
       />
+
+      <button
+        type="button"
+        className="self-start rounded-xl border border-brand px-4 py-2 font-semibold text-brand"
+        onClick={() => setShowingHistory(true)}
+      >
+        Ver historial de precios
+      </button>
+      {showingHistory && (
+        <PriceHistoryDialog
+          productId={product.id}
+          name={product.name}
+          onClose={() => setShowingHistory(false)}
+        />
+      )}
 
       <ProductVariants product={product} onNotice={onNotice} onActionStart={onActionStart} />
 

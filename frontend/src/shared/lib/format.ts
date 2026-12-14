@@ -1,0 +1,31 @@
+const pesos = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 })
+const pesosWithCents = new Intl.NumberFormat('es-AR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** Plata en pesos: "$ 12.000" y, si tiene centavos, "$ 12.000,50". */
+export function money(value: number) {
+  return `$ ${Number.isInteger(value) ? pesos.format(value) : pesosWithCents.format(value)}`
+}
+
+/** Un %: 35 → "35", 27.5 → "27,5". */
+export const percent = (value: number) => pesos.format(value)
+
+const dateTime = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+/** Fecha ISO UTC de la API → "dd/mm/aaaa hh:mm" en hora de Argentina. */
+export function formatDateTime(iso: string) {
+  const parts = Object.fromEntries(
+    dateTime.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
+  )
+  return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`
+}

@@ -56,7 +56,8 @@ frontend/src/
     api/client.ts            # axios: token en memoria, renovación ante 401, apiErrorMessage
     lib/utils.ts             # cn()
     components/ui/           # componentes de shadcn/ui, cuando se agreguen
-  styles/globals.css         # Tailwind y colores del local (@theme)
+  shared/assets/             # logo del local (logo.webp completo, logo-nombre.webp solo el nombre)
+  styles/globals.css         # Tailwind, colores y fuente del local (@theme)
 ```
 
 Features que existen: `auth`, `home`, `users` (HU-02), `products` (HU-03) y `settings` (HU-04).
@@ -107,8 +108,10 @@ no está, preguntá antes de crearla.
 5. **Fechas:** la API manda ISO UTC; la pantalla muestra `dd/mm/aaaa hh:mm` en hora de Argentina.
 6. **Plata:** pesos argentinos con `$` y separador de miles. El formato de entrada (si acepta coma decimal,
    puntos de miles, etc.) todavía no está definido: preguntá en la primera historia que lo necesite.
-7. **Colores** solo con las variables de `styles/globals.css` (`bg-brand`, `text-brand-ink`, `text-muted`…).
-   Son provisorios hasta tener el logo (HU-15).
+7. **Colores y letra** solo con las variables de `styles/globals.css` (`bg-brand`, `text-brand-dark`,
+   `text-brand-ink`, `text-muted`…), sacadas del logo (HU-15). Toda la app va en Lora; el nombre del local
+   es la imagen `shared/assets/logo.webp` (o `logo-nombre.webp`), no una fuente. Sobre el dorado (`bg-brand`)
+   el texto va en `text-brand-ink`, no blanco (no se lee).
 8. **Mostrador primero:** botones grandes, pocos pasos. Registrar una venta en 3 pasos como máximo (RNF-01).
 9. **Textos** en castellano con voseo: "Ingresá", "Buscá", "Guardá".
 10. **No instales dependencias** sin permiso: ni React Hook Form, ni Zod, ni MSW, ni librerías de

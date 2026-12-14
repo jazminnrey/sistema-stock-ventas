@@ -49,7 +49,7 @@ export function UsersPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-brand-ink">Usuarios</h1>
+      <h1 className="text-2xl font-bold text-brand-dark">Usuarios</h1>
 
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
@@ -79,7 +79,7 @@ export function UsersPage() {
             {u.id !== me?.id && (
               <div className="flex gap-3 text-sm font-medium">
                 {u.active && (
-                  <button className="text-brand" onClick={() => onChangePassword(u)}>
+                  <button className="text-brand-dark" onClick={() => onChangePassword(u)}>
                     Cambiar contraseña
                   </button>
                 )}

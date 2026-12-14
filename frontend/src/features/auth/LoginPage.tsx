@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
+import logo from '@/shared/assets/logo.webp'
 import { useSession } from './session-context'
 
 /** RF-04: inicio de sesión con usuario y contraseña. */
@@ -27,7 +28,10 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-center text-3xl font-bold text-brand-ink">Stock y ventas</h1>
+      <h1 className="flex flex-col items-center gap-3 text-center">
+        <img src={logo} alt="Chicas Bonitas" className="w-full max-w-72" />
+        <span className="text-lg text-muted">Stock y ventas</span>
+      </h1>
       <form className="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-sm" onSubmit={onSubmit}>
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Usuario</span>
@@ -57,7 +61,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={sending}
-          className="rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-60"
+          className="rounded-xl bg-brand px-4 py-3 font-semibold text-brand-ink hover:bg-brand-dark hover:text-white disabled:opacity-60"
         >
           {sending ? 'Ingresando…' : 'Ingresar'}
         </button>

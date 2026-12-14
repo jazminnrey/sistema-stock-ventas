@@ -4,6 +4,10 @@
 no necesita servidor. Guarda su estado en `localStorage` del navegador ("Reiniciar la demo", en Caja del
 día, lo vuelve al inicio).
 
+> **Stock en tabla.** La pestaña "Stock" de la demo muestra cada prenda como una tarjeta. Esa disposición
+> quedó reemplazada por una tabla: ver [`STOCK_TABLA.md`](STOCK_TABLA.md) y la maqueta `stock-tabla.html`.
+> Para la pantalla de stock, manda la maqueta nueva sobre la demo.
+
 ## Qué se toma de la demo (frontend)
 
 - la disposición de cada pantalla y la navegación por pestañas;
@@ -31,7 +35,7 @@ Es un archivo de unas 560 líneas: buscá con grep el texto que aparece en panta
 | Pantalla | Qué buscar |
 |---|---|
 | Inicio y roles | `id="v-inicio"` |
-| Stock por talle | `id="v-stock"`, `function renderStock` |
+| Stock por talle | **`STOCK_TABLA.md` y `stock-tabla.html`** (la demo, `id="v-stock"`, solo para los textos que la maqueta no tenga) |
 | Historial de stock y archivo viejo | `id="v-historial"`, `function renderHist` |
 | Nueva venta | `id="v-venta"`, `function renderCart` |
 | Caja del día | `id="v-caja"`, `function renderCaja` |

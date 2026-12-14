@@ -26,7 +26,7 @@ export function SettingsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-brand-ink">Configuración</h1>
+      <h1 className="text-2xl font-bold text-brand-dark">Configuración</h1>
       {settings.isPending && <p className="text-muted">Cargando…</p>}
       {settings.isError && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
@@ -112,7 +112,7 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
       <button
         type="submit"
         disabled={save.isPending}
-        className="self-start rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="self-start rounded-xl bg-gold px-4 py-3 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
       >
         {save.isPending ? 'Guardando…' : 'Guardar'}
       </button>

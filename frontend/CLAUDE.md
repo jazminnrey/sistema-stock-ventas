@@ -27,7 +27,7 @@ de la raíz, preguntá.
 | Pregunta | Fuente |
 |---|---|
 | ¿A qué endpoint llamo? ¿Qué campos mando y cuáles llegan? ¿Qué error puede volver y qué muestro? ¿Qué rol ve esto? | **Contrato del sprint**, en `docs/sprint-N/API_CONTRACT_SPRINT_N.md` (y los de sprints anteriores para lo que ya existe) |
-| ¿Cómo se ve? ¿Qué texto dice? ¿Qué campos tiene y en qué orden? ¿Qué pasa al apretar el botón? ¿Qué se muestra vacío? ¿Qué ve cada rol? | **Prototipo:** la demo que vio la clienta, en `docs/prototipo/demo.html`. Leé `docs/prototipo/LEEME.md` antes de la primera pantalla. La demo no tiene ingreso ni usuarias: para esas, lo que diga el pedido |
+| ¿Cómo se ve? ¿Qué texto dice? ¿Qué campos tiene y en qué orden? ¿Qué pasa al apretar el botón? ¿Qué se muestra vacío? ¿Qué ve cada rol? | **Prototipo:** la demo que vio la clienta, en `docs/prototipo/demo.html`. Leé `docs/prototipo/LEEME.md` antes de la primera pantalla. La demo no tiene ingreso ni usuarias: para esas, lo que diga el pedido. **La pantalla de stock** no sigue la demo: sigue `docs/prototipo/STOCK_TABLA.md` y `docs/prototipo/stock-tabla.html` |
 
 **Si no coinciden:**
 - Datos, reglas, permisos y mensajes de error → **el contrato**.

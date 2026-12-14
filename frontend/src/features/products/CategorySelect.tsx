@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
-import { createCategory, useCategories } from './api'
+import { useCategories } from '@/shared/api/catalog'
+import { createCategory } from './api'
 import { Field } from './Field'
 import { describedBy, errorClass, ghostButton, inputClass, primaryButton } from './styles'
 

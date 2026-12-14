@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useMatch } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import type { Role } from '@/shared/api/client'
 import logoName from '@/shared/assets/logo-nombre.webp'
@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/utils'
 /** Menú según el rol (tabla 4.9 del plan). Las secciones se suman sprint a sprint. */
 const MENU: { to: string; label: string; roles: Role[] }[] = [
   { to: '/', label: 'Inicio', roles: ['OWNER', 'EMPLOYEE'] },
-  { to: '/prendas', label: 'Prendas', roles: ['OWNER'] },
+  { to: '/stock', label: 'Stock', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
   { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ]
@@ -16,6 +16,8 @@ const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }
 
 export function AppLayout() {
   const { user, logout } = useSession()
+  // La tabla de stock necesita más ancho que los formularios.
+  const wide = useMatch('/stock') !== null
   if (!user) return null
   const items = MENU.filter((item) => item.roles.includes(user.role))
 
@@ -29,7 +31,10 @@ export function AppLayout() {
               <p className="truncate font-semibold text-brand-ink">{user.name}</p>
               <p className="mt-0.5 text-xs text-muted">{ROLE_LABEL[user.role]}</p>
             </div>
-            <button onClick={() => void logout()} className="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-soft">
+            <button
+              onClick={() => void logout()}
+              className="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-soft"
+            >
               Salir
             </button>
           </div>
@@ -43,7 +48,9 @@ export function AppLayout() {
               className={({ isActive }) =>
                 cn(
                   'rounded-full px-4 py-2 text-sm whitespace-nowrap',
-                  isActive ? 'bg-gold font-semibold text-brand-ink shadow-sm' : 'text-brand-ink hover:bg-brand-soft',
+                  isActive
+                    ? 'bg-gold font-semibold text-brand-ink shadow-sm'
+                    : 'text-brand-ink hover:bg-brand-soft',
                 )
               }
             >
@@ -52,7 +59,7 @@ export function AppLayout() {
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-3xl p-4">
+      <main className={cn('mx-auto p-4', wide ? 'max-w-6xl sm:px-6 sm:py-8' : 'max-w-3xl')}>
         <Outlet />
       </main>
     </div>

@@ -126,7 +126,7 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-brand-ink">{product.name}</h1>
+        <h1 className="text-2xl font-bold text-brand-dark">{product.name}</h1>
         <p className="text-sm text-muted">
           {product.code} · {product.category.name}
         </p>
@@ -144,7 +144,7 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
           <p className="font-medium text-brand-ink">Esta prenda está dada de baja</p>
           <button
             type="button"
-            className="rounded-xl bg-brand px-4 py-2 font-semibold text-white disabled:opacity-60"
+            className="rounded-xl bg-gold px-4 py-2 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
             disabled={reactivate.isPending}
             onClick={() => {
               onActionStart()

@@ -7,7 +7,9 @@ import { cn } from '@/shared/lib/utils'
 /** Menú según el rol (tabla 4.9 del plan). Las secciones se suman sprint a sprint. */
 const MENU: { to: string; label: string; roles: Role[] }[] = [
   { to: '/', label: 'Inicio', roles: ['OWNER', 'EMPLOYEE'] },
+  { to: '/prendas', label: 'Prendas', roles: ['OWNER'] },
   { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
+  { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ]
 
 const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }

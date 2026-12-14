@@ -10,6 +10,7 @@ de la raíz, preguntá.
 - React Router 8.
 - TanStack Query.
 - Axios (una sola instancia, en `src/shared/api/client.ts`).
+- Prettier (`.prettierrc`: comillas simples, sin `;`, 100 columnas), desde HU-03.
 
 > **Estado:** en `main` están la base, la sesión, `RequireSession`, `AppLayout`, `apiErrorMessage` y las
 > pantallas de ingreso y usuarias (HU-02, PR #1). `apiErrorCode`, el diálogo de shadcn y el formulario de
@@ -59,7 +60,7 @@ frontend/src/
   styles/globals.css         # Tailwind, colores y fuente del local (@theme)
 ```
 
-Features que existen (con HU-02): `auth`, `home`, `users`.
+Features que existen: `auth`, `home`, `users` (HU-02), `products` (HU-03) y `settings` (HU-04).
 
 **Carpeta de un feature nuevo:** la dice la tabla de asignaciones de `HISTORIAS_SPRINT_N.md` (sección 0). Si
 no está, preguntá antes de crearla.
@@ -93,6 +94,8 @@ no está, preguntá antes de crearla.
 1. **No calcules lo que calcula el backend:** precio según el medio de pago, recargo, totales, stock
    disponible, si se puede vender. La pantalla muestra lo que llega. Si el contrato no dice que el front
    calcula algo, no lo calcula.
+   - **Única excepción** (contrato S2 §8 #18): la vista previa del precio tarjeta en el formulario de prenda
+     (`features/products/card-price-preview.ts`). Es una sugerencia; vale lo que guarda el backend.
 2. **Roles:**
    - Se tipan con `Role` (`'OWNER' | 'EMPLOYEE'`) de `@/shared/api/client`.
    - En pantalla se dice "Jefa" y "Empleada".
@@ -125,6 +128,7 @@ no está, preguntá antes de crearla.
 
 ```bash
 npm run lint      # ESLint
+npm run format    # Prettier sobre src/ (antes de commitear)
 npm run build     # tsc -b + vite build: tiene que compilar sin errores
 npm run dev       # con el backend local levantado, para el recorrido manual
 ```

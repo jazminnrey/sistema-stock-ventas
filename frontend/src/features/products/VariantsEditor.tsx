@@ -4,8 +4,8 @@ import {
   type FieldErrors,
   type UseFormRegister,
 } from 'react-hook-form'
+import { useSizes } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
-import { useSizes } from './api'
 import { Field } from './Field'
 import { describedBy, errorClass, inputClass } from './styles'
 import { emptyVariant, type ProductFormValues } from './form'

@@ -2,13 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { type ProductOwner, useSizes, type Variant } from '@/shared/api/catalog'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
-import { addVariant, deactivateVariant, productKey, useSizes } from './api'
+import { addVariant, deactivateVariant, productKey } from './api'
 import { Field } from './Field'
 import { describedBy, errorClass, inputClass, primaryButton } from './styles'
 import { emptyVariant, toVariantBody, variantSchema, type VariantFormValues } from './form'
-import type { ProductOwner, Variant } from './types'
 
 interface Props {
   product: ProductOwner

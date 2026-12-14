@@ -60,7 +60,8 @@ frontend/src/
   styles/globals.css         # Tailwind, colores y fuente del local (@theme)
 ```
 
-Features que existen: `auth`, `home`, `users` (HU-02), `products` (HU-03) y `settings` (HU-04).
+Features que existen: `auth`, `home`, `users` (HU-02), `products` (HU-03), `settings` (HU-04) y `stock` (HU-05).
+Lo que comparten prendas y stock (tipos del catálogo, talles y categorías) está en `shared/api/catalog.ts`.
 
 **Carpeta de un feature nuevo:** la dice la tabla de asignaciones de `HISTORIAS_SPRINT_N.md` (sección 0). Si
 no está, preguntá antes de crearla.

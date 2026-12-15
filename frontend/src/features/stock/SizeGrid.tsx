@@ -1,9 +1,11 @@
 import type { Size, Variant } from '@/shared/api/catalog'
+import { stockMarkClass, stockStatusText } from '@/shared/lib/stock-status'
 import { cn } from '@/shared/lib/utils'
 
 /**
  * La tablita de talles de una prenda (docs/prototipo/STOCK_TABLA.md): solo los talles que tiene, en su
- * orden, y al final Total. Si la prenda tiene colores, una fila por color.
+ * orden, y al final Total. Si la prenda tiene colores, una fila por color. Poco stock y agotado llevan
+ * su marca (HU-06).
  *
  * Total suma lo que se ve en la fila (sin lo dado de baja): si filtrás por talle, es el stock de ese talle
  * (decisión de jazmin en HU-05). Una combinación de talle y color que no existe se ve "—", para no
@@ -63,7 +65,15 @@ export function SizeGrid({ variants }: { variants: Variant[] }) {
                       {!v ? (
                         <span className="font-normal text-muted">—</span>
                       ) : v.active ? (
-                        v.stock
+                        <span
+                          className={cn('inline-block min-w-6.5', stockMarkClass(v))}
+                          title={stockStatusText(v) ?? undefined}
+                        >
+                          {v.stock}
+                          {stockStatusText(v) && (
+                            <span className="sr-only"> ({stockStatusText(v)})</span>
+                          )}
+                        </span>
                       ) : (
                         <s className="font-normal text-muted" title="Dado de baja">
                           {v.stock}

@@ -5,7 +5,14 @@ import { useCategories, useSizes } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
-import { type StockFilters, type StockProduct, useColors, useStock } from './api'
+import { stockMarkClass } from '@/shared/lib/stock-status'
+import {
+  type StockFilters,
+  type StockProduct,
+  type StockStatusFilter,
+  useColors,
+  useStock,
+} from './api'
 import { SizeGrid } from './SizeGrid'
 
 /**
@@ -148,6 +155,16 @@ export function StockPage() {
           ))}
           <option value={NO_COLOR}>Sin color</option>
         </select>
+        <select
+          aria-label="Estado"
+          className={cn(field, 'flex-[1_1_150px]')}
+          value={filters.stockStatus ?? ''}
+          onChange={(e) => setParam('stockStatus', e.target.value)}
+        >
+          <option value="">Todo el stock</option>
+          <option value="LOW">Poco stock</option>
+          <option value="OUT">Agotado</option>
+        </select>
         {isOwner && (
           <label className="flex min-h-11 items-center gap-2 px-1 text-brand-ink">
             <input
@@ -258,6 +275,7 @@ export function StockPage() {
 
       {stock.data && items.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+          <StockLegend threshold={stock.data.pages[0].lowStockThreshold} />
           <span>
             Mostrando 1 a {items.length} de {total}
           </span>
@@ -277,6 +295,35 @@ export function StockPage() {
   )
 }
 
+const STOCK_STATUS: StockStatusFilter[] = ['LOW', 'OUT']
+
+/** Leyenda de las marcas (STOCK_TABLA.md), con el mínimo que configuró la jefa. Con 0 no hay poco stock. */
+function StockLegend({ threshold }: { threshold: number }) {
+  return (
+    <div className="flex flex-wrap items-center gap-4 text-brand-ink">
+      {threshold > 0 && (
+        <span className="inline-flex items-center gap-2">
+          <span className={cn('inline-block min-w-6.5 text-center', stockMarkClass(LOW))}>
+            {threshold}
+          </span>
+          {threshold === 1 ? 'Queda 1' : `Quedan ${threshold} o menos`}
+        </span>
+      )}
+      <span className="inline-flex items-center gap-2">
+        <span
+          className={cn('inline-block min-w-6.5 text-center font-semibold', stockMarkClass(OUT))}
+        >
+          0
+        </span>
+        Agotado
+      </span>
+    </div>
+  )
+}
+
+const LOW = { active: true, status: 'LOW' } as const
+const OUT = { active: true, status: 'OUT' } as const
+
 /** Valor de "Sin color" en el desplegable; los colores van como `c:<color>`, así no se confunden. */
 const NO_COLOR = 'none'
 
@@ -295,6 +342,7 @@ function readFilters(params: URLSearchParams, isOwner: boolean): StockFilters {
     sizeId: id('sizeId'),
     color: params.get('color')?.trim() || undefined,
     noColor: params.get('noColor') === 'true' ? true : undefined,
+    stockStatus: STOCK_STATUS.find((s) => s === params.get('stockStatus')),
     includeInactive: isOwner && params.get('includeInactive') === 'true' ? true : undefined,
   }
 }

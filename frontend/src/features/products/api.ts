@@ -1,35 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
-import type {
-  Category,
-  CreateProductBody,
-  PriceHistoryRow,
-  ProductOwner,
-  Size,
-  UpdateProductBody,
-  Variant,
-  VariantBody,
-} from './types'
+import type { Category, ProductOwner, Variant } from '@/shared/api/catalog'
+import type { CreateProductBody, PriceHistoryRow, UpdateProductBody, VariantBody } from './types'
 
-/** Llamadas del catálogo (contrato S2 §3.1 a §3.4). */
+/** Llamadas de la gestión de prendas (contrato S2 §3.2 a §3.5). Talles y categorías: shared/api/catalog. */
 
 export const productKey = (id: number) => ['products', id] as const
-
-export function useSizes() {
-  return useQuery({
-    queryKey: ['sizes'],
-    queryFn: async () => (await api.get<Size[]>('/sizes')).data,
-    // Los talles son los del seed: no cambian desde la app.
-    staleTime: Infinity,
-  })
-}
-
-export function useCategories() {
-  return useQuery({
-    queryKey: ['categories'],
-    queryFn: async () => (await api.get<Category[]>('/categories')).data,
-  })
-}
 
 /** La jefa recibe siempre `ProductOwner` (las rutas de prendas son solo suyas). */
 export function useProduct(id: number) {

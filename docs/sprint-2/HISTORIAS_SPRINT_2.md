@@ -23,8 +23,8 @@ Prototipo de las pantallas: [`../prototipo/demo.html`](../prototipo/demo.html) (
 | HU-03 | frontend | jazmin | `feature/HU-03-prendas` | `frontend/src/features/products/` | Hecho |
 | HU-04 | backend | jazmin | `feature/HU-04-precios` | `backend/src/products/`, `backend/src/settings/` | Hecho |
 | HU-04 | frontend | jazmin | `feature/HU-04-precios` | `frontend/src/features/products/`, `frontend/src/features/settings/` | Hecho |
-| HU-05 | backend | jazmin | `feature/HU-05-stock` | `backend/src/products/` | Por hacer |
-| HU-05 | frontend | jazmin | `feature/HU-05-stock` | `frontend/src/features/stock/` | Por hacer |
+| HU-05 | backend | jazmin | `feature/HU-05-stock` | `backend/src/products/` | Hecho |
+| HU-05 | frontend | jazmin | `feature/HU-05-stock` | `frontend/src/features/stock/` | Hecho |
 | HU-06 | backend y frontend | jazmin | `feature/HU-06-poco-stock` | `backend/src/products/`, `frontend/src/features/stock/` | Por hacer |
 
 Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anterior).
@@ -116,9 +116,9 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: listado de prendas con stock por variante, filtros, búsqueda y paginado | 2,5 h | Por hacer |
-| Frontend: pantalla de stock por talle en tabla (diseño en `docs/prototipo/STOCK_TABLA.md`) | 3 h | Por hacer |
-| Pruebas de filtros, búsqueda y de lo que ve cada rol | 0,5 h | Por hacer |
+| Backend: listado de prendas con stock por variante, filtros, búsqueda y paginado | 2,5 h | Hecho |
+| Frontend: pantalla de stock por talle en tabla (diseño en `docs/prototipo/STOCK_TABLA.md`) | 3 h | Hecho |
+| Pruebas de filtros, búsqueda y de lo que ve cada rol | 0,5 h | Hecho |
 
 ### Criterios de aceptación
 
@@ -233,6 +233,7 @@ historia y las decisiones son las de la sección 2. **Orden sugerido:** el de la
 | RF-19 | Ocultar costo y % a las empleadas | HU-04 | todos los `GET /products` | Todas | §2, §4 | CA-04.4, 05.6 | — |
 | RF-20 | Historial de precios | HU-04 | se graba en `POST`/`PATCH /products`; se lee en `GET /products/:id/price-history` | Jefa | §3.3.4, §3.5 | CA-04.5, 04.6 | — |
 | RF-11 | Consultar stock con filtros y búsqueda | HU-05 | `GET /products` | Todas | §3.3.1 | CA-05.1 a 05.6 | #11 a #14 |
+| RF-11 | Colores para el filtro de color | HU-05 | `GET /products/colors` | Todas | §3.3.7 | CA-05.2 | #6, #19 |
 | RF-12 | Señalar poco stock y agotadas | HU-06 | `status` de cada variante y filtro `stockStatus` en `GET /products` | Todas | §3.3.1 | CA-06.1 a 06.3 | #15 |
 | RF-12.1 | Configurar el mínimo de stock | HU-06 | `PATCH /settings` | Jefa | §3.6.2 | CA-06.2 | — |
 

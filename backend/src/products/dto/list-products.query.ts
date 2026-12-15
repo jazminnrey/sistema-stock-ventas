@@ -47,6 +47,14 @@ export class ListProductsQuery {
   @IsIn(['true', 'false'])
   noColor?: 'true' | 'false';
 
+  /**
+   * Solo las variantes con ese estado (HU-06, §8 #15): OUT con stock 0, LOW con 0 < stock ≤ mínimo,
+   * LOW_OR_OUT con stock ≤ mínimo.
+   */
+  @IsOptional()
+  @IsIn(['LOW', 'OUT', 'LOW_OR_OUT'])
+  stockStatus?: 'LOW' | 'OUT' | 'LOW_OR_OUT';
+
   /** Solo cuenta para la jefa (§8 #14). */
   @IsOptional()
   @IsIn(['true', 'false'])

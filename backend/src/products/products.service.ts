@@ -111,13 +111,25 @@ export class ProductsService {
         : [{ color: { equals: query.color, mode: 'insensitive' as const } }]),
       ...(noColor ? [{ color: '' }] : []),
     ];
+    // El mínimo se lee antes: lo usan el filtro de estado y el `status` de cada variante.
+    const { lowStockThreshold } = await storeSettings(this.prisma);
+    const statusFilter: Prisma.IntFilter | undefined = {
+      OUT: { equals: 0 },
+      LOW: { gt: 0, lte: lowStockThreshold },
+      LOW_OR_OUT: { lte: lowStockThreshold },
+      none: undefined,
+    }[query.stockStatus ?? 'none'];
+    // Con includeInactive, el estado incluye también las variantes dadas de baja (siempre con stock 0).
     const variantWhere: Prisma.ProductVariantWhereInput = {
       ...(includeInactive ? {} : { active: true }),
       ...(query.sizeId === undefined ? {} : { sizeId: query.sizeId }),
       ...(colorFilters.length ? { AND: colorFilters } : {}),
+      ...(statusFilter ? { stock: statusFilter } : {}),
     };
     const filtersVariants =
-      query.sizeId !== undefined || colorFilters.length > 0;
+      query.sizeId !== undefined ||
+      colorFilters.length > 0 ||
+      statusFilter !== undefined;
     const where: Prisma.ProductWhereInput = {
       ...(includeInactive ? {} : { active: true }),
       ...(query.categoryId === undefined
@@ -134,7 +146,7 @@ export class ProductsService {
       ...(filtersVariants ? { variants: { some: variantWhere } } : {}),
     };
 
-    const [total, products, settings] = await this.prisma.$transaction([
+    const [total, products] = await this.prisma.$transaction([
       this.prisma.product.count({ where }),
       this.prisma.product.findMany({
         where,
@@ -146,7 +158,6 @@ export class ProductsService {
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
-      this.prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } }),
     ]);
 
     // totalStock suma todas las variantes activas, aunque `variants` venga filtrado (§2).
@@ -159,12 +170,7 @@ export class ProductsService {
 
     return {
       items: products.map((p) =>
-        toProductView(
-          p,
-          role,
-          settings.lowStockThreshold,
-          stockOf.get(p.id) ?? 0,
-        ),
+        toProductView(p, role, lowStockThreshold, stockOf.get(p.id) ?? 0),
       ),
       total,
       page: query.page,

@@ -42,6 +42,11 @@ export class ListProductsQuery {
   @IsString()
   color?: string;
 
+  /** "true": solo las variantes sin color (§8 #19). Junto con `color` no encuentra nada. */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  noColor?: 'true' | 'false';
+
   /** Solo cuenta para la jefa (§8 #14). */
   @IsOptional()
   @IsIn(['true', 'false'])

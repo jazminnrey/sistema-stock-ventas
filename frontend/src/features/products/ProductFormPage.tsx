@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
+import type { ProductOwner } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
 import {
   deactivateProduct,
@@ -14,7 +15,6 @@ import { PriceHistoryDialog } from './PriceHistoryDialog'
 import { ghostButton } from './styles'
 import { ProductForm } from './ProductForm'
 import { ProductVariants } from './ProductVariants'
-import type { ProductOwner } from './types'
 
 const pct = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 })
 
@@ -30,7 +30,7 @@ export function NewProductPage() {
       <ProductForm
         onSubmitStart={() => setError(null)}
         onError={setError}
-        onCancel={() => navigate('/prendas')}
+        onCancel={() => navigate('/stock')}
         onSaved={(product) => {
           setProduct(product)
           navigate(`/prendas/${product.id}`, {

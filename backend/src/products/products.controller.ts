@@ -7,12 +7,14 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser, Roles } from '../common/decorators.js';
 import { ParseIdPipe } from '../common/validation.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
+import { ListProductsQuery } from './dto/list-products.query.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { VariantInputDto } from './dto/variant-input.dto.js';
 import { ProductsService } from './products.service.js';
@@ -29,9 +31,24 @@ export class ProductsController {
     private readonly variants: VariantsService,
   ) {}
 
+  /**
+   * Colores cargados, para el filtro del listado de stock (HU-05). Va antes de `:id` para que
+   * "colors" no se tome como un id.
+   */
+  @Get('colors')
+  colors() {
+    return this.products.colors();
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseIdPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.products.findOne(id, user.role);
+  }
+
+  /** Listado de stock (§3.3.1): todas; a la empleada, sin costo ni % y sin lo dado de baja. */
+  @Get()
+  list(@Query() query: ListProductsQuery, @CurrentUser() user: AuthUser) {
+    return this.products.list(query, user.role);
   }
 
   /** Historial de precios (§3.5): solo la jefa. */

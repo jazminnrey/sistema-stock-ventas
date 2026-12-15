@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import type { ProductOwner } from '@/shared/api/catalog'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { useStoreSettings } from '@/shared/api/settings'
 import { toInput } from '@/shared/lib/amount'
@@ -19,7 +20,6 @@ import {
   valuesFrom,
   type ProductFormValues,
 } from './form'
-import type { ProductOwner } from './types'
 import { VariantsEditor } from './VariantsEditor'
 
 interface Props {

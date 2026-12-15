@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { amount, surchargePct, toInput, toNumber } from '@/shared/lib/amount'
-import type { CreateProductBody, ProductOwner, UpdateProductBody, VariantBody } from './types'
+import type { ProductOwner } from '@/shared/api/catalog'
+import type { CreateProductBody, UpdateProductBody, VariantBody } from './types'
 
 export const variantSchema = z.object({
   sizeId: z.string().min(1, 'Elegí un talle'),

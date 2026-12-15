@@ -8,6 +8,8 @@ export interface StockFilters {
   categoryId?: number
   sizeId?: number
   color?: string
+  /** Solo las variantes sin color. */
+  noColor?: boolean
   /** Solo la jefa (el backend se lo ignora a la empleada). */
   includeInactive?: boolean
 }
@@ -35,6 +37,7 @@ export function useStock(filters: StockFilters) {
           params: {
             ...filters,
             includeInactive: filters.includeInactive ? 'true' : undefined,
+            noColor: filters.noColor ? 'true' : undefined,
             page: pageParam,
             pageSize: PAGE_SIZE,
           },

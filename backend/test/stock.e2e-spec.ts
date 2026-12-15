@@ -127,7 +127,12 @@ describe('Listado de stock (HU-05)', () => {
   it('las dos ven el stock por prenda, talle y color, ordenado por nombre y código (CA-05.1)', async () => {
     for (const as of [asOwner, asEmployee]) {
       const res = await as('/api/products').expect(200);
-      expect(res.body).toMatchObject({ total: 4, page: 1, pageSize: 30 });
+      expect(res.body).toMatchObject({
+        total: 4,
+        page: 1,
+        pageSize: 30,
+        lowStockThreshold: 2,
+      });
       // "Jean 100%…" < "Pantalón…" < "Remera lisa" (R-01 antes que R-02).
       expect(codes(res)).toEqual(['J-02', 'J-01', 'R-01', 'R-02']);
       const remera = res.body.items[3] as ProductRow;
@@ -279,6 +284,96 @@ describe('Listado de stock (HU-05)', () => {
     expect(lejos.body).toMatchObject({ items: [], total: 4, page: 50 });
   });
 
+  // HU-06: poco stock y agotadas (RF-12; contrato S2 §3.3.1 y §8 #15). El mínimo del local arranca en 2.
+  const variantsOf = (res: Response) =>
+    (res.body.items as ProductRow[]).map((p) => [
+      p.code,
+      p.variants.map((v) => `${v.size.label}${v.color ? ' ' + v.color : ''}`),
+    ]);
+
+  it('filtra solo lo agotado: las variantes con stock 0 (CA-06.1)', async () => {
+    const res = await asEmployee('/api/products?stockStatus=OUT').expect(200);
+    expect(variantsOf(res)).toEqual([['R-02', ['M Blanco']]]);
+    expect(res.body.items[0]).toMatchObject({ totalStock: 4 });
+    expect((res.body.items[0] as ProductRow).variants[0].status).toBe('OUT');
+    // Con las dadas de baja, la jefa ve también el talle dado de baja (que siempre queda en 0).
+    const owner = await asOwner(
+      '/api/products?stockStatus=OUT&includeInactive=true',
+    ).expect(200);
+    expect(variantsOf(owner)).toEqual([['R-02', ['M Blanco', 'L Rojo']]]);
+  });
+
+  it('filtra lo que tiene poco stock: 0 < stock ≤ mínimo (CA-06.2)', async () => {
+    const res = await asEmployee('/api/products?stockStatus=LOW').expect(200);
+    expect(variantsOf(res)).toEqual([
+      ['J-01', ['40']],
+      ['R-02', ['M Negro']],
+    ]);
+    for (const p of res.body.items as ProductRow[]) {
+      expect(p.variants.every((v) => v.status === 'LOW')).toBe(true);
+    }
+  });
+
+  it('lista poco stock y agotadas juntas, y combina con los otros filtros (CA-06.3)', async () => {
+    const res = await asEmployee('/api/products?stockStatus=LOW_OR_OUT').expect(
+      200,
+    );
+    expect(variantsOf(res)).toEqual([
+      ['J-01', ['40']],
+      ['R-02', ['M Blanco', 'M Negro']],
+    ]);
+    expect(res.body.total).toBe(2);
+    expect(
+      variantsOf(
+        await asEmployee(
+          `/api/products?stockStatus=LOW_OR_OUT&categoryId=${jeans}`,
+        ),
+      ),
+    ).toEqual([['J-01', ['40']]]);
+    expect(
+      variantsOf(
+        await asEmployee('/api/products?stockStatus=LOW_OR_OUT&color=negro'),
+      ),
+    ).toEqual([['R-02', ['M Negro']]]);
+    expect(
+      variantsOf(
+        await asEmployee(`/api/products?stockStatus=OUT&sizeId=${sizes['S']}`),
+      ),
+    ).toEqual([]);
+  });
+
+  it('cuando la jefa cambia el mínimo, cambian el estado y el filtro (CA-06.2, §3.6.2)', async () => {
+    await http()
+      .patch('/api/settings')
+      .set('Authorization', `Bearer ${owner}`)
+      .send({ lowStockThreshold: 3 })
+      .expect(200);
+    const res = await asEmployee('/api/products?stockStatus=LOW').expect(200);
+    expect(variantsOf(res)).toEqual([
+      ['J-01', ['40']],
+      ['R-02', ['S Negro', 'M Negro']],
+    ]);
+    // La empleada recibe el mínimo nuevo, para la leyenda.
+    expect(res.body.lowStockThreshold).toBe(3);
+
+    // Con el mínimo en 0 no hay poco stock: queda solo lo agotado.
+    await http()
+      .patch('/api/settings')
+      .set('Authorization', `Bearer ${owner}`)
+      .send({ lowStockThreshold: 0 })
+      .expect(200);
+    expect((await asEmployee('/api/products?stockStatus=LOW')).body.total).toBe(
+      0,
+    );
+    expect(
+      variantsOf(await asEmployee('/api/products?stockStatus=LOW_OR_OUT')),
+    ).toEqual([['R-02', ['M Blanco']]]);
+    const all = await asEmployee('/api/products?q=r-02').expect(200);
+    expect(
+      (all.body.items[0] as ProductRow).variants.map((v) => v.status),
+    ).toEqual(['OK', 'OUT', 'OK']);
+  });
+
   it('valida el query (§3.3.1)', async () => {
     for (const query of [
       'page=0',
@@ -290,7 +385,8 @@ describe('Listado de stock (HU-05)', () => {
       'sizeId=-1',
       'includeInactive=si',
       'noColor=si',
-      'stockStatus=LOW', // llega con HU-06
+      'stockStatus=otro',
+      'stockStatus=low',
       'otro=1',
       'q=a&q=b',
     ]) {
@@ -362,6 +458,7 @@ describe('Listado de stock (HU-05)', () => {
       '/api/products?q=prueba&pageSize=100&page=5',
       `/api/products?sizeId=${sizes['M']}&color=negro`,
       `/api/products?categoryId=${remeras}&pageSize=100`,
+      '/api/products?stockStatus=LOW_OR_OUT&pageSize=100',
     ]) {
       const start = Date.now();
       const res = await asEmployee(path).expect(200);

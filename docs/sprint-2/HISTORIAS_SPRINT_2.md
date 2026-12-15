@@ -25,7 +25,7 @@ Prototipo de las pantallas: [`../prototipo/demo.html`](../prototipo/demo.html) (
 | HU-04 | frontend | jazmin | `feature/HU-04-precios` | `frontend/src/features/products/`, `frontend/src/features/settings/` | Hecho |
 | HU-05 | backend | jazmin | `feature/HU-05-stock` | `backend/src/products/` | Hecho |
 | HU-05 | frontend | jazmin | `feature/HU-05-stock` | `frontend/src/features/stock/` | Hecho |
-| HU-06 | backend y frontend | jazmin | `feature/HU-06-poco-stock` | `backend/src/products/`, `frontend/src/features/stock/` | Por hacer |
+| HU-06 | backend y frontend | jazmin | `feature/HU-06-poco-stock` | `backend/src/products/`, `frontend/src/features/stock/` | Hecho |
 
 Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anterior).
 
@@ -142,9 +142,9 @@ Orden sugerido: HU-03 → HU-04 → HU-05 → HU-06 (cada una usa lo de la anter
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: filtro de poco stock y agotadas según el mínimo del local | 0,5 h | Por hacer |
-| Backend: la jefa cambia el mínimo en la configuración | 0,5 h | Por hacer |
-| Frontend: marca y filtro de poco stock y agotadas en la pantalla de stock (cómo se ven: `docs/prototipo/STOCK_TABLA.md`) | 1 h | Por hacer |
+| Backend: filtro de poco stock y agotadas según el mínimo del local | 0,5 h | Hecho |
+| Backend: la jefa cambia el mínimo en la configuración | 0,5 h | Hecho |
+| Frontend: marca y filtro de poco stock y agotadas en la pantalla de stock (cómo se ven: `docs/prototipo/STOCK_TABLA.md`) | 1 h | Hecho |
 
 ### Criterios de aceptación
 

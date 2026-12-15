@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { type ProductOwner, useSizes, type Variant } from '@/shared/api/catalog'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
+import { stockMarkClass } from '@/shared/lib/stock-status'
 import { cn } from '@/shared/lib/utils'
 import { addVariant, deactivateVariant, productKey } from './api'
 import { Field } from './Field'
@@ -93,15 +94,10 @@ export function ProductVariants({ product, onNotice, onActionStart }: Props) {
                   <p className="text-sm text-muted">
                     {v.stock} en stock
                     {status && (
-                      <span
-                        className={cn(
-                          'ml-2 font-medium',
-                          v.active && v.status === 'OUT' && 'text-red-700',
-                          v.active && v.status === 'LOW' && 'text-stock-low',
-                        )}
-                      >
-                        · {status}
-                      </span>
+                      <>
+                        {' · '}
+                        <span className={cn('font-medium', stockMarkClass(v))}>{status}</span>
+                      </>
                     )}
                   </p>
                 </div>

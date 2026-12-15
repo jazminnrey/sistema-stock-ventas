@@ -3,7 +3,8 @@
 **Versión:** v2 (12/12/2026). Describe la API de HU-03 a HU-06. Todas las decisiones de la §8 (#1 a #15 y #17) las
 aprobó jazmin el 12/12/2026. Solo queda fuera la #16 (talle "Sin asignar"), que depende de la clienta.
 El 14/12/2026 se sumaron `GET /products/colors` (§3.3.7) y el filtro `noColor` (§3.3.1), decisión #19, para el
-filtro de color de HU-05.
+filtro de color de HU-05. Y `lowStockThreshold` en la respuesta de `GET /products` (§3.3.1, decisión #20), para
+HU-06.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo del Sprint 1 (sesión,
 usuarias, formato de error) sigue en [`../sprint-1/API_CONTRACT_SPRINT_1.md`](../sprint-1/API_CONTRACT_SPRINT_1.md)
@@ -159,7 +160,8 @@ Query (todos opcionales):
 - `status` de cada variante (§8 #15): `OUT` si `stock = 0`; `LOW` si `0 < stock ≤
   lowStockThreshold`; si no, `OK`.
 
-**200** `Page<ProductPublic>` (empleada) o `Page<ProductOwner>` (jefa).
+**200** `Page<ProductPublic>` (empleada) o `Page<ProductOwner>` (jefa), más `lowStockThreshold: number`: el
+mínimo con que se calculó el `status`, para la leyenda de la pantalla (§8 #20). Lo reciben las dos.
 
 #### 3.3.2 `GET /products/:id`
 
@@ -348,4 +350,5 @@ Aprobadas por jazmin el 12/12/2026 (la #7 y la #9 por pedido propio; el resto, t
 | 16 | Talle "Sin asignar" | **Fuera de este sprint**, depende de la clienta | Ver rama `feature/HU-25-importar-planilla` |
 | 17 | Variante dada de baja que se vuelve a crear | Se reactiva la misma, con el stock nuevo como `INITIAL_LOAD` (§3.4.1) | Es más simple para la jefa y conserva el historial de esa variante |
 | 18 | Vista previa del precio tarjeta | El front la calcula mientras la jefa escribe, con la misma cuenta del #8 (sobre el efectivo, redondeo a $10). Es solo una sugerencia: vale lo que guarda el backend | Aprobado por jazmin el 13/12/2026 (HU-04). No hay endpoint para pedir la cuenta y la jefa la necesita mientras carga |
-| 19 | Filtro de color | Desplegable con los colores cargados, que da `GET /products/colors` (§3.3.7), y al final "Sin color", que filtra con `noColor=true` (§3.3.1) | Aprobado por jazmin el 14/12/2026 (HU-05). El color es texto libre (#6): sin el endpoint, la pantalla no sabe qué colores hay |
+| 19 | Filtro de color | Desplegable con los colores cargados, que da `GET /products/colors` (§3.3.7), y al final "Sin color", que filtra con `noColor=true` (§3.3.1) |
+| 20 | Mínimo en el listado | `GET /products` devuelve `lowStockThreshold` junto con la página (§3.3.1) | Aprobado por jazmin el 14/12/2026 (HU-06). La leyenda de la pantalla dice el mínimo, y la empleada no puede leer `/settings` porque trae el % de recargo (RF-19) | Aprobado por jazmin el 14/12/2026 (HU-05). El color es texto libre (#6): sin el endpoint, la pantalla no sabe qué colores hay |

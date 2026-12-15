@@ -2,7 +2,8 @@
 
 **Versión:** v2 (12/12/2026). Describe la API de HU-03 a HU-06. Todas las decisiones de la §8 (#1 a #15 y #17) las
 aprobó jazmin el 12/12/2026. Solo queda fuera la #16 (talle "Sin asignar"), que depende de la clienta.
-El 14/12/2026 se sumó `GET /products/colors` (§3.3.7, decisión #19) para el filtro de color de HU-05.
+El 14/12/2026 se sumaron `GET /products/colors` (§3.3.7) y el filtro `noColor` (§3.3.1), decisión #19, para el
+filtro de color de HU-05.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo del Sprint 1 (sesión,
 usuarias, formato de error) sigue en [`../sprint-1/API_CONTRACT_SPRINT_1.md`](../sprint-1/API_CONTRACT_SPRINT_1.md)
@@ -145,12 +146,13 @@ Query (todos opcionales):
 | `categoryId` | number | Solo esa categoría |
 | `sizeId` | number | Solo variantes de ese talle |
 | `color` | string | Solo variantes de ese color (sin importar mayúsculas) |
+| `noColor` | boolean | `true`: solo variantes sin color (`color = ""`). Junto con `color`, no encuentra nada (§8 #19) |
 | `stockStatus` | `LOW` \| `OUT` \| `LOW_OR_OUT` | Solo variantes con ese estado (HU-06) |
 | `includeInactive` | boolean | Jefa: incluye prendas y variantes dadas de baja. Empleada: se ignora (§8 #14) |
 | `page` | number | Desde 1. Por defecto 1 |
 | `pageSize` | number | De 1 a 100. Por defecto 30 (§8 #12) |
 
-- Una prenda aparece si tiene al menos una variante que cumple `sizeId`, `color` y `stockStatus`; en
+- Una prenda aparece si tiene al menos una variante que cumple `sizeId`, `color`, `noColor` y `stockStatus`; en
   `variants` vienen **solo las que cumplen** (§8 #12). Sin esos filtros, vienen todas sus
   variantes activas (y una prenda sin variantes aparece con `variants: []`).
 - Orden: por `name`, después `code`.
@@ -346,4 +348,4 @@ Aprobadas por jazmin el 12/12/2026 (la #7 y la #9 por pedido propio; el resto, t
 | 16 | Talle "Sin asignar" | **Fuera de este sprint**, depende de la clienta | Ver rama `feature/HU-25-importar-planilla` |
 | 17 | Variante dada de baja que se vuelve a crear | Se reactiva la misma, con el stock nuevo como `INITIAL_LOAD` (§3.4.1) | Es más simple para la jefa y conserva el historial de esa variante |
 | 18 | Vista previa del precio tarjeta | El front la calcula mientras la jefa escribe, con la misma cuenta del #8 (sobre el efectivo, redondeo a $10). Es solo una sugerencia: vale lo que guarda el backend | Aprobado por jazmin el 13/12/2026 (HU-04). No hay endpoint para pedir la cuenta y la jefa la necesita mientras carga |
-| 19 | Filtro de color | Desplegable con los colores cargados, que da `GET /products/colors` (§3.3.7) | Aprobado por jazmin el 14/12/2026 (HU-05). El color es texto libre (#6): sin el endpoint, la pantalla no sabe qué colores hay |
+| 19 | Filtro de color | Desplegable con los colores cargados, que da `GET /products/colors` (§3.3.7), y al final "Sin color", que filtra con `noColor=true` (§3.3.1) | Aprobado por jazmin el 14/12/2026 (HU-05). El color es texto libre (#6): sin el endpoint, la pantalla no sabe qué colores hay |

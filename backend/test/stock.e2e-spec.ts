@@ -206,6 +206,25 @@ describe('Listado de stock (HU-05)', () => {
     ).toBe(0);
   });
 
+  it('filtra las variantes sin color con noColor (§8 #19)', async () => {
+    const res = await asEmployee('/api/products?noColor=true').expect(200);
+    expect(codes(res)).toEqual(['J-01']);
+    expect(
+      (res.body.items[0] as ProductRow).variants.map((v) => v.color),
+    ).toEqual(['', '']);
+    // La jefa con las dadas de baja ve también el vestido sin color.
+    expect(
+      codes(await asOwner('/api/products?noColor=true&includeInactive=true')),
+    ).toEqual(['J-01', 'V-01']);
+    // Con un color además, no puede haber nada.
+    expect(
+      (await asEmployee('/api/products?noColor=true&color=negro')).body.total,
+    ).toBe(0);
+    expect((await asEmployee('/api/products?noColor=false')).body.total).toBe(
+      4,
+    );
+  });
+
   it('busca por nombre o código, sin mayúsculas; los acentos cuentan y % es texto (CA-05.3, #13)', async () => {
     expect(codes(await asEmployee('/api/products?q=REMERA'))).toEqual([
       'R-01',
@@ -270,6 +289,7 @@ describe('Listado de stock (HU-05)', () => {
       'categoryId=abc',
       'sizeId=-1',
       'includeInactive=si',
+      'noColor=si',
       'stockStatus=LOW', // llega con HU-06
       'otro=1',
       'q=a&q=b',

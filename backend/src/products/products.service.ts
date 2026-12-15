@@ -104,15 +104,20 @@ export class ProductsService {
   ): Promise<Page<ProductPublic | ProductOwner>> {
     const includeInactive =
       role === UserRole.OWNER && query.includeInactive === 'true';
+    const noColor = query.noColor === 'true';
+    const colorFilters: Prisma.ProductVariantWhereInput[] = [
+      ...(query.color === undefined
+        ? []
+        : [{ color: { equals: query.color, mode: 'insensitive' as const } }]),
+      ...(noColor ? [{ color: '' }] : []),
+    ];
     const variantWhere: Prisma.ProductVariantWhereInput = {
       ...(includeInactive ? {} : { active: true }),
       ...(query.sizeId === undefined ? {} : { sizeId: query.sizeId }),
-      ...(query.color === undefined
-        ? {}
-        : { color: { equals: query.color, mode: 'insensitive' } }),
+      ...(colorFilters.length ? { AND: colorFilters } : {}),
     };
     const filtersVariants =
-      query.sizeId !== undefined || query.color !== undefined;
+      query.sizeId !== undefined || colorFilters.length > 0;
     const where: Prisma.ProductWhereInput = {
       ...(includeInactive ? {} : { active: true }),
       ...(query.categoryId === undefined

@@ -15,8 +15,11 @@
   --color-bg: #f6ede0; /* crema del fondo del logo */
   --color-text: #4a3b2a;
   --color-muted: #7a6650;
-  /* Talle con poco stock (HU-03): terracota, que se distingue del dorado y se lee sobre blanco. */
-  --color-stock-low: #b4532a;
+  /* Marcas de stock (HU-06, docs/prototipo/STOCK_TABLA.md): poco stock con fondo dorado claro, agotado
+     en terracota. */
+  --color-stock-low-bg: #f2dda8;
+  --color-stock-low-ink: #5e4712;
+  --color-stock-out: #a0522d;
   /* Toda la app en Lora (se carga desde Google Fonts en index.html). El nombre del local va con la
      imagen del logo (shared/assets), no con una fuente. */
   --font-serif: 'Lora', Georgia, 'Times New Roman', serif;

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
+import { apiErrorMessage } from '@/shared/api/client'
 import {
   settingsKey,
   updateStoreSettings,
@@ -12,15 +12,23 @@ import {
 } from '@/shared/api/settings'
 import { surchargePct, toInput, toNumber } from '@/shared/lib/amount'
 
-// Mismas reglas que el backend (contrato S2 §3.6.2): de 0 a 200, hasta 2 decimales.
+const THRESHOLD_MESSAGE = 'Ingresá un número entero de 0 a 100'
+
+// Mismas reglas que el backend (contrato S2 §3.6.2): recargo de 0 a 200 con hasta 2 decimales; mínimo de
+// stock entero de 0 a 100.
 const schema = z.object({
   defaultCardSurchargePct: surchargePct({ required: 'Ingresá el recargo' }),
+  lowStockThreshold: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, THRESHOLD_MESSAGE)
+    .refine((value) => Number(value) <= 100, THRESHOLD_MESSAGE),
 })
 type FormValues = z.infer<typeof schema>
 
 const input = 'w-full rounded-lg border border-brand-soft bg-white px-3 py-2 text-base'
 
-/** Configuración del local (RF-17), solo la jefa. El mínimo de stock (RF-12.1) se suma con HU-06. */
+/** Configuración del local, solo la jefa: recargo por defecto (RF-17) y mínimo de stock (RF-12.1). */
 export function SettingsPage() {
   const settings = useStoreSettings()
 
@@ -43,27 +51,29 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
   const [notice, setNotice] = useState<string | null>(null)
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { defaultCardSurchargePct: toInput(settings.defaultCardSurchargePct) },
+    defaultValues: toValues(settings),
   })
   const { errors } = form.formState
   const error = errors.defaultCardSurchargePct?.message
+  const thresholdError = errors.lowStockThreshold?.message
 
   const save = useMutation({
     mutationFn: (values: FormValues) =>
-      updateStoreSettings({ defaultCardSurchargePct: toNumber(values.defaultCardSurchargePct) }),
+      updateStoreSettings({
+        defaultCardSurchargePct: toNumber(values.defaultCardSurchargePct),
+        lowStockThreshold: Number(values.lowStockThreshold),
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(settingsKey, saved)
-      form.reset({ defaultCardSurchargePct: toInput(saved.defaultCardSurchargePct) })
+      form.reset(toValues(saved))
+      // Las marcas de poco stock del listado dependen del mínimo.
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
       setNotice('Configuración guardada.')
     },
     onError: (e) => {
-      const message = apiErrorMessage(e)
-      if (apiErrorCode(e) === 'VALIDATION_ERROR') {
-        form.setError('defaultCardSurchargePct', { message })
-      } else {
-        // FORBIDDEN, INTERNAL_ERROR o sin conexión.
-        form.setError('root', { message })
-      }
+      // VALIDATION_ERROR (puede ser de cualquiera de los dos campos), FORBIDDEN, INTERNAL_ERROR o sin
+      // conexión: el mensaje del backend va arriba del botón.
+      form.setError('root', { message: apiErrorMessage(e) })
     },
   })
 
@@ -104,6 +114,32 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
           </p>
         )}
       </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="low-stock-threshold" className="text-sm text-muted">
+          Mínimo de stock (unidades)
+        </label>
+        <input
+          id="low-stock-threshold"
+          inputMode="numeric"
+          autoComplete="off"
+          className={`${input} max-w-40`}
+          aria-invalid={thresholdError ? true : undefined}
+          aria-describedby={
+            thresholdError ? 'low-stock-threshold-error' : 'low-stock-threshold-hint'
+          }
+          {...form.register('lowStockThreshold')}
+        />
+        {thresholdError ? (
+          <p id="low-stock-threshold-error" role="alert" className="text-sm text-red-700">
+            {thresholdError}
+          </p>
+        ) : (
+          <p id="low-stock-threshold-hint" className="text-xs text-muted">
+            Un talle con esta cantidad o menos se marca como poco stock. Con 0, solo se marcan los
+            agotados.
+          </p>
+        )}
+      </div>
       {errors.root && (
         <p role="alert" className="text-sm text-red-700">
           {errors.root.message}
@@ -118,4 +154,11 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
       </button>
     </form>
   )
+}
+
+function toValues(settings: StoreSettings): FormValues {
+  return {
+    defaultCardSurchargePct: toInput(settings.defaultCardSurchargePct),
+    lowStockThreshold: String(settings.lowStockThreshold),
+  }
 }

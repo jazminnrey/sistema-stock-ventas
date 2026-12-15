@@ -10,9 +10,14 @@ export interface StockFilters {
   color?: string
   /** Solo las variantes sin color. */
   noColor?: boolean
+  /** Solo las variantes con poco stock o agotadas (HU-06). */
+  stockStatus?: StockStatusFilter
   /** Solo la jefa (el backend se lo ignora a la empleada). */
   includeInactive?: boolean
 }
+
+/** Contrato S2 §3.3.1. La pantalla usa LOW y OUT (decisión de jazmin en HU-06). */
+export type StockStatusFilter = 'LOW' | 'OUT' | 'LOW_OR_OUT'
 
 /** Respuesta paginada (contrato S2 §2). */
 export interface Page<T> {
@@ -21,6 +26,9 @@ export interface Page<T> {
   page: number
   pageSize: number
 }
+
+/** GET /products devuelve también el mínimo con que se calculó el `status` (§3.3.1, §8 #20). */
+export type StockPage = Page<StockProduct> & { lowStockThreshold: number }
 
 /** A la empleada le llega `ProductPublic`; a la jefa, `ProductOwner`. En esta pantalla se usa lo común. */
 export type StockProduct = ProductPublic | ProductOwner
@@ -33,7 +41,7 @@ export function useStock(filters: StockFilters) {
     queryKey: ['products', 'list', filters],
     queryFn: async ({ pageParam }) =>
       (
-        await api.get<Page<StockProduct>>('/products', {
+        await api.get<StockPage>('/products', {
           params: {
             ...filters,
             includeInactive: filters.includeInactive ? 'true' : undefined,

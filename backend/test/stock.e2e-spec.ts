@@ -127,7 +127,12 @@ describe('Listado de stock (HU-05)', () => {
   it('las dos ven el stock por prenda, talle y color, ordenado por nombre y código (CA-05.1)', async () => {
     for (const as of [asOwner, asEmployee]) {
       const res = await as('/api/products').expect(200);
-      expect(res.body).toMatchObject({ total: 4, page: 1, pageSize: 30 });
+      expect(res.body).toMatchObject({
+        total: 4,
+        page: 1,
+        pageSize: 30,
+        lowStockThreshold: 2,
+      });
       // "Jean 100%…" < "Pantalón…" < "Remera lisa" (R-01 antes que R-02).
       expect(codes(res)).toEqual(['J-02', 'J-01', 'R-01', 'R-02']);
       const remera = res.body.items[3] as ProductRow;
@@ -348,6 +353,8 @@ describe('Listado de stock (HU-05)', () => {
       ['J-01', ['40']],
       ['R-02', ['S Negro', 'M Negro']],
     ]);
+    // La empleada recibe el mínimo nuevo, para la leyenda.
+    expect(res.body.lowStockThreshold).toBe(3);
 
     // Con el mínimo en 0 no hay poco stock: queda solo lo agotado.
     await http()

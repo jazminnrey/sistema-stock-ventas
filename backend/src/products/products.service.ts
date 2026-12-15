@@ -33,6 +33,14 @@ export interface Page<T> {
   pageSize: number;
 }
 
+/**
+ * GET /products (§3.3.1): la página y el mínimo de poco stock con que se calculó el `status`, para que la
+ * pantalla lo muestre a las dos usuarias (§8 #20; la empleada no puede leer /settings).
+ */
+export type StockPage = Page<ProductPublic | ProductOwner> & {
+  lowStockThreshold: number;
+};
+
 type Tx = Prisma.TransactionClient;
 type Db = Tx | PrismaService;
 
@@ -98,10 +106,7 @@ export class ProductsService {
    * filtros, trae todas sus variantes (las activas, salvo `includeInactive`). Se pagina por prenda; `total`
    * cuenta prendas. Orden: nombre y después código.
    */
-  async list(
-    query: ListProductsQuery,
-    role: UserRole,
-  ): Promise<Page<ProductPublic | ProductOwner>> {
+  async list(query: ListProductsQuery, role: UserRole): Promise<StockPage> {
     const includeInactive =
       role === UserRole.OWNER && query.includeInactive === 'true';
     const noColor = query.noColor === 'true';
@@ -175,6 +180,7 @@ export class ProductsService {
       total,
       page: query.page,
       pageSize: query.pageSize,
+      lowStockThreshold,
     };
   }
 

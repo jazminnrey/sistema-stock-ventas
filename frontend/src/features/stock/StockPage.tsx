@@ -55,6 +55,21 @@ export function StockPage() {
     )
   }
 
+  /** El desplegable de color manda `color` o `noColor` (contrato S2 §3.3.1), nunca los dos. */
+  function setColor(value: string) {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('color')
+        next.delete('noColor')
+        if (value === NO_COLOR) next.set('noColor', 'true')
+        else if (value) next.set('color', value.slice(2))
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   const stock = useStock(filters)
   const categories = useCategories()
   const sizes = useSizes()
@@ -122,15 +137,16 @@ export function StockPage() {
         <select
           aria-label="Color"
           className={cn(field, 'flex-[1_1_130px]')}
-          value={filters.color ?? ''}
-          onChange={(e) => setParam('color', e.target.value)}
+          value={filters.noColor ? NO_COLOR : filters.color ? `c:${filters.color}` : ''}
+          onChange={(e) => setColor(e.target.value)}
         >
           <option value="">Todos los colores</option>
           {colors.data?.map((c) => (
-            <option key={c} value={c}>
+            <option key={c} value={`c:${c}`}>
               {c}
             </option>
           ))}
+          <option value={NO_COLOR}>Sin color</option>
         </select>
         {isOwner && (
           <label className="flex min-h-11 items-center gap-2 px-1 text-brand-ink">
@@ -261,6 +277,9 @@ export function StockPage() {
   )
 }
 
+/** Valor de "Sin color" en el desplegable; los colores van como `c:<color>`, así no se confunden. */
+const NO_COLOR = 'none'
+
 const field =
   'min-h-11 rounded-xl border border-brand-soft bg-white px-3.5 text-base text-brand-ink'
 
@@ -275,6 +294,7 @@ function readFilters(params: URLSearchParams, isOwner: boolean): StockFilters {
     categoryId: id('categoryId'),
     sizeId: id('sizeId'),
     color: params.get('color')?.trim() || undefined,
+    noColor: params.get('noColor') === 'true' ? true : undefined,
     includeInactive: isOwner && params.get('includeInactive') === 'true' ? true : undefined,
   }
 }

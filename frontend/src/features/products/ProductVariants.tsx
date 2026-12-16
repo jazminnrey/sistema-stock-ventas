@@ -105,7 +105,7 @@ export function ProductVariants({ product, onNotice, onActionStart }: Props) {
                 {v.active && v.stock === 0 && (
                   <button
                     type="button"
-                    className="text-sm font-medium text-brand-ink"
+                    className="rounded-lg px-3 py-2 text-sm font-medium text-brand-ink hover:bg-brand-soft"
                     disabled={remove.isPending}
                     onClick={() => {
                       onActionStart()

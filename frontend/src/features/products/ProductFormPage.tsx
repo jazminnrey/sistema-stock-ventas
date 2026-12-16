@@ -170,7 +170,7 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
 
       <button
         type="button"
-        className="self-start rounded-xl border border-brand px-4 py-2 font-semibold text-brand"
+        className="self-start rounded-xl border border-brand px-4 py-2 font-semibold text-brand-dark hover:bg-brand-soft"
         onClick={() => setShowingHistory(true)}
       >
         Ver historial de precios

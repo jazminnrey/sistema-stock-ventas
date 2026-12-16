@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/shared/components/PasswordInput'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -78,8 +79,7 @@ export function ChangePasswordDialog({ user, onClose, onChanged, onUserGone }: P
         >
           <label className="flex flex-col gap-1">
             <span className="text-sm text-muted">Nueva contraseña</span>
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               autoFocus
               aria-invalid={errors.password ? true : undefined}
@@ -101,7 +101,10 @@ export function ChangePasswordDialog({ user, onClose, onChanged, onUserGone }: P
 
           <DialogFooter>
             <DialogClose asChild>
-              <button type="button" className="rounded-xl px-4 py-3 font-semibold text-brand-ink">
+              <button
+                type="button"
+                className="rounded-xl px-4 py-3 font-semibold text-brand-ink hover:bg-brand-soft"
+              >
                 Cancelar
               </button>
             </DialogClose>

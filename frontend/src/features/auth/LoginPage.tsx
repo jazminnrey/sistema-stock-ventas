@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
+import { PasswordInput } from '@/shared/components/PasswordInput'
 import logo from '@/shared/assets/logo.webp'
 import { useSession } from './session-context'
 
@@ -49,9 +50,8 @@ export function LoginPage() {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Contraseña</span>
-          <input
+          <PasswordInput
             name="password"
-            type="password"
             required
             autoComplete="current-password"
             className="rounded-lg border border-brand-soft px-3 py-3 text-base"

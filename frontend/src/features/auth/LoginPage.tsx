@@ -27,12 +27,16 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="flex flex-col items-center gap-3 text-center">
+    <main className="flex min-h-dvh flex-col">
+      {/* Arriba, el logo sobre el papel del logo, como en la franja de la app. */}
+      <h1 className="bg-paper flex flex-col items-center gap-3 border-b border-nav-line px-6 py-10 text-center shadow-sm">
         <img src={logo} alt="Chicas Bonitas" className="w-full max-w-72" />
         <span className="text-lg text-muted">Stock y ventas</span>
       </h1>
-      <form className="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-sm" onSubmit={onSubmit}>
+      <form
+        className="my-10 flex w-[min(24rem,calc(100%-2rem))] flex-col gap-4 self-center rounded-2xl bg-white p-6 shadow-sm"
+        onSubmit={onSubmit}
+      >
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Usuario</span>
           <input

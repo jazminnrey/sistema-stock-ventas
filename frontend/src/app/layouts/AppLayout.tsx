@@ -23,8 +23,8 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-brand-soft bg-bg/95 backdrop-blur">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-10 shadow-sm">
+        <div className="bg-paper flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <img src={logoName} alt="Chicas Bonitas" className="h-9 w-auto shrink-0" />
           <div className="flex min-w-0 items-center gap-5">
             <div className="min-w-0 text-right">
@@ -33,13 +33,13 @@ export function AppLayout() {
             </div>
             <button
               onClick={() => void logout()}
-              className="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-soft"
+              className="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-white/60"
             >
               Salir
             </button>
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 sm:px-4">
+        <nav className="flex gap-1 overflow-x-auto border-y border-nav-line bg-nav px-2 py-2 sm:px-4">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -50,7 +50,7 @@ export function AppLayout() {
                   'rounded-full px-4 py-2 text-sm whitespace-nowrap',
                   isActive
                     ? 'bg-gold font-semibold text-brand-ink shadow-sm'
-                    : 'text-brand-ink hover:bg-brand-soft',
+                    : 'text-brand-ink hover:bg-white/50',
                 )
               }
             >

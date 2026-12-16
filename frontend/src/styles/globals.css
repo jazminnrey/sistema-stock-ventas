@@ -12,7 +12,11 @@
   --color-brand-dark: #9c7a2e; /* dorado oscuro: títulos, hover y texto dorado */
   --color-brand-soft: #efe3cb; /* dorado muy claro: bordes y fondos suaves */
   --color-brand-ink: #4a3b2a; /* marrón: texto sobre dorado y texto destacado */
-  --color-bg: #f6ede0; /* crema del fondo del logo */
+  /* Tres bloques de la pantalla, en la gama champán del logo (elegidos por jazmin el 16/12/2026). */
+  --color-header: #fcebd7; /* franja de arriba: el color del fondo de la foto del logo, medido */
+  --color-nav: #f3ddb6; /* franja del menú: champán un escalón más dorado */
+  --color-nav-line: #e3c796; /* línea que separa el menú de lo demás */
+  --color-bg: #fff8ef; /* fondo de la pantalla: champán casi blanco */
   --color-text: #4a3b2a;
   --color-muted: #7a6650;
   /* Marcas de stock (HU-06, docs/prototipo/STOCK_TABLA.md): poco stock con fondo dorado claro, agotado
@@ -32,6 +36,16 @@
 @utility bg-gold {
   background-color: var(--color-brand);
   background-image: linear-gradient(135deg, #ead595 0%, #d4b05a 45%, #c9a24a 60%, #b8913b 100%);
+}
+
+/*
+ * Franja de arriba con la textura de papel de la foto del logo (shared/assets/papel-logo.webp). El color
+ * de abajo es el mismo tono, por si la imagen tarda en cargar.
+ */
+@utility bg-paper {
+  background:
+    url('../shared/assets/papel-logo.webp') center / auto 100% repeat-x,
+    var(--color-header);
 }
 
 @layer base {

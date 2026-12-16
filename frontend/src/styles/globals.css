@@ -52,4 +52,9 @@
   body {
     @apply bg-bg font-serif text-text antialiased;
   }
+  /* Tailwind 4 deja la flechita en los botones: la manito avisa que se puede tocar. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }

@@ -76,7 +76,7 @@ export function VariantsEditor({ control, register, errors, serverError }: Props
             </Field>
             <button
               type="button"
-              className="mt-7 px-2 py-2 text-sm font-medium text-brand-ink"
+              className="mt-7 rounded-lg px-3 py-2 text-sm font-medium text-brand-ink hover:bg-brand-soft"
               onClick={() => remove(i)}
             >
               Quitar
@@ -93,7 +93,7 @@ export function VariantsEditor({ control, register, errors, serverError }: Props
       )}
       <button
         type="button"
-        className="self-start rounded-xl border border-brand px-4 py-2 font-semibold text-brand"
+        className="self-start rounded-xl border border-brand px-4 py-2 font-semibold text-brand-dark hover:bg-brand-soft"
         onClick={() => append(emptyVariant)}
       >
         + Agregar talle

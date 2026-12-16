@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/shared/components/PasswordInput'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -121,8 +122,7 @@ export function CreateUserForm({ onCreated, onError, onSubmitStart }: Props) {
 
       <label className="flex flex-col gap-1">
         <span className="text-sm text-muted">Contraseña</span>
-        <input
-          type="password"
+        <PasswordInput
           placeholder="Contraseña (mínimo 8)"
           autoComplete="new-password"
           className={input}

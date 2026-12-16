@@ -6,6 +6,9 @@ import { ChangePasswordDialog } from './ChangePasswordDialog'
 import { CreateUserForm } from './CreateUserForm'
 import { ROLE_LABEL, type UserRow } from './types'
 
+/** Acciones de cada fila: al pasar el mouse se marca con un fondo redondeado. */
+const action = 'rounded-lg px-3 py-2 hover:bg-brand-soft'
+
 /** RF-01 a RF-03: la jefa da de alta, cambia la contraseña y da de baja a las usuarias. */
 export function UsersPage() {
   const { user: me } = useSession()
@@ -77,13 +80,16 @@ export function UsersPage() {
               </p>
             </div>
             {u.id !== me?.id && (
-              <div className="flex gap-3 text-sm font-medium">
+              <div className="flex gap-1 text-sm font-medium">
                 {u.active && (
-                  <button className="text-brand-dark" onClick={() => onChangePassword(u)}>
+                  <button
+                    className={`${action} text-brand-dark`}
+                    onClick={() => onChangePassword(u)}
+                  >
                     Cambiar contraseña
                   </button>
                 )}
-                <button className="text-brand-ink" onClick={() => onToggle(u)}>
+                <button className={`${action} text-brand-ink`} onClick={() => onToggle(u)}>
                   {u.active ? 'Dar de baja' : 'Reactivar'}
                 </button>
               </div>

@@ -1,0 +1,328 @@
+# Contrato de API — Sprint 4
+
+**Versión:** v1 BORRADOR (17/12/2026). Describe la API de HU-12 a HU-17: ingresos y ajustes de stock con su
+historial, historial de ventas con filtros, resumen del día, exportar, ventas por mes, importación de la
+planilla y la planilla vieja.
+
+> **Borrador.** Todo lo que el plan no define está en la §8 como *propuesta*: **no está aprobado** hasta que
+> jazmin lo apruebe. Lo que depende de la clienta está en la §9. Una regla
+> *propuesta* no se programa sin preguntar.
+
+**Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo anterior sigue vigente:
+
+- Sesión, usuarias y formato de error: [`../sprint-1/API_CONTRACT_SPRINT_1.md`](../sprint-1/API_CONTRACT_SPRINT_1.md).
+- Prendas, variantes, precios y configuración: [`../sprint-2/API_CONTRACT_SPRINT_2.md`](../sprint-2/API_CONTRACT_SPRINT_2.md).
+- Ventas, medios de pago y anulación: [`../sprint-3/API_CONTRACT_SPRINT_3.md`](../sprint-3/API_CONTRACT_SPRINT_3.md).
+  Este contrato **amplía** su `GET /sales` (§3.3 de abajo); el resto no cambia.
+
+---
+
+## 1. Endpoints
+
+Todas las rutas llevan el prefijo `/api` y piden sesión.
+
+| Método | Ruta | Quién | Historia | Sección |
+|---|---|---|---|---|
+| POST | `/stock-movements` | Jefa | HU-12 | §3.1 |
+| GET | `/stock-movements` | Todas | HU-12 | §3.2 |
+| GET | `/sales` (amplía el del Sprint 3) | Todas | HU-13 | §3.3 |
+| GET | `/sales/summary` | Todas | HU-13 | §3.4 |
+| GET | `/sales/monthly` | Jefa | HU-14 | §3.5 |
+| GET | `/exports/products.csv` | Jefa | HU-13 | §3.6 |
+| GET | `/exports/sales.csv` | Jefa | HU-13 | §3.6 |
+| GET | `/sizes` (cambia: suma "Sin talle") | Todas | HU-16 | §3.7 |
+| POST | `/products/:id/variants` (cambia: no acepta "Sin talle") | Jefa | HU-16 | §3.7 |
+
+HU-16 no tiene endpoint: es un script que se corre una vez (§3.8). HU-17 depende de la decisión #22 (§3.9).
+HU-15 no tiene API.
+
+---
+
+## 2. Tipos
+
+Se reusan `Page<T>`, `Size` y `Category` (S2 §2) y `SaleChannel`, `SaleStatus`, `PaymentMethod` y
+`SaleSummary` (S3 §2).
+
+```ts
+type StockMovementType = 'INITIAL_LOAD' | 'RESTOCK' | 'ADJUSTMENT' | 'SALE' | 'SALE_VOID'   // los del esquema
+type SizeKind = 'LETTER' | 'NUMBER' | 'ONE_SIZE' | 'UNASSIGNED'                          // UNASSIGNED: HU-16 (§8 #14)
+
+// Lo que se pide para cargar un ingreso o un ajuste (§3.1)
+interface StockMovementInput {
+  type: 'RESTOCK' | 'ADJUSTMENT'
+  reason: string
+  items: { variantId: number; quantity: number }[]
+}
+
+// Una fila del historial (§3.2)
+interface StockMovement {
+  id: number
+  type: StockMovementType
+  quantity: number         // con signo: + entra, − sale
+  stockAfter: number       // stock que quedó en la variante
+  reason: string | null
+  user: { id: number; name: string }
+  product: { id: number; code: string; name: string }
+  variant: { id: number; size: { id: number; label: string }; color: string }   // "" = sin color
+  sale: { id: number; channel: SaleChannel } | null    // solo en SALE y SALE_VOID
+  createdAt: string        // ISO UTC
+}
+
+// Resumen del día (§3.4)
+interface DaySummary {
+  date: string             // aaaa-mm-dd, hora de Argentina
+  total: number            // suma de los pagos de las ventas no anuladas
+  salesCount: number       // ventas no anuladas
+  byMethod: { method: PaymentMethod; amount: number; count: number }[]   // los 5 medios, también en 0
+  byChannel: { channel: SaleChannel; amount: number; count: number }[]   // STORE y CORDOBA
+  voided: { count: number; amount: number }  // anuladas de ese día, aparte
+}
+
+// Ventas por mes (§3.5)
+interface MonthSummary {
+  month: string            // aaaa-mm
+  total: number
+  salesCount: number
+  averageTicket: number | null   // total ÷ salesCount, redondeado a pesos; null sin ventas
+  changePct: number | null       // contra el mes anterior, entero; null si el anterior es 0
+  byMethod: { method: PaymentMethod; amount: number }[]
+  cordoba: { count: number; amount: number }
+}
+```
+
+Ninguna respuesta de este contrato lleva costo ni % de recargo, salvo la exportación (§3.6), que es solo de
+la jefa (RF-19).
+
+---
+
+## 3. Detalle
+
+### 3.1 `POST /stock-movements` (jefa; RF-13, RF-14) — §8 #1 a #5
+
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `type` | `'RESTOCK' \| 'ADJUSTMENT'` | obligatorio. `RESTOCK` = ingreso de mercadería; `ADJUSTMENT` = ajuste por conteo o falla |
+| `reason` | string | obligatorio, de 1 a 200, sin espacios en los bordes (RF-13, §8 #2) |
+| `items` | `{ variantId; quantity }[]` | obligatorio, de 1 a 50 líneas, sin repetir `variantId` |
+| `items[].quantity` | number | entero. Con `RESTOCK`, de 1 a 999. Con `ADJUSTMENT`, de −999 a 999 y distinto de 0 (§8 #3) |
+
+**Reglas, en este orden:**
+
+1. Cada `variantId` existe, está activa y su prenda está activa; si no, 400 `VARIANT_NOT_AVAILABLE` (§8 #4).
+2. Dos líneas con la misma variante: 400 `DUPLICATE_ITEM`.
+3. Se bloquean las variantes en orden de `id` (como en S3 §8 #12) y se calcula el stock nuevo. Si alguna
+   quedaría negativa, 409 `INSUFFICIENT_STOCK` y no se guarda nada.
+4. Todo en **una transacción** (RNF-08): el stock de cada variante y un `StockMovement` por línea con `type`,
+   `quantity` con signo, `stockAfter`, `reason` y la usuaria.
+
+| Caso | Status | `code` | Mensaje |
+|---|---|---|---|
+| Guardado | 201 | — | `StockMovement[]` (uno por línea, en el orden del pedido) |
+| Variante inexistente, dada de baja o de una prenda dada de baja | 400 | `VARIANT_NOT_AVAILABLE` | "Esa prenda o talle ya no está disponible" |
+| La misma variante en dos líneas | 400 | `DUPLICATE_ITEM` | "Esa prenda y talle ya están en la lista" |
+| El ajuste deja el stock negativo | 409 | `INSUFFICIENT_STOCK` | "No alcanza el stock de {prenda} talle {talle}{ color}: quedan {n}" |
+| Validación | 400 | `VALIDATION_ERROR` | `string[]` |
+
+Un talle o color que la prenda todavía no tiene no entra por acá: se crea la variante con su stock (S2
+§3.4.1, movimiento `INITIAL_LOAD`).
+
+### 3.2 `GET /stock-movements` (todas; RF-14) — §8 #6, #7
+
+| Parámetro | Tipo | Qué hace |
+|---|---|---|
+| `productId` | number | Solo los de esa prenda |
+| `variantId` | number | Solo los de esa variante |
+| `type` | `StockMovementType` | Solo ese tipo |
+| `channel` | `SaleChannel` | Solo movimientos de ventas (y anulaciones) de ese canal. Excluye ingresos, ajustes y cargas |
+| `from`, `to` | `aaaa-mm-dd` | Desde y hasta ese día inclusive, en hora de Argentina |
+| `page` | number | Desde 1. Por defecto 1 |
+| `pageSize` | number | De 1 a 100. Por defecto 50 |
+
+Orden: el más nuevo primero (`createdAt` y después `id`, descendente). Incluye los movimientos de prendas y
+variantes dadas de baja (§8 #6).
+
+**200** `Page<StockMovement>`. `from` posterior a `to`: 400 `VALIDATION_ERROR`.
+
+### 3.3 `GET /sales` (todas; RF-27) — amplía S3 §3.3 — §8 #8, #9
+
+Mismo endpoint y misma respuesta (`Page<SaleSummary>`) que en el Sprint 3. Suma filtros:
+
+| Parámetro | Tipo | Qué hace |
+|---|---|---|
+| `date` | `aaaa-mm-dd` | Como en el Sprint 3: ventas de ese día. No se combina con `from`/`to` |
+| `from`, `to` | `aaaa-mm-dd` | Rango de días en hora de Argentina, inclusive. Si viene uno solo, el otro es el mismo día. Hasta 366 días |
+| `sellerId` | number | Solo las de esa vendedora |
+| `method` | `PaymentMethod` | Solo las que tienen al menos un pago con ese medio |
+| `channel` | `SaleChannel` | Solo las del local o solo las de Córdoba |
+| `status` | `SaleStatus` | Solo completadas o solo anuladas |
+| `page`, `pageSize` | number | Como en el Sprint 3 |
+
+Sin `date` ni `from`/`to`: hoy, como en el Sprint 3. `date` junto con `from` o `to`, `from` posterior a `to`, o
+más de 366 días: 400 `VALIDATION_ERROR`.
+
+### 3.4 `GET /sales/summary` (todas; RF-39) — §8 #10
+
+| Parámetro | Tipo | Qué hace |
+|---|---|---|
+| `date` | `aaaa-mm-dd` | Día en hora de Argentina. Por defecto, hoy |
+
+Cuenta las ventas **creadas** ese día. Las que están anuladas (hoy, aunque se hayan anulado otro día) no
+suman en `total`, `byMethod` ni `byChannel`: van en `voided`. `byMethod` suma el `amount` de cada pago, así
+que un pago mixto reparte la venta entre sus medios; `count` es la cantidad de ventas con ese medio.
+
+**200** `DaySummary`.
+
+### 3.5 `GET /sales/monthly` (jefa; RF-40) — §8 #11, #12
+
+| Parámetro | Tipo | Qué hace |
+|---|---|---|
+| `year` | number | Año, de 2026 en adelante. Por defecto, el actual (hora de Argentina) |
+
+Devuelve los 12 meses del año, de enero a diciembre, también los que no tienen ventas (en 0). Mes en hora de
+Argentina. Sin las anuladas. `changePct` de enero compara con diciembre del año anterior.
+
+**200** `{ year: number; months: MonthSummary[] }`. Empleada: 403 `FORBIDDEN`.
+
+### 3.6 Exportar (jefa; RF-41, RNF-10) — §8 #13
+
+Responden un archivo CSV para abrir en Excel o Google Sheets: UTF-8 con BOM, separador `;`, montos con coma
+decimal y sin separador de miles (`12150,00`), fechas `dd/mm/aaaa hh:mm` en hora de Argentina. Cabecera
+`Content-Disposition: attachment; filename="..."`.
+
+| Ruta | Archivo | Una fila por | Columnas |
+|---|---|---|---|
+| `GET /exports/products.csv` | `prendas-y-stock-aaaa-mm-dd.csv` | variante (y una fila sin talle para cada prenda sin variantes) | Código; Prenda; Categoría; Talle; Color; Stock; Costo; Precio efectivo; Precio tarjeta; Precio promo; % recargo; Prenda activa (Sí/No); Talle activo (Sí/No) |
+| `GET /exports/sales.csv?from=&to=` | `ventas-aaaa-mm-dd-al-aaaa-mm-dd.csv` | línea de venta | Venta N°; Fecha; Vendedora; Dónde (Local/Córdoba); Estado (Completada/Anulada); Código; Prenda; Talle; Color; Cantidad; Precio; Total línea; Total venta; Pagos (por ejemplo "Efectivo $ 5.000 + Crédito 3 cuotas $ 8.500"); Nota; Motivo de anulación |
+
+`from` y `to` de ventas: obligatorios, mismas reglas que §3.3 (hasta 366 días). Incluye las anuladas,
+marcadas. Empleada: 403 `FORBIDDEN`.
+
+### 3.7 Talle "Sin talle" (HU-16) — §8 #14, #15
+
+- La migración de HU-16 suma `UNASSIGNED` a `SizeKind` y crea el talle `"Sin talle"` (kind `UNASSIGNED`,
+  `sortOrder` 1000, al final). También el seed.
+- `GET /sizes` lo devuelve como los demás, para que el filtro de Stock lo encuentre.
+- `POST /products/:id/variants` y `POST /products` con ese talle: 400 `UNASSIGNED_SIZE_NOT_ALLOWED`, "El talle
+  Sin talle es solo para el stock que vino de la planilla". El formulario de prendas no lo ofrece.
+- Una variante "Sin talle" se vende, se ajusta, se anula y se da de baja (con stock 0) como cualquier otra.
+
+### 3.8 Importar la planilla (HU-16; RF-15) — §8 #15 a #21
+
+No es un endpoint: es un script del backend que se corre **una vez**, desde la PC de jazmin contra la base de
+Neon, igual que el seed de María (`docs/PUBLICAR.md`).
+
+```text
+npm run db:import -- --file <ruta al CSV> --categories <ruta al CSV de categorías> [--apply]
+```
+
+- `--file`: la pestaña "BASE DE DATOS" de "CB - BASE DATOS GENERAL" bajada como CSV. Columnas A a J:
+  CODIGO, CODIGO_BARRA, CATEGORIA, DESCRIPCION, PROVEEDOR, PRECIO COSTO, PRECIO PROMO, PRECIO EFECTIVO,
+  PRECIO TARJETA, CANTIDAD. Los encabezados están en la fila 3.
+- `--categories`: equivalencia grupo del código → categoría de la app (§8 #17), dos columnas `grupo;categoría`.
+- **Los dos archivos tienen datos reales: quedan fuera del repo**. Ni se commitean ni van a
+  las pruebas; las pruebas usan un CSV ficticio.
+- Sin `--apply` no guarda nada: muestra qué haría (cuántas prendas, categorías, stock total) y la lista de
+  filas salteadas y avisos. Con `--apply` guarda **todo en una transacción**: o entra todo o nada.
+- La usuaria de los movimientos es la jefa (`maria`).
+
+Qué hace con cada fila: §8 #16 a #21.
+
+### 3.9 Planilla vieja "ROPA STOCK" (HU-17; RF-16) — §8 #22
+
+Depende de la decisión #22 (opción A o B). Con la **opción A** (propuesta) no hay endpoint nuevo: la pantalla
+de la jefa abre un enlace de solo lectura a la planilla en Google Drive. Con la **opción B** se agrega
+`GET /legacy-stock` (jefa) y una tabla nueva; se detalla en la v2 de este contrato si se elige B.
+
+---
+
+## 4. Permisos (tabla 4.9 del plan)
+
+| Endpoint | Jefa | Empleada |
+|---|---|---|
+| `POST /stock-movements` | Sí | No (403 `FORBIDDEN`) |
+| `GET /stock-movements` | Sí | Sí (4.9: "Ver historial de movimientos de stock") |
+| `GET /sales` con filtros | Sí | Sí (§8 #9, **a confirmar**: §9 J3) |
+| `GET /sales/summary` | Sí | Sí (4.9: "Ver resumen del día") |
+| `GET /sales/monthly` | Sí | No (4.9: "Ver ventas por mes") |
+| `GET /exports/*` | Sí | No (4.9: "Gestionar usuarias y exportar datos") |
+| Planilla vieja (HU-17) | Sí | No (RF-16: "a la jefa") |
+
+---
+
+## 5. `code` nuevos del Sprint 4
+
+Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAILABLE`, `DUPLICATE_ITEM` e
+`INSUFFICIENT_STOCK` del Sprint 3, con el mismo significado.
+
+| `code` | Status | Cuándo |
+|---|---|---|
+| `UNASSIGNED_SIZE_NOT_ALLOWED` | 400 | Alta de prenda o variante con el talle "Sin talle" (§3.7) |
+
+---
+
+## 6. Cambios al esquema
+
+- **HU-16, migración nueva** (`talle_sin_talle`): `ALTER TYPE "SizeKind" ADD VALUE 'UNASSIGNED'` y el
+  `INSERT` del talle "Sin talle". Nada más.
+- La rama `feature/HU-25-importar-planilla` tiene una migración vieja (`20261210170000_import_planilla`) que
+  además hacía opcionales los precios efectivo y tarjeta. **No se usa** (§8 #19): su fecha es anterior a
+  `cost_opcional` y el costo ya es opcional.
+- HU-12, HU-13 y HU-14 no cambian el esquema: `stock_movements` y `sales` ya tienen lo que hace falta. Si al
+  programar los filtros hace falta un índice, va en una migración nueva de esa historia y se avisa.
+- HU-17 con la opción B sumaría una tabla (a definir).
+
+---
+
+## 8. Decisiones del Sprint 4 (propuestas)
+
+Ninguna sale del plan: las propone este borrador. **Ninguna está aprobada** hasta que jazmin lo diga. Mismo
+número que `HISTORIAS_SPRINT_4.md`, sección 2.
+
+| # | Tema | Propuesta | Por qué |
+|---|---|---|---|
+| 1 | Ingresos y ajustes | Un endpoint `POST /stock-movements` con `type` (`RESTOCK` o `ADJUSTMENT`), un motivo y de 1 a 50 variantes, en una transacción | Cuando llega mercadería entran varios talles juntos con el mismo motivo |
+| 2 | Motivo | Obligatorio en los dos tipos, de 1 a 200. La pantalla propone "Compra a proveedor" en el ingreso, como la demo | RF-13: "indicando el motivo" |
+| 3 | Ajuste | Con signo: puede sumar o restar. No puede dejar el stock negativo (409 `INSUFFICIENT_STOCK`) | La demo solo resta, pero un conteo también puede dar de más. RNF-08 |
+| 4 | Dadas de baja | No se cargan ingresos ni ajustes a variantes o prendas dadas de baja (400 `VARIANT_NOT_AVAILABLE`). Para volver a usar un talle, se reactiva con el alta de variante (S2 #17) | Igual que vender (S3 CA-07.7) |
+| 5 | Devolución de clienta | No es un tipo de movimiento: una devolución o un cambio se hace anulando la venta (S3 #11). La opción "Devolución de clienta" de la demo no se toma. Sin vales | RF-25 dice que la anulación se usa para cambios; P4 del Sprint 3 |
+| 6 | Historial | Todas ven todos los movimientos, también los de prendas dadas de baja. 50 por página (hasta 100), el más nuevo primero | Es historial (RNF-09); la tabla 4.9 se lo da a todas |
+| 7 | Filtros del historial | Prenda, variante, tipo, canal (local o Córdoba, como el filtro "Origen" de la demo) y rango de fechas | Los de la demo, más fechas para que no traiga todo |
+| 8 | Historial de ventas | Se amplía `GET /sales` del Sprint 3 con `from`/`to`, vendedora, medio, canal y estado. Rango de hasta 366 días | RF-27. No hace falta otro endpoint |
+| 9 | Quién ve el historial de ventas | Todas, como ya pasa con `GET /sales?date=` (S3 #9). **A confirmar por jazmin** (§9 J3) | La historia dice "como jefa", pero la empleada ya puede pedir cualquier día |
+| 10 | Resumen del día | `GET /sales/summary`, para todas: total, cantidad, por medio y por canal; anuladas aparte. Cuenta por la fecha de la venta | RF-39 y tabla 4.9 |
+| 11 | Ventas por mes | `GET /sales/monthly?year=`, solo jefa: total, cantidad, ticket promedio, contra el mes anterior, por medio y Córdoba aparte, como la demo. Sin anuladas | RF-40. El ticket y la variación los calcula el backend |
+| 12 | Medios en el mes | Cada medio por separado (efectivo, débito, crédito, transferencia, QR). La demo junta débito y crédito como "tarjeta": no se toma | Débito va a precio efectivo y crédito a precio tarjeta: juntarlos confunde |
+| 13 | Exportar | CSV (abre en Excel y Google Sheets), sin dependencias nuevas. Dos archivos: prendas y stock, y ventas de un rango. Con costo y recargo: es solo de la jefa | RF-41. Un `.xlsx` necesita una dependencia nueva |
+| 14 | Talle de la planilla | Talle "Sin talle" (kind `UNASSIGNED`), al final de la lista. Solo lo usa la importación: el alta de prendas no lo acepta | Plan v0.5, RF-15 y glosario ("variante sin talle"). Reemplaza al "Sin asignar" de la rama vieja (S2 #16) |
+| 15 | Cómo se importa | Script `npm run db:import`, con prueba sin guardar y `--apply`, todo en una transacción, desde la PC de jazmin. Si el código ya existe en la base, la fila se saltea (no pisa nada) | Es una sola vez; Render free no tiene consola. Correrlo dos veces no duplica |
+| 16 | Código | Tal cual la planilla, sin espacios en los bordes y en mayúsculas (S2 #1). No se unifican `CB-01-01` y `CB01-01`. Si dos filas quedan con el mismo código, se saltea la segunda y se avisa | Unificar cambia el código que está pegado en la prenda |
+| 17 | Categoría | Sale del **grupo del código** (`CB01-…` y `CB-01-…` → grupo 01), con un CSV de equivalencias grupo → categoría que arma jazmin con la jefa (§9 P2). La columna CATEGORIA de la planilla va al nombre, no a la categoría | La columna CATEGORIA tiene 446 valores distintos ("REMERA", "REME MORLEY EMI"…): es más un nombre corto que una categoría. Hay unos 46 grupos |
+| 18 | Nombre | CATEGORIA + " " + DESCRIPCION, sin espacios dobles, como está escrito (hasta 120). Si falta la descripción, solo CATEGORIA | Las dos columnas juntas describen la prenda ("JEAN WID LEG NEGRO…") |
+| 19 | Sin precio | Las prendas sin precio efectivo ni tarjeta (23, 5 con stock) **no se importan**: la prueba las lista para que la jefa complete la planilla o las cargue a mano. Los precios siguen obligatorios | Hacerlos opcionales (como la rama vieja) obliga a cambiar ventas, stock y precios |
+| 20 | Precios | Efectivo y tarjeta tal cual. `cardSurchargePct` = (tarjeta ÷ efectivo − 1) × 100, con 2 decimales. Sin precio tarjeta (10 prendas): efectivo × 1,35 redondeado a $10, con 35% (S2 #8). Promo vacía o 0: sin promo. Costo vacío o 0: sin costo (S2 #7). Avisa las promos mayores o iguales al efectivo | En la planilla el % varía (35, 33,3, 28…); así la prenda guarda el suyo |
+| 21 | Stock | CANTIDAD vacía = 0. Con stock > 0: una variante "Sin talle", sin color, con ese stock y su movimiento `INITIAL_LOAD` ("Importado de la planilla"). Con stock 0: la prenda se importa sin variantes (§9 P3) | RF-15. Las prendas sin stock quedan en el catálogo para cargarles talles cuando llegue mercadería |
+| 22 | Planilla vieja | **Opción A (propuesta):** en la pantalla Historial, solo la jefa ve un enlace "Planilla vieja (ROPA STOCK)" que abre una copia de solo lectura en Google Drive. **Opción B:** importar temporada, artículo, cantidades y precio a una tabla y mostrarla con búsqueda, como la demo | RF-16 pide solo lectura. La planilla tiene nombres de clientas (RNF-13) y sus columnas no dicen claro qué es "ingresaron" y "quedaron"; A entra en las 2 h estimadas, B no. **Decide jazmin** (§9 J4) |
+
+---
+
+## 9. Preguntas abiertas
+
+### 9.1 Para jazmin
+
+| # | Pregunta | Propuesta |
+|---|---|---|
+| J1 | ¿Aprobás las decisiones #1 a #21? | — |
+| J2 | Fechas del sprint: el Sprint 3 terminó el 17/12, antes de tiempo. ¿El Sprint 4 arranca ya o el 25/12? | Arrancar ya |
+| J3 | ¿La empleada ve el historial de ventas con filtros, o solo el día como hoy? (#9) | Todas, como hoy |
+| J4 | Planilla vieja: ¿opción A (enlace de solo lectura) o B (tabla en la app)? (#22) | A |
+| J5 | El menú pasa a 8 pestañas. En el celular, ¿se deja la barra que se desliza o va un menú desplegable? (HU-15) | Dejar la barra |
+| J6 | ¿Se borra la rama `feature/HU-25-importar-planilla`? (§6) | Sí, al terminar HU-16 |
+
+### 9.2 Para la clienta
+
+| # | Pregunta | Historia |
+|---|---|---|
+| P1 | En "Ventas por mes", ¿quiere ver los meses de la planilla (febrero a diciembre 2026) o alcanza con lo que se venda desde la app? (propuesta: desde la app; lo anterior queda en la planilla) | HU-14 |
+| P2 | Nombre de la categoría de cada grupo de código (CB01 Remeras, CB04 Jeans, …) | HU-16 |
+| P3 | Las 208 prendas con stock 0 de la planilla, ¿se importan (sin talles) o se dejan afuera? (propuesta: importarlas) | HU-16 |
+| P4 | 23 prendas no tienen precio (5 con stock): ¿los completa en la planilla antes de importar? | HU-16 |

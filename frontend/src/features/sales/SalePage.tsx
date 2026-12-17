@@ -1,0 +1,106 @@
+import { Link, useParams } from 'react-router'
+import { apiErrorMessage } from '@/shared/api/client'
+import { formatDateTime, money } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/utils'
+import { useSale } from './api'
+import { METHOD_LABEL } from './labels'
+import { alertClass, card } from './styles'
+
+/** Fecha ISO → "aaaa-mm-dd" del día en Argentina, para volver a la lista de ese día. */
+const dayInArgentina = (iso: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(
+    new Date(iso),
+  )
+
+/** /ventas/:id (contrato S3 §3.4): líneas con el precio cobrado (RF-20), pagos y, si está anulada, por qué. */
+export function SalePage() {
+  const id = Number(useParams().id)
+  const sale = useSale(id)
+
+  if (sale.isPending) return <p className="text-muted">Cargando…</p>
+  if (sale.isError) {
+    return (
+      <section className="flex flex-col gap-4">
+        <BackLink />
+        <p role="alert" className={alertClass}>
+          {apiErrorMessage(sale.error)}
+        </p>
+      </section>
+    )
+  }
+
+  const s = sale.data
+  return (
+    <section className="flex flex-col gap-5">
+      <BackLink day={dayInArgentina(s.createdAt)} />
+      <div>
+        <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">Venta #{s.id}</h1>
+        <p className="mt-2 text-muted">
+          {formatDateTime(s.createdAt)} · Vendió {s.seller.name}
+        </p>
+      </div>
+
+      {s.status === 'VOIDED' && (
+        <div className="rounded-xl border border-brand-soft bg-white p-4 text-brand-ink">
+          <p className="font-bold">Venta anulada</p>
+          <p className="mt-1 text-sm">
+            {s.voidedAt && formatDateTime(s.voidedAt)}
+            {s.voidedBy && ` · Anuló ${s.voidedBy.name}`}
+          </p>
+          {s.voidReason && <p className="mt-1 text-sm">Motivo: {s.voidReason}</p>}
+        </div>
+      )}
+
+      <div className={cn(card, 'flex flex-col gap-4')}>
+        <h2 className="text-lg font-bold text-brand-ink">Prendas</h2>
+        <ul className="divide-y divide-brand-soft">
+          {s.items.map((item) => (
+            <li key={item.id} className="flex justify-between gap-3 py-3">
+              <div>
+                <p className="text-brand-ink">
+                  {item.quantity} × {item.product.name}
+                </p>
+                <p className="text-sm text-muted">
+                  {item.product.code} · Talle {item.size.label}
+                  {item.color && ` · ${item.color}`} · {money(item.unitPrice)} c/u
+                </p>
+              </div>
+              <p className="shrink-0 text-brand-ink">{money(item.lineTotal)}</p>
+            </li>
+          ))}
+        </ul>
+
+        <h2 className="text-lg font-bold text-brand-ink">Pago</h2>
+        <ul className="flex flex-col gap-1">
+          {s.payments.map((p) => (
+            <li key={p.id} className="flex justify-between gap-3 text-brand-ink">
+              <span>
+                {METHOD_LABEL[p.method]}
+                {p.installments && ` en ${p.installments} cuotas`}
+                {p.reference && <span className="text-sm text-muted"> · {p.reference}</span>}
+              </span>
+              <span className="whitespace-nowrap">{money(p.amount)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="flex justify-between gap-3 border-t border-brand-soft pt-3 text-xl font-bold text-brand-ink">
+          <span>Total</span>
+          <span className={cn('whitespace-nowrap', s.status === 'VOIDED' && 'line-through')}>
+            {money(s.total)}
+          </span>
+        </p>
+      </div>
+    </section>
+  )
+}
+
+function BackLink({ day }: { day?: string }) {
+  return (
+    <Link
+      to={day ? `/ventas?fecha=${day}` : '/ventas'}
+      className="self-start font-semibold text-brand-dark underline-offset-2 hover:underline"
+    >
+      ← Volver a las ventas
+    </Link>
+  )
+}

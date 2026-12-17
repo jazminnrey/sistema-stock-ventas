@@ -1,9 +1,9 @@
 # Contrato de API — Sprint 3
 
-**Versión:** v1 BORRADOR (17/12/2026). Describe la API de HU-07 a HU-11 (ventas, medios de pago, pago mixto,
-anulación y ventas de Córdoba). **Las decisiones de la §8 están marcadas *propuesta*: no están aprobadas.**
-Hasta que jazmin las apruebe (y la clienta conteste los pendientes de la §9), no se programa lo que dependa de
-ellas.
+**Versión:** v2 (16/12/2026). Describe la API de HU-07 a HU-11 (ventas, medios de pago, pago mixto,
+anulación y ventas de Córdoba). Las decisiones de la §8 están aprobadas por jazmin y las preguntas a la
+clienta (§9) están contestadas. Cambios desde el borrador v1: sin vales ni gift cards; crédito en 1, 3 o 6
+cuotas al precio tarjeta; crédito combinado con otro medio lleva toda la venta a precio tarjeta.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo anterior sigue vigente y no
 cambia:
@@ -33,7 +33,7 @@ Todas las rutas llevan el prefijo `/api` y piden sesión.
 type SaleChannel = 'STORE' | 'CORDOBA'                  // RF-26
 type SaleStatus = 'COMPLETED' | 'VOIDED'                // RF-25
 type PriceList = 'CASH' | 'CARD'                        // RF-18 (PROMO no se usa: §8 #4)
-type PaymentMethod = 'CASH' | 'DEBIT' | 'CREDIT' | 'TRANSFER' | 'QR' | 'VOUCHER'   // RF-23
+type PaymentMethod = 'CASH' | 'DEBIT' | 'CREDIT' | 'TRANSFER' | 'QR'   // RF-23 (sin vales: §8 #2)
 
 // Lo que se pide al cargar el carrito
 interface SaleItemInput {
@@ -44,8 +44,8 @@ interface SaleItemInput {
 interface SalePaymentInput {
   method: PaymentMethod
   amount: number           // > 0, hasta 2 decimales
-  installments?: 1 | 3     // obligatorio con CREDIT; prohibido con los demás
-  reference?: string       // hasta 60: número de vale, comprobante, etc.
+  installments?: 1 | 3 | 6 // obligatorio con CREDIT; prohibido con los demás (§9 P1)
+  reference?: string       // hasta 60: número de comprobante, etc.
 }
 
 // Lo que devuelve la API
@@ -64,7 +64,7 @@ interface SalePayment {
   id: number
   method: PaymentMethod
   amount: number
-  installments: 1 | 3 | null
+  installments: 1 | 3 | 6 | null
   reference: string | null
 }
 
@@ -109,7 +109,7 @@ Ninguna respuesta de este contrato lleva costo ni % de recargo, para ninguna de 
 
 ## 3. Detalle
 
-### 3.1 `POST /sales/preview` (RF-18, RF-22) — *propuesta §8 #6*
+### 3.1 `POST /sales/preview` (RF-18, RF-22) — §8 #6
 
 Calcula precios y total **sin guardar nada**, para que la pantalla muestre el total antes de cobrar. El
 precio lo decide el backend: el front no hace la cuenta.
@@ -133,13 +133,15 @@ precio lo decide el backend: el front no hace la cuenta.
 
 La usuaria, la fecha y la hora las pone el servidor (RF-21).
 
-**Lista de precios** (RF-18, §8 #1 y #2): sale de los medios de pago.
+**Lista de precios** (RF-18, §8 #1): sale de los medios de pago.
 
 | Medios de la venta | `priceList` | Precio de cada línea |
 |---|---|---|
-| Solo efectivo, débito, transferencia, QR y/o vale | `CASH` | `promoPrice` si la prenda tiene promo; si no, `cashPrice` (§8 #3) |
-| Solo crédito | `CARD` | `cardPrice` (con 1 o 3 cuotas, §9 P1) |
-| Crédito junto con otro medio | — | **Pendiente con la clienta (§9 P2).** Mientras tanto: 400 `CREDIT_MIX_NOT_ALLOWED` (§8 #7) |
+| Solo efectivo, débito, transferencia y/o QR | `CASH` | `promoPrice` si la prenda tiene promo; si no, `cashPrice` (§8 #3) |
+| Hay un pago con crédito (solo o junto con otros medios) | `CARD` | `cardPrice` de cada prenda, aunque tenga promo (§8 #3 y #7). El mismo precio en 1, 3 o 6 cuotas (§9 P1) |
+
+`cardPrice` es el de la prenda: su precio efectivo más el recargo que cargó la jefa (`cardSurchargePct`,
+contrato S2). No se aplica otro recargo por cuotas.
 
 **Reglas, en este orden:**
 
@@ -161,12 +163,11 @@ La usuaria, la fecha y la hora las pone el servidor (RF-21).
 | No alcanza el stock | 409 | `INSUFFICIENT_STOCK` | "No alcanza el stock de {prenda} talle {talle}{ color}: quedan {n}" |
 | Los pagos no suman el total | 400 | `PAYMENTS_TOTAL_MISMATCH` | "Los pagos tienen que sumar {total}" |
 | El mismo medio dos veces | 400 | `DUPLICATE_PAYMENT_METHOD` | "Ese medio de pago ya está en la venta" |
-| Crédito con otro medio (provisorio) | 400 | `CREDIT_MIX_NOT_ALLOWED` | "Por ahora el crédito no se puede combinar con otro medio de pago" |
-| Validación (incluye cuotas que no son 1 o 3, o cuotas en un medio que no es crédito) | 400 | `VALIDATION_ERROR` | `string[]` |
+| Validación (incluye un medio que no está en la lista, cuotas que no son 1, 3 o 6, o cuotas en un medio que no es crédito) | 400 | `VALIDATION_ERROR` | `string[]` |
 
 Los montos de los mensajes van en pesos como en pantalla (`$ 12.000`).
 
-### 3.3 `GET /sales` (todas) — *propuesta §8 #9*
+### 3.3 `GET /sales` (todas) — §8 #9
 
 Listado mínimo para encontrar una venta (por ejemplo, para anularla). Los filtros por usuaria y medio de pago,
 el resumen del día y la exportación son de HU-13 (Sprint 4).
@@ -210,10 +211,11 @@ variante o la prenda estén dadas de baja hoy (§8 #10). La anulación es de la 
 | Endpoint | Jefa | Empleada |
 |---|---|---|
 | `POST /sales/preview`, `POST /sales` (local y Córdoba) | Sí | Sí |
-| `GET /sales`, `GET /sales/:id` | Sí | Sí (§8 #9, *propuesta*) |
+| `GET /sales`, `GET /sales/:id` | Sí | Sí, las de todas (§8 #9) |
 | `POST /sales/:id/void` | Sí | No (403 `FORBIDDEN`) |
 
 ---
+
 
 ## 5. `code` nuevos del Sprint 3
 
@@ -226,7 +228,6 @@ Mismo formato que el Sprint 1 (§5 de su contrato).
 | `INSUFFICIENT_STOCK` | 409 | Alguna variante no tiene stock suficiente (RF-22) |
 | `PAYMENTS_TOTAL_MISMATCH` | 400 | La suma de los pagos no da el total (RF-24) |
 | `DUPLICATE_PAYMENT_METHOD` | 400 | El mismo medio de pago dos veces |
-| `CREDIT_MIX_NOT_ALLOWED` | 400 | Crédito con otro medio, hasta que la clienta conteste (§9 P2). Provisorio |
 | `SALE_NOT_FOUND` | 404 | La venta del `:id` no existe |
 | `SALE_ALREADY_VOIDED` | 409 | Anular una venta ya anulada |
 
@@ -234,46 +235,48 @@ Mismo formato que el Sprint 1 (§5 de su contrato).
 
 ## 6. Cambios al esquema
 
-**Ninguno** (*propuesta*). Las tablas `sales`, `sale_items` y `sale_payments` y sus CHECK ya están en la
-migración inicial (HU-01): montos positivos, cuotas 1 o 3 solo con crédito, anulada con fecha, quién y motivo.
-El valor `PROMO` de `PriceList` queda sin usar (§8 #4). Si la respuesta de la clienta sobre P1 o P2 pide
-guardar algo más (por ejemplo, un recargo por cuotas), va en una migración nueva de la historia que lo
-necesite, después de sumarlo a este contrato.
+Las tablas `sales`, `sale_items` y `sale_payments` y sus CHECK ya están en la migración inicial (HU-01):
+montos positivos, cuotas solo con crédito, anulada con fecha, quién y motivo. Un solo cambio:
+
+- **HU-08, migración nueva:** el CHECK `sale_payments_installments` pasa a aceptar 1, 3 o 6 cuotas con crédito
+  (hoy acepta 1 o 3). Se reemplaza el CHECK en el `migration.sql` nuevo; la migración inicial no se edita.
+
+Quedan sin usar, sin migración: el valor `PROMO` de `PriceList` (§8 #4) y el valor `VOUCHER` de
+`PaymentMethod` (§8 #2). La API no los acepta ni los devuelve.
 
 ---
 
 ## 8. Decisiones del Sprint 3
 
-Ninguna sale del plan: se proponen para este sprint. **Todas son *propuesta* hasta que jazmin las apruebe.**
-Mismo número que `HISTORIAS_SPRINT_3.md`, sección 2.
+Ninguna sale del plan: se tomaron para este sprint y **están aprobadas por jazmin** (16/12/2026). Mismo número
+que `HISTORIAS_SPRINT_3.md`, sección 2.
 
-| # | Tema | Propuesta | Por qué |
+| # | Tema | Decisión | Por qué |
 |---|---|---|---|
 | 1 | Lista de precios | La decide el backend según los medios de pago (tabla de §3.2). La pantalla no manda precios | RF-18; en la demo el precio lo calcula el navegador; en la app lo hace el backend |
-| 2 | Vale / gift card | Va a precio efectivo, como en la demo. El vale es solo un medio de pago con su número en `reference`: no se controla saldo ni vencimiento | RF-18 no dice a qué precio va el vale (§9 P4). Un control de vales sería un módulo nuevo que el plan no tiene |
-| 3 | Promo | Con lista `CASH`, si la prenda tiene promo se cobra la promo. Con `CARD`, el precio tarjeta (§9 P3) | Así lo hace la demo; RF-07 dice que la promo la fija la jefa y no hay descuentos en el momento |
+| 2 | Vale / gift card | **No hay vales ni gift cards**: no son un medio de pago de la app (§9 P4) | Lo decidió jazmin |
+| 3 | Promo | Con lista `CASH`, si la prenda tiene promo se cobra la promo. Con `CARD`, el precio tarjeta normal, aunque tenga promo (§9 P3) | Respuesta de la clienta; RF-07 dice que no hay descuentos en el momento |
 | 4 | `priceList` | Se guarda por venta (`CASH` o `CARD`). `PROMO` no se usa: una venta puede mezclar prendas con y sin promo, y el precio de cada línea ya queda en `unitPrice` | Evita cambiar el esquema |
 | 5 | Línea | Se guarda `unitPrice` y `lineTotal` del momento (RF-20). Sin redondeos: los precios ya están en pesos | RF-20 |
 | 6 | Preview | `POST /sales/preview` calcula precios y total sin guardar, para mostrar el total antes de cobrar | Que el precio salga siempre del backend, también en pantalla |
-| 7 | Crédito con otro medio | Hasta que la clienta conteste (§9 P2), no se permite: 400 `CREDIT_MIX_NOT_ALLOWED`. Sí se permite mezclar medios a precio efectivo (efectivo + transferencia, etc.) | No inventar un precio; lo demás de RF-24 se puede usar ya |
-| 8 | Pagos | De 1 a 4 por venta, sin repetir medio. Crédito pide 1 o 3 cuotas | Alcanza para "mitad y mitad" y evita cargar dos veces lo mismo |
-| 9 | Listado de ventas | `GET /sales` mínimo (por día, paginado) para todas, y `GET /sales/:id` para todas | La jefa necesita encontrar la venta para anularla (HU-10) y la empleada ver la que cargó. El historial con filtros es HU-13 |
+| 7 | Crédito con otro medio | Se permite. Si hay un pago con crédito, **toda la venta va a precio tarjeta** (`CARD`) y los pagos suman ese total. Ejemplo: prenda de $ 10.000 efectivo / $ 13.500 tarjeta, $ 5.000 en efectivo + $ 8.500 con crédito (§9 P2) | Respuesta de la clienta |
+| 8 | Pagos | De 1 a 4 por venta, sin repetir medio. Crédito pide 1, 3 o 6 cuotas, todas al mismo precio tarjeta (§9 P1) | Alcanza para "mitad y mitad" y evita cargar dos veces lo mismo |
+| 9 | Listado de ventas | `GET /sales` mínimo (por día, paginado) y `GET /sales/:id`, para todas. **La empleada ve las ventas del día de todas**, no solo las suyas | La jefa necesita encontrar la venta para anularla (HU-10). Lo decidió jazmin. El historial con filtros es HU-13 |
 | 10 | Anular con variante dada de baja | Devuelve el stock igual | Si no, el stock se perdería sin movimiento |
-| 11 | Anulación parcial | No hay: se anula la venta entera. Un cambio = anular y cargar una venta nueva | RF-25 habla de anular la venta. La devolución con vale queda para preguntar (§9 P4) |
+| 11 | Anulación parcial | No hay: se anula la venta entera. Un cambio = anular y cargar una venta nueva | RF-25 habla de anular la venta |
 | 12 | Concurrencia | Se bloquean las variantes en orden de `id` dentro de la transacción; el CHECK `stock >= 0` es la última defensa | RF-22 y RNF-08 con dos empleadas vendiendo a la vez |
 | 13 | Venta de Córdoba | Misma pantalla y endpoint con `channel = CORDOBA` y `notes` opcional. El sistema no controla que la jefa haya avisado | RF-26: "cuando la jefa avisa" es un paso fuera de la app |
 
 ---
 
-## 9. Pendientes con la clienta
+## 9. Respuestas de la clienta
 
-Mientras no contesten, lo que depende de cada punto no se programa (o se programa con la regla provisoria
-que dice la tabla, si jazmin la aprueba).
+Contestadas el 16/12/2026.
 
-| # | Pregunta | Regla provisoria propuesta | Historia |
+| # | Pregunta | Respuesta | Historia |
 |---|---|---|---|
-| P1 | ¿3 cuotas cuesta lo mismo que el precio tarjeta o lleva otro recargo? (RF-18) | 1 y 3 cuotas al precio tarjeta | HU-08 |
-| P2 | Si pagan parte en efectivo (o débito, transferencia, QR) y parte con crédito, ¿qué precio se cobra? (RF-18, RF-24) | No se permite: `CREDIT_MIX_NOT_ALLOWED` | HU-09 |
-| P3 | Si una prenda tiene promo y la pagan con crédito, ¿va a promo, a precio tarjeta o a promo con recargo? | Precio tarjeta | HU-08 |
-| P4 | ¿A qué precio va el vale / gift card? ¿Hay que llevar el saldo de los vales o alcanza con anotar el número? ¿Una devolución genera un vale en la app? | Precio efectivo; solo el número; la devolución no genera vale | HU-08, HU-10 |
-| P5 | ¿Quieren un aviso al vender cuando una prenda queda con poco stock o agotada? | No hay aviso en la venta (se ve en Stock, HU-06) | HU-07 |
+| P1 | ¿Las cuotas llevan otro recargo? (RF-18) | Crédito en 1, 3 o 6 cuotas, todas al precio tarjeta: efectivo + el recargo que cargó la jefa en la prenda. Sin recargo extra por cuotas | HU-08 |
+| P2 | Parte en efectivo (o débito, transferencia, QR) y parte con crédito, ¿qué precio? (RF-18, RF-24) | Toda la venta a precio tarjeta (§8 #7) | HU-09 |
+| P3 | Prenda con promo pagada con crédito, ¿qué precio? | Precio tarjeta normal | HU-08 |
+| P4 | Vales y gift cards | No se tienen en cuenta: no hay vales en la app (§8 #2) | HU-08, HU-10 |
+| P5 | ¿Aviso al vender cuando una prenda queda con poco stock o agotada? | No: alcanza con verlo en Stock (HU-06) | HU-07 |

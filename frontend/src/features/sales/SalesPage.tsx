@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDay, formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -22,9 +22,22 @@ export function SalesPage() {
   const sales = useSalesOfDay(date)
   const items = sales.data?.pages.flatMap((p) => p.items) ?? []
   const total = sales.data?.pages[0]?.total ?? 0
+  // Al volver de anular (HU-10): el aviso, con el atajo para cargar la venta del cambio.
+  const voided = (useLocation().state as { voided?: number } | null)?.voided
 
   return (
     <section className="flex flex-col gap-5">
+      {voided && (
+        <p role="status" className="rounded-lg bg-brand-soft p-3 text-brand-ink">
+          Venta #{voided} anulada. Las prendas volvieron al stock.{' '}
+          <Link
+            to="/ventas/nueva"
+            className="font-semibold text-brand-dark underline underline-offset-2"
+          >
+            Cargar la venta nueva
+          </Link>
+        </p>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">
           {isToday ? 'Ventas de hoy' : `Ventas del ${formatDay(date)}`}

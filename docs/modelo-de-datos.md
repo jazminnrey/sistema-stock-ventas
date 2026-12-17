@@ -17,13 +17,13 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
 | `stock_movements` | Cada cambio de stock con tipo, cantidad (+/-), stock resultante, motivo y usuaria. | RF-13, RF-14 |
 | `sales` | Venta: canal (local o Córdoba), lista de precios usada, total, vendedora, anulación. | RF-21, RF-25 a RF-27 |
 | `sale_items` | Línea: variante, cantidad y precio cobrado en ese momento. | RF-20, RF-21 |
-| `sale_payments` | Pagos de la venta; varios = pago mixto. Crédito en 1 o 3 cuotas. | RF-23, RF-24 |
+| `sale_payments` | Pagos de la venta; varios = pago mixto. Crédito en 1, 3 o 6 cuotas. | RF-23, RF-24 |
 
 ## Reglas que cuida la base (no solo el código)
 
 - El stock de una variante nunca queda negativo (`CHECK stock >= 0`), RNF-08.
 - Una venta anulada siempre tiene fecha, quién la anuló y motivo.
-- Cantidades y montos positivos; crédito solo con 1 o 3 cuotas, el resto sin cuotas.
+- Cantidades y montos positivos; crédito solo con 1, 3 o 6 cuotas (migración `cuotas_hasta_seis`, HU-08), el resto sin cuotas.
 - `stock_movements` y `product_price_history` no se pueden editar ni borrar (trigger), RNF-09.
 - El stock de una variante solo se cambia en la misma transacción que registra su movimiento.
 - La plata es `Decimal(12,2)`, nunca `Float`.
@@ -49,8 +49,8 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
 
 - **Pago mixto con crédito**: si uno de los pagos es con crédito, toda la venta va a precio tarjeta
   (`price_list = CARD`); el precio de cada línea queda en `sale_items.unit_price` (contrato S3 §8 #7).
-- **Cuotas**: crédito en 1, 3 o 6 cuotas, todas al precio tarjeta, sin recargo extra. Hoy el CHECK de
-  `sale_payments` acepta 1 o 3: las 6 cuotas llegan con una migración de HU-08 (contrato S3 §6).
+- **Cuotas**: crédito en 1, 3 o 6 cuotas, todas al precio tarjeta, sin recargo extra. Las 6 cuotas
+  llegaron con la migración `cuotas_hasta_seis` (HU-08), que reemplaza el CHECK de `sale_payments`.
 - **Vales y gift cards**: no se usan. El valor `VOUCHER` de `payment_method` queda en la base sin usar.
 
 ## Etapa 2 (sprints 6 y 7)

@@ -7,7 +7,15 @@ import {
 } from '@tanstack/react-query'
 import type { ProductOwner, ProductPublic } from '@/shared/api/catalog'
 import { api } from '@/shared/api/client'
-import type { CreateSaleBody, Page, Sale, SaleItemInput, SalePreview, SaleSummary } from './types'
+import type {
+  CreateSaleBody,
+  Page,
+  PriceList,
+  Sale,
+  SaleItemInput,
+  SalePreview,
+  SaleSummary,
+} from './types'
 
 /** Llamadas de ventas (contrato S3 §3) y lo de prendas que usa la venta (contrato S2 §3.3). */
 
@@ -35,14 +43,14 @@ export function useProduct(id: number | null) {
 }
 
 /**
- * Precios y total del carrito, calculados por el backend (§3.1). HU-07 cobra a precio efectivo.
- * Cambia cada vez que cambia el carrito.
+ * Precios y total del carrito con la lista del medio elegido, calculados por el backend (§3.1). Se vuelve
+ * a pedir cada vez que cambia el carrito, la lista o las cuotas (con cuotas trae el valor de cada una).
  */
-export function usePreview(items: SaleItemInput[]) {
+export function usePreview(items: SaleItemInput[], priceList: PriceList, installments?: number) {
   return useQuery({
-    queryKey: ['sales', 'preview', items],
+    queryKey: ['sales', 'preview', priceList, installments, items],
     queryFn: async () =>
-      (await api.post<SalePreview>('/sales/preview', { items, priceList: 'CASH' })).data,
+      (await api.post<SalePreview>('/sales/preview', { items, priceList, installments })).data,
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     retry: false,

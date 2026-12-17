@@ -3,7 +3,16 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useCreateSale, usePreview } from './api'
-import { METHOD_LABEL, METHODS, sizeAndColor } from './labels'
+import {
+  INSTALLMENTS,
+  type Installments,
+  creditText,
+  installmentsText,
+  METHOD_LABEL,
+  METHODS,
+  priceListOf,
+  sizeAndColor,
+} from './labels'
 import { type CartLine, ProductPicker } from './ProductPicker'
 import { alertClass, card, primaryButton } from './styles'
 import type { PaymentMethod } from './types'
@@ -15,6 +24,9 @@ import type { PaymentMethod } from './types'
 export function NewSalePage() {
   const [cart, setCart] = useState<CartLine[]>([])
   const [method, setMethod] = useState<PaymentMethod>('CASH')
+  // Con crédito, 1 cuota de entrada para no sumar un paso (decisión de jazmin).
+  const [installments, setInstallments] = useState<Installments>(1)
+  const isCredit = method === 'CREDIT'
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -22,7 +34,7 @@ export function NewSalePage() {
     () => cart.map(({ variantId, quantity }) => ({ variantId, quantity })),
     [cart],
   )
-  const preview = usePreview(items)
+  const preview = usePreview(items, priceListOf(method), isCredit ? installments : undefined)
   const createSale = useCreateSale()
   const ready = cart.length > 0 && preview.isSuccess && !preview.isFetching
 
@@ -48,7 +60,10 @@ export function NewSalePage() {
     setNotice(null)
     setError(null)
     createSale.mutate(
-      { items, payments: [{ method, amount: preview.data.total }] },
+      {
+        items,
+        payments: [{ method, amount: preview.data.total, ...(isCredit && { installments }) }],
+      },
       {
         onSuccess: (sale) => {
           const n = sale.items.reduce((acc, item) => acc + item.quantity, 0)
@@ -108,7 +123,8 @@ export function NewSalePage() {
                         <p className="text-sm text-muted">
                           Talle {sizeAndColor(line.sizeLabel, line.color)}
                           {price && ` · ${money(price.unitPrice)} c/u`}
-                          {line.promo && ' (promo)'}
+                          {/* Con crédito se cobra el precio tarjeta, no la promo (§8 #3). */}
+                          {line.promo && !isCredit && ' (promo)'}
                         </p>
                       </div>
                       <button
@@ -129,24 +145,43 @@ export function NewSalePage() {
 
         <div className={cn(card, 'flex flex-col gap-4')}>
           <h2 className="text-lg font-bold text-brand-ink">Forma de pago</h2>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {METHODS.map((m) => (
               <button
                 key={m}
                 type="button"
                 aria-pressed={method === m}
-                onClick={() => setMethod(m)}
-                className={cn(
-                  'min-h-11 rounded-xl border px-3 py-2 font-semibold',
-                  method === m
-                    ? 'border-brand bg-gold text-brand-ink shadow-sm'
-                    : 'border-brand-soft bg-white text-brand-ink hover:bg-brand-soft',
-                )}
+                onClick={() => {
+                  setMethod(m)
+                  setError(null)
+                }}
+                className={optionClass(method === m)}
               >
                 {METHOD_LABEL[m]}
               </button>
             ))}
           </div>
+
+          {isCredit && (
+            <div role="group" aria-labelledby="sale-installments" className="flex flex-col gap-2">
+              <p id="sale-installments" className="text-sm font-semibold text-brand-ink">
+                Cuotas
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {INSTALLMENTS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={installments === n}
+                    onClick={() => setInstallments(n)}
+                    className={optionClass(installments === n)}
+                  >
+                    {installmentsText(n)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div aria-live="polite" className="flex flex-col gap-2 border-t border-brand-soft pt-4">
             {cart.length === 0 ? (
@@ -160,8 +195,11 @@ export function NewSalePage() {
             ) : (
               <div className={cn('flex flex-col gap-1', preview.isFetching && 'opacity-60')}>
                 <p className="flex justify-between gap-3 text-brand-ink">
-                  <span>{METHOD_LABEL[method]}</span>
-                  <span className="whitespace-nowrap">{money(preview.data.total)}</span>
+                  <span>{isCredit ? creditText(installments) : METHOD_LABEL[method]}</span>
+                  {/* Con crédito, al lado va el valor de cada cuota (lo calcula el backend, §8 #14). */}
+                  <span className="whitespace-nowrap">
+                    {money(preview.data.installmentAmount ?? preview.data.total)}
+                  </span>
                 </p>
                 <p className="flex justify-between gap-3 text-xl font-bold text-brand-ink">
                   <span>Total</span>
@@ -191,3 +229,12 @@ export function NewSalePage() {
     </section>
   )
 }
+
+/** Botón de una opción (medio de pago o cuotas): dorado si está elegido. */
+const optionClass = (selected: boolean) =>
+  cn(
+    'min-h-11 rounded-xl border px-3 py-2 font-semibold',
+    selected
+      ? 'border-brand bg-gold text-brand-ink shadow-sm'
+      : 'border-brand-soft bg-white text-brand-ink hover:bg-brand-soft',
+  )

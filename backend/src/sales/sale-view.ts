@@ -5,6 +5,7 @@ import type {
   SaleChannel,
   SaleStatus,
 } from '@prisma/client';
+import { installmentAmount } from './pricing.js';
 
 /** Lo que se lee de la base para armar una venta (contrato S3 §2, `Sale`). */
 export const SALE_INCLUDE = {
@@ -61,6 +62,8 @@ export interface SalePaymentView {
   method: PaymentMethod;
   amount: number;
   installments: number | null;
+  /** Con crédito: amount ÷ installments en pesos, solo para mostrar (§8 #14). */
+  installmentAmount: number | null;
   reference: string | null;
 }
 
@@ -86,6 +89,7 @@ export interface SalePreviewView {
   priceList: PriceList;
   items: (Omit<SaleItemView, 'id'> & { available: number })[];
   total: number;
+  installmentAmount: number | null;
 }
 
 export interface SaleSummaryView {
@@ -126,6 +130,10 @@ export function toSaleView(sale: SaleRecord): SaleView {
       method: payment.method,
       amount: money(payment.amount),
       installments: payment.installments,
+      installmentAmount:
+        payment.installments === null
+          ? null
+          : installmentAmount(payment.amount, payment.installments).toNumber(),
       reference: payment.reference,
     })),
     voidedAt: sale.voidedAt?.toISOString() ?? null,

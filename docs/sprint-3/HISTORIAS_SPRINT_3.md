@@ -178,9 +178,9 @@ ventas cargadas para anular).
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: `channel = CORDOBA` y `notes` en `POST /sales`, motivo "Venta de Córdoba #id" | 0,5 h | Por hacer |
+| Backend: `channel = CORDOBA` y `notes` en `POST /sales`, motivo "Venta de Córdoba #id" | 0,5 h | Hecho |
 | Frontend: "¿Dónde se vendió? En el local / Córdoba" con nota, como en la demo | 1 h | Por hacer |
-| Pruebas: la venta de Córdoba descuenta del mismo stock y queda marcada | 0,5 h | Por hacer |
+| Pruebas: la venta de Córdoba descuenta del mismo stock y queda marcada | 0,5 h | Hecho |
 
 ### Criterios de aceptación
 

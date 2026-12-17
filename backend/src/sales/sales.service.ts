@@ -1,5 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { PriceList, Prisma, StockMovementType } from '@prisma/client';
+import {
+  PriceList,
+  Prisma,
+  SaleChannel,
+  StockMovementType,
+} from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException } from '../common/api-exception.js';
 import { formatPesos } from '../common/money.js';
@@ -138,7 +143,13 @@ export class SalesService {
       // Un paso por tabla: el create anidado de Prisma manda las inserciones en paralelo por la misma
       // conexión de la transacción.
       const sale = await tx.sale.create({
-        data: { priceList, total, sellerId: actor.id },
+        data: {
+          priceList,
+          total,
+          sellerId: actor.id,
+          channel: dto.channel ?? SaleChannel.STORE,
+          notes: dto.notes ?? null,
+        },
         select: { id: true },
       });
       await tx.saleItem.createMany({
@@ -173,7 +184,10 @@ export class SalesService {
           type: StockMovementType.SALE,
           quantity: -quantity,
           stockAfter: variant.stock - quantity,
-          reason: `Venta #${sale.id}`,
+          reason:
+            dto.channel === SaleChannel.CORDOBA
+              ? `Venta de Córdoba #${sale.id}`
+              : `Venta #${sale.id}`,
           userId: actor.id,
           saleId: sale.id,
         })),

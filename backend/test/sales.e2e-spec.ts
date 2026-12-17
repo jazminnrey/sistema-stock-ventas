@@ -1153,6 +1153,207 @@ describe('Ventas (HU-07)', () => {
     });
   });
 
+  // HU-10: anular una venta (RF-25, RNF-07, RNF-09; contrato S3 §3.5, §8 #10 y #11).
+  describe('POST /sales/:id/void (HU-10)', () => {
+    const voidSale = (token: string, id: number, body: object) =>
+      http()
+        .post(`/api/sales/${id}/void`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+
+    /** Venta de 2 × S Negro y 1 Top (28.000 a precio efectivo). Stock: S Negro 3 → 1, Top 5 → 4. */
+    async function twoLineSale() {
+      const res = await sell(employee, {
+        items: [
+          { variantId: v.sNegro, quantity: 2 },
+          { variantId: v.top, quantity: 1 },
+        ],
+        payments: cash(28000),
+      }).expect(201);
+      return res.body.id as number;
+    }
+
+    it('la jefa anula: devuelve el stock con un SALE_VOID por línea y la venta queda (CA-10.2, 10.3)', async () => {
+      const id = await twoLineSale();
+      expect(await stockOf(v.sNegro)).toBe(1);
+
+      const res = await voidSale(owner, id, {
+        reason: '  Cambio de talle  ',
+      }).expect(200);
+      expect(res.body).toMatchObject({
+        id,
+        status: 'VOIDED',
+        voidedAt: expect.any(String),
+        voidedBy: { id: ownerId, name: 'jefa' },
+        voidReason: 'Cambio de talle',
+        total: 28000,
+      });
+      expect(new Date(res.body.voidedAt).getTime()).toBeGreaterThan(
+        Date.now() - 60_000,
+      );
+      expect(await stockOf(v.sNegro)).toBe(3);
+      expect(await stockOf(v.top)).toBe(5);
+
+      const movements = await prisma.stockMovement.findMany({
+        where: { saleId: id, type: 'SALE_VOID' },
+        orderBy: { variantId: 'asc' },
+      });
+      expect(movements).toEqual([
+        expect.objectContaining({
+          variantId: v.sNegro,
+          quantity: 2,
+          stockAfter: 3,
+          userId: ownerId,
+          reason: `Anulación de la venta #${id}: Cambio de talle`,
+        }),
+        expect.objectContaining({
+          variantId: v.top,
+          quantity: 1,
+          stockAfter: 5,
+          userId: ownerId,
+          reason: `Anulación de la venta #${id}: Cambio de talle`,
+        }),
+      ]);
+      // Nada se borra: siguen los movimientos de la venta, sus líneas y sus pagos.
+      expect(
+        await prisma.stockMovement.count({
+          where: { saleId: id, type: 'SALE' },
+        }),
+      ).toBe(2);
+      expect(await prisma.saleItem.count({ where: { saleId: id } })).toBe(2);
+      expect(await prisma.salePayment.count({ where: { saleId: id } })).toBe(1);
+
+      const detail = await get(employee, `/api/sales/${id}`).expect(200);
+      expect(detail.body).toMatchObject({
+        status: 'VOIDED',
+        voidedBy: { id: ownerId },
+        voidReason: 'Cambio de talle',
+      });
+      const list = await get(employee, '/api/sales').expect(200);
+      expect(list.body.items).toEqual([
+        expect.objectContaining({ id, status: 'VOIDED' }),
+      ]);
+    });
+
+    it('una venta anulada no se anula otra vez: 409 y no devuelve stock (CA-10.4)', async () => {
+      const id = await twoLineSale();
+      await voidSale(owner, id, { reason: 'Error de carga' }).expect(200);
+      const res = await voidSale(owner, id, { reason: 'Otra vez' }).expect(409);
+      expect(res.body).toEqual({
+        statusCode: 409,
+        code: 'SALE_ALREADY_VOIDED',
+        message: 'Esa venta ya está anulada',
+      });
+      expect(await stockOf(v.sNegro)).toBe(3);
+      expect(
+        await prisma.stockMovement.count({ where: { type: 'SALE_VOID' } }),
+      ).toBe(2);
+      const sale = await prisma.sale.findUniqueOrThrow({ where: { id } });
+      expect(sale.voidReason).toBe('Error de carga');
+    });
+
+    it('dos anulaciones a la vez: una sola devuelve el stock (CA-10.4)', async () => {
+      const id = await twoLineSale();
+      const results = await Promise.all([
+        voidSale(owner, id, { reason: 'Primera' }),
+        voidSale(owner, id, { reason: 'Segunda' }),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect(await stockOf(v.sNegro)).toBe(3);
+      expect(await stockOf(v.top)).toBe(5);
+      expect(
+        await prisma.stockMovement.count({ where: { type: 'SALE_VOID' } }),
+      ).toBe(2);
+    });
+
+    it('devuelve el stock aunque la variante y la prenda estén dadas de baja (§8 #10)', async () => {
+      const id = await twoLineSale();
+      const variant = await prisma.productVariant.update({
+        where: { id: v.sNegro },
+        data: { active: false },
+      });
+      await prisma.product.update({
+        where: { id: variant.productId },
+        data: { active: false },
+      });
+
+      await voidSale(owner, id, { reason: 'Devolución' }).expect(200);
+      expect(await stockOf(v.sNegro)).toBe(3);
+    });
+
+    it('la empleada recibe 403 y no cambia nada; sin sesión, 401 (CA-10.1)', async () => {
+      const id = await twoLineSale();
+      const res = await voidSale(employee, id, {
+        reason: 'Me equivoqué',
+      }).expect(403);
+      expect(res.body).toEqual({
+        statusCode: 403,
+        code: 'FORBIDDEN',
+        message: 'No tenés permiso para esta acción',
+      });
+      await http()
+        .post(`/api/sales/${id}/void`)
+        .send({ reason: 'x' })
+        .expect(401);
+
+      const sale = await prisma.sale.findUniqueOrThrow({ where: { id } });
+      expect(sale).toMatchObject({
+        status: 'COMPLETED',
+        voidedAt: null,
+        voidReason: null,
+      });
+      expect(await stockOf(v.sNegro)).toBe(1);
+      expect(
+        await prisma.stockMovement.count({ where: { type: 'SALE_VOID' } }),
+      ).toBe(0);
+    });
+
+    it('el motivo es obligatorio, es texto y tiene hasta 200 caracteres (CA-10.1)', async () => {
+      const id = await twoLineSale();
+      const cases: [object, string][] = [
+        [{}, 'Escribí el motivo de la anulación'],
+        [{ reason: null }, 'Escribí el motivo de la anulación'],
+        [{ reason: '' }, 'Escribí el motivo de la anulación'],
+        [{ reason: '   ' }, 'Escribí el motivo de la anulación'],
+        [{ reason: 42 }, 'El motivo tiene que ser un texto'],
+        [
+          { reason: 'x'.repeat(201) },
+          'El motivo puede tener hasta 200 caracteres',
+        ],
+      ];
+      for (const [body, message] of cases) {
+        const res = await voidSale(owner, id, body).expect(400);
+        expect(res.body.code).toBe('VALIDATION_ERROR');
+        expect(res.body.message).toContain(message);
+      }
+      // Sin motivo sale un solo mensaje, no los tres.
+      const empty = await voidSale(owner, id, {}).expect(400);
+      expect(empty.body.message).toEqual(['Escribí el motivo de la anulación']);
+      const extra = await voidSale(owner, id, {
+        reason: 'Ok',
+        items: [],
+      }).expect(400);
+      expect(extra.body.code).toBe('VALIDATION_ERROR');
+      expect(await stockOf(v.sNegro)).toBe(1);
+
+      await voidSale(owner, id, { reason: 'x'.repeat(200) }).expect(200);
+    });
+
+    it('venta que no existe: 404; id inválido: 400', async () => {
+      const res = await voidSale(owner, 999999, { reason: 'Error' }).expect(
+        404,
+      );
+      expect(res.body).toEqual({
+        statusCode: 404,
+        code: 'SALE_NOT_FOUND',
+        message: 'No existe esa venta',
+      });
+      await voidSale(owner, 'abc' as unknown as number, {
+        reason: 'Error',
+      }).expect(400);
+    });
+  });
+
   describe('GET /sales y GET /sales/:id', () => {
     /**
      * Venta directo en la base, con fecha elegida. Un paso por tabla: el create anidado con dos relaciones

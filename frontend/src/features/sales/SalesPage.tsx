@@ -158,6 +158,11 @@ function Detail({ sale }: { sale: SaleSummary }) {
   return (
     <>
       {garments(sale.itemCount)}
+      {sale.channel === 'CORDOBA' && (
+        <span className="ml-2 rounded-md bg-brand-soft px-1.5 text-xs font-bold text-brand-ink">
+          Córdoba
+        </span>
+      )}
       {sale.status === 'VOIDED' && (
         <span className="ml-2 rounded-md bg-brand-soft px-1.5 text-xs font-bold text-brand-ink">
           Anulada

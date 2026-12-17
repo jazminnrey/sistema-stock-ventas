@@ -7,8 +7,8 @@ import { creditText, METHOD_LABEL, sizeAndColor } from './labels'
 import { fromApi, toApi, toCents } from './money-input'
 import { type PaymentRow, PaymentPicker } from './PaymentPicker'
 import { type CartLine, ProductPicker } from './ProductPicker'
-import { alertClass, card, primaryButton } from './styles'
-import type { SalePaymentInput } from './types'
+import { alertClass, card, field, optionClass, primaryButton } from './styles'
+import type { SaleChannel, SalePaymentInput } from './types'
 
 /**
  * /ventas/nueva (RF-21 a RF-24; contrato S3 §3.1 y §3.2). En 3 pasos (RNF-01): elegir prendas, elegir el pago
@@ -22,6 +22,9 @@ export function NewSalePage() {
   const credit = rows.find((row) => row.method === 'CREDIT')
   // Con un pago con crédito, toda la venta va a precio tarjeta (§8 #7). Solo se elige la lista.
   const isCredit = credit !== undefined
+  // RF-26: las ventas de Córdoba salen del mismo stock y se marcan (contrato S3 §3.2, §8 #13).
+  const [channel, setChannel] = useState<SaleChannel>('STORE')
+  const [notes, setNotes] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -81,15 +84,22 @@ export function NewSalePage() {
       ...(row.method === 'CREDIT' && { installments: row.installments }),
     }))
     createSale.mutate(
-      { items, payments },
+      {
+        items,
+        payments,
+        ...(channel === 'CORDOBA' && { channel, ...(notes.trim() && { notes: notes.trim() }) }),
+      },
       {
         onSuccess: (sale) => {
           const n = sale.items.reduce((acc, item) => acc + item.quantity, 0)
           setCart([])
           // Queda el primer medio, como venía; los montos se vuelven a escribir en la próxima.
           setRows((current) => [{ ...current[0], amount: '' }])
+          // Vuelve al local, para que la próxima del mostrador no quede como de Córdoba (decisión de jazmin).
+          setChannel('STORE')
+          setNotes('')
           setNotice(
-            `Venta registrada: ${money(sale.total)}. ${
+            `${sale.channel === 'CORDOBA' ? 'Venta de Córdoba' : 'Venta'} registrada: ${money(sale.total)}. ${
               n > 1 ? `Se descontaron ${n} prendas` : 'Se descontó 1 prenda'
             } del stock.`,
           )
@@ -119,6 +129,50 @@ export function NewSalePage() {
 
       <div className="grid items-start gap-5 md:grid-cols-2">
         <div className={cn(card, 'flex flex-col gap-4')}>
+          <div className="flex flex-col gap-2">
+            <div
+              role="group"
+              aria-labelledby="sale-channel"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span id="sale-channel" className="text-sm text-muted">
+                ¿Dónde se vendió?
+              </span>
+              {(
+                [
+                  ['STORE', 'En el local'],
+                  ['CORDOBA', 'Córdoba'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={channel === value}
+                  onClick={() => setChannel(value)}
+                  className={optionClass(channel === value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {channel === 'CORDOBA' && (
+              <>
+                <input
+                  aria-label="Nota"
+                  placeholder="Nota: clienta, envío, etc."
+                  maxLength={200}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className={field}
+                />
+                <p className="text-sm text-muted">
+                  Las ventas de Córdoba salen del mismo stock y quedan marcadas para verlas aparte.
+                  Se cargan cuando la jefa avisa que la clienta ya pagó.
+                </p>
+              </>
+            )}
+          </div>
+
           <ProductPicker cart={cart} onAdd={add} />
 
           <div>

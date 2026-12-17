@@ -81,6 +81,13 @@ export interface SaleView {
   voidReason: string | null;
 }
 
+/** Contrato S3 §2, `SalePreview`: las líneas sin id y con el stock actual (`available`). */
+export interface SalePreviewView {
+  priceList: PriceList;
+  items: (Omit<SaleItemView, 'id'> & { available: number })[];
+  total: number;
+}
+
 export interface SaleSummaryView {
   id: number;
   channel: SaleChannel;

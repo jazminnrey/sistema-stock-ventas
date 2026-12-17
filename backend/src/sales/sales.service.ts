@@ -7,7 +7,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateSaleDto, SaleItemInputDto } from './dto/create-sale.dto.js';
 import type { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import type { ListSalesQuery } from './dto/list-sales.query.js';
-import { sum, unitPriceFor } from './pricing.js';
+import {
+  installmentAmount,
+  priceListFor,
+  sum,
+  unitPriceFor,
+} from './pricing.js';
 import {
   SALE_INCLUDE,
   SALE_SUMMARY_INCLUDE,
@@ -69,6 +74,7 @@ export class SalesService {
       dto.priceList,
       false,
     );
+    const total = sum(lines.map((l) => l.lineTotal));
     return {
       priceList: dto.priceList,
       items: lines.map((l) => ({
@@ -85,18 +91,21 @@ export class SalesService {
         lineTotal: l.lineTotal.toNumber(),
         available: l.variant.stock,
       })),
-      total: sum(lines.map((l) => l.lineTotal)).toNumber(),
+      total: total.toNumber(),
+      installmentAmount: dto.installments
+        ? installmentAmount(total, dto.installments).toNumber()
+        : null,
     };
   }
 
   /**
    * POST /sales (§3.2). Todo en una transacción (RNF-08): si algo falla, no queda nada. Las variantes se
    * bloquean en orden de id (§8 #12) antes de leer el stock, así dos ventas a la vez no se cruzan.
-   * HU-07: un pago a precio efectivo (lista CASH, con la promo si la prenda tiene).
+   * La lista de precios sale de los medios: con crédito, toda la venta a precio tarjeta (§8 #7).
    */
   async create(dto: CreateSaleDto, actor: AuthUser): Promise<SaleView> {
     const saleId = await this.prisma.$transaction(async (tx) => {
-      const priceList = PriceList.CASH;
+      const priceList = priceListFor(dto.payments);
       const priced = await priceLines(tx, dto.items, priceList, true);
 
       // 4. Pagos que suman exacto el total (RF-24).
@@ -131,6 +140,7 @@ export class SalesService {
           saleId: sale.id,
           method: p.method,
           amount: new Prisma.Decimal(p.amount),
+          installments: p.installments ?? null,
           reference: p.reference ?? null,
         })),
       });

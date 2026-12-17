@@ -20,6 +20,8 @@ export interface SalePaymentInput {
 export interface CreateSaleBody {
   items: SaleItemInput[]
   payments: SalePaymentInput[]
+  channel?: SaleChannel
+  notes?: string
 }
 
 interface Person {

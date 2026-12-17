@@ -39,6 +39,10 @@ export function SalePage() {
         <p className="mt-2 text-muted">
           {formatDateTime(s.createdAt)} · Vendió {s.seller.name}
         </p>
+        {s.channel === 'CORDOBA' && (
+          <p className="mt-1 font-semibold text-brand-ink">Venta de Córdoba</p>
+        )}
+        {s.notes && <p className="mt-1 text-brand-ink">Nota: {s.notes}</p>}
       </div>
 
       {s.status === 'VOIDED' && (

@@ -22,7 +22,7 @@ HU-10 = CB-12, HU-11 = CB-13.
 | Historia | Capa | Responsable | Rama | Carpeta | Estado |
 |---|---|---|---|---|---|
 | HU-07 | backend | jazmin | `feature/HU-07-registrar-venta` | `backend/src/sales/` | Hecho |
-| HU-07 | frontend | jazmin | `feature/HU-07-registrar-venta` | `frontend/src/features/sales/` | Por hacer |
+| HU-07 | frontend | jazmin | `feature/HU-07-registrar-venta` | `frontend/src/features/sales/` | Hecho |
 | HU-08 | backend | jazmin | `feature/HU-08-medios-de-pago` | `backend/src/sales/` | Por hacer |
 | HU-08 | frontend | jazmin | `feature/HU-08-medios-de-pago` | `frontend/src/features/sales/` | Por hacer |
 | HU-09 | backend y frontend | jazmin | `feature/HU-09-pago-mixto` | `backend/src/sales/`, `frontend/src/features/sales/` | Por hacer |
@@ -57,7 +57,7 @@ ventas cargadas para anular).
 | Backend: módulo `sales` y `POST /sales` con líneas, bloqueo de variantes y control de stock | 3 h | Hecho |
 | Backend: transacción con venta, líneas, pago y movimientos `SALE` | 1,5 h | Hecho |
 | Backend: `GET /sales` del día y `GET /sales/:id` | 1 h | Hecho |
-| Frontend: pantalla "Nueva venta": buscar prenda, elegir talle y cantidad, carrito y confirmar | 3 h | Por hacer |
+| Frontend: pantalla "Nueva venta": buscar prenda, elegir talle y cantidad, carrito y confirmar | 3 h | Hecho |
 | Pruebas e2e: stock que no alcanza, venta que no se guarda a medias, dos ventas a la vez | 1,5 h | Hecho |
 
 ### Criterios de aceptación
@@ -272,7 +272,7 @@ cuando un RF tiene más de una. Se pide de a una:
 | RF-22 | Impedir venta sin stock | HU-07 | `POST /sales` | Todas | §3.2 regla 3 | CA-07.3 | #12 |
 | RF-21.1 | Ventas del día y detalle | HU-07 | `GET /sales`, `GET /sales/:id` | Todas | §3.3, §3.4 | CA-07.10 | #9 |
 | RF-18 | Precio según el medio de pago | HU-08 | `POST /sales` | Todas | §3.2 tabla | CA-08.2, 08.3, 08.5 | #1, #3, #4, P1, P3 |
-| RF-18.1 | Calcular el total antes de cobrar | HU-08 | `POST /sales/preview` | Todas | §3.1 | CA-08.6 | #6 |
+| RF-18.1 | Calcular el total antes de cobrar | HU-07 (lista `CASH`), HU-08 | `POST /sales/preview` | Todas | §3.1 | CA-08.6 | #6 |
 | RF-23 | Medios de pago y cuotas | HU-08 | `POST /sales` | Todas | §3.2 | CA-08.1, 08.4 | #2, #8, P1 |
 | RF-24 | Pago mixto | HU-09 | `POST /sales` | Todas | §3.2 regla 4 | CA-09.1 a 09.4 | #7, #8, P2 |
 | RF-26 | Venta de Córdoba | HU-11 | `POST /sales` con `channel` | Todas | §3.2 | CA-11.1 a 11.4 | #13 |

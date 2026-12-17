@@ -29,3 +29,25 @@ export function formatDateTime(iso: string) {
   )
   return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`
 }
+
+const time = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+/** Fecha ISO UTC de la API → "hh:mm" en hora de Argentina. */
+export const formatTime = (iso: string) => time.format(new Date(iso))
+
+/** Hoy en Argentina como "aaaa-mm-dd" (el formato de los filtros de fecha de la API). */
+export const todayInArgentina = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(
+    new Date(),
+  )
+
+/** "aaaa-mm-dd" → "dd/mm/aaaa". */
+export function formatDay(day: string) {
+  const [y, m, d] = day.split('-')
+  return `${d}/${m}/${y}`
+}

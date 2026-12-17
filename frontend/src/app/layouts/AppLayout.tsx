@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useMatch } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import type { Role } from '@/shared/api/client'
 import logoName from '@/shared/assets/logo-nombre.webp'
@@ -8,6 +8,8 @@ import { cn } from '@/shared/lib/utils'
 const MENU: { to: string; label: string; roles: Role[] }[] = [
   { to: '/', label: 'Inicio', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/stock', label: 'Stock', roles: ['OWNER', 'EMPLOYEE'] },
+  { to: '/ventas/nueva', label: 'Nueva venta', roles: ['OWNER', 'EMPLOYEE'] },
+  { to: '/ventas', label: 'Ventas', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
   { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ]
@@ -16,8 +18,9 @@ const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }
 
 export function AppLayout() {
   const { user, logout } = useSession()
-  // La tabla de stock necesita más ancho que los formularios.
-  const wide = useMatch('/stock') !== null
+  // La tabla de stock y las ventas necesitan más ancho que los formularios.
+  const { pathname } = useLocation()
+  const wide = pathname === '/stock' || pathname.startsWith('/ventas')
   if (!user) return null
   const items = MENU.filter((item) => item.roles.includes(user.role))
 

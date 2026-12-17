@@ -24,7 +24,7 @@ HU-10 = CB-12, HU-11 = CB-13.
 | HU-07 | backend | jazmin | `feature/HU-07-registrar-venta` | `backend/src/sales/` | Hecho |
 | HU-07 | frontend | jazmin | `feature/HU-07-registrar-venta` | `frontend/src/features/sales/` | Hecho |
 | HU-08 | backend | jazmin | `feature/HU-08-medios-de-pago` | `backend/src/sales/` | Hecho |
-| HU-08 | frontend | jazmin | `feature/HU-08-medios-de-pago` | `frontend/src/features/sales/` | Por hacer |
+| HU-08 | frontend | jazmin | `feature/HU-08-medios-de-pago` | `frontend/src/features/sales/` | Hecho |
 | HU-09 | backend y frontend | jazmin | `feature/HU-09-pago-mixto` | `backend/src/sales/`, `frontend/src/features/sales/` | Por hacer |
 | HU-10 | backend | jazmin | `feature/HU-10-anular-venta` | `backend/src/sales/` | Por hacer |
 | HU-10 | frontend | jazmin | `feature/HU-10-anular-venta` | `frontend/src/features/sales/` | Por hacer |
@@ -95,7 +95,7 @@ ventas cargadas para anular).
 |---|---|---|
 | Backend: lista de precios según el medio, promo y cuotas (migración: 6 cuotas) | 1,5 h | Hecho |
 | Backend: `POST /sales/preview` | 0,5 h | Hecho |
-| Frontend: botones de medio de pago, cuotas en crédito y total que cambia según el medio | 1,5 h | Por hacer |
+| Frontend: botones de medio de pago, cuotas en crédito y total que cambia según el medio | 1,5 h | Hecho |
 | Pruebas: precio por cada medio, con y sin promo | 0,5 h | Hecho |
 
 ### Criterios de aceptación
@@ -227,6 +227,7 @@ cambia. El detalle y el porqué están en el contrato, §8.
 | 11 | Anulación parcial | No hay: se anula entera; un cambio es anular y cargar otra | HU-10 |
 | 12 | Concurrencia | Variantes bloqueadas en orden de `id` dentro de la transacción | HU-07 |
 | 13 | Córdoba | Mismo endpoint con `channel = CORDOBA` y nota opcional | HU-11 |
+| 14 | Valor de cada cuota | Lo calcula el backend (monto ÷ cuotas, redondeado a pesos), solo para mostrar | HU-08 |
 
 ---
 

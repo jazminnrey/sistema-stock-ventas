@@ -44,6 +44,8 @@ export interface SalePayment {
   method: PaymentMethod
   amount: number
   installments: 1 | 3 | 6 | null
+  /** Con crédito: valor de cada cuota en pesos, solo para mostrar (§8 #14). */
+  installmentAmount: number | null
   reference: string | null
 }
 
@@ -80,6 +82,8 @@ export interface SalePreview {
   /** `available` = stock actual de la variante. */
   items: (Omit<SaleItem, 'id'> & { available: number })[]
   total: number
+  /** Si se pidieron cuotas: valor de cada una en pesos (§8 #14). */
+  installmentAmount: number | null
 }
 
 /** Respuesta paginada (contrato S2 §2). */

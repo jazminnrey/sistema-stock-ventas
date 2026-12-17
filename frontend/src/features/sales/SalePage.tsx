@@ -30,6 +30,7 @@ export function SalePage() {
   }
 
   const s = sale.data
+  const mixed = s.payments.length > 1
   return (
     <section className="flex flex-col gap-5">
       <BackLink day={dayInArgentina(s.createdAt)} />
@@ -71,15 +72,19 @@ export function SalePage() {
         </ul>
 
         <h2 className="text-lg font-bold text-brand-ink">Pago</h2>
+        {/* Con varios medios, cada fila lleva su monto y la cuota va en el texto. */}
         <ul className="flex flex-col gap-1">
           {s.payments.map((p) => (
             <li key={p.id} className="flex justify-between gap-3 text-brand-ink">
               <span>
                 {p.installments ? creditText(p.installments) : METHOD_LABEL[p.method]}
+                {mixed && p.installmentAmount !== null && ` de ${money(p.installmentAmount)}`}
                 {p.reference && <span className="text-sm text-muted"> · {p.reference}</span>}
               </span>
-              {/* Con crédito, el valor de cada cuota; el total va abajo. */}
-              <span className="whitespace-nowrap">{money(p.installmentAmount ?? p.amount)}</span>
+              {/* Con un solo pago con crédito, el valor de cada cuota; el total va abajo. */}
+              <span className="whitespace-nowrap">
+                {money(mixed ? p.amount : (p.installmentAmount ?? p.amount))}
+              </span>
             </li>
           ))}
         </ul>

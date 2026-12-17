@@ -95,8 +95,12 @@ no está, preguntá antes de crearla.
 1. **No calcules lo que calcula el backend:** precio según el medio de pago, recargo, totales, stock
    disponible, si se puede vender. La pantalla muestra lo que llega. Si el contrato no dice que el front
    calcula algo, no lo calcula.
-   - **Única excepción** (contrato S2 §8 #18): la vista previa del precio tarjeta en el formulario de prenda
-     (`features/products/card-price-preview.ts`). Es una sugerencia; vale lo que guarda el backend.
+   - **Excepciones** (las únicas):
+     - Contrato S2 §8 #18: la vista previa del precio tarjeta en el formulario de prenda
+       (`features/products/card-price-preview.ts`). Es una sugerencia; vale lo que guarda el backend.
+     - HU-09 (aprobada por jazmin): "Falta cobrar" en el pago mixto, total menos los montos escritos, en
+       centavos exactos (`features/sales/money-input.ts`). Es una ayuda; si la venta cierra lo decide el
+       backend (`PAYMENTS_TOTAL_MISMATCH`).
 2. **Roles:**
    - Se tipan con `Role` (`'OWNER' | 'EMPLOYEE'`) de `@/shared/api/client`.
    - En pantalla se dice "Jefa" y "Empleada".
@@ -107,8 +111,11 @@ no está, preguntá antes de crearla.
 4. **Errores:** se decide por `code` (contrato §5) con `apiErrorCode(e)`, **nunca por el texto**. Para mostrar, el `message` que
    manda el backend, cerca de donde pasó (`apiErrorMessage`). `message` puede ser un arreglo.
 5. **Fechas:** la API manda ISO UTC; la pantalla muestra `dd/mm/aaaa hh:mm` en hora de Argentina.
-6. **Plata:** pesos argentinos con `$` y separador de miles. El formato de entrada (si acepta coma decimal,
-   puntos de miles, etc.) todavía no está definido: preguntá en la primera historia que lo necesite.
+6. **Plata:** pesos argentinos con `$` y separador de miles. Formato de entrada:
+   - prendas y configuración (HU-03, `shared/lib/amount.ts`): solo dígitos, decimales con coma o punto, sin
+     puntos de miles;
+   - montos al cobrar (HU-09, `features/sales/money-input.ts`): "12000" o "12.000", centavos solo con coma
+     ("12.000,50"); el punto es siempre de miles.
 7. **Colores y letra** solo con las variables de `styles/globals.css` (`bg-brand`, `text-brand-dark`,
    `text-brand-ink`, `text-muted`…), sacadas del logo (HU-15). Toda la app va en Lora; el nombre del local
    es la imagen `shared/assets/logo.webp` (o `logo-nombre.webp`), no una fuente. Sobre el dorado (`bg-brand`)

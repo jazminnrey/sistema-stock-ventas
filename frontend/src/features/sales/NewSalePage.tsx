@@ -3,30 +3,25 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useCreateSale, usePreview } from './api'
-import {
-  INSTALLMENTS,
-  type Installments,
-  creditText,
-  installmentsText,
-  METHOD_LABEL,
-  METHODS,
-  priceListOf,
-  sizeAndColor,
-} from './labels'
+import { creditText, METHOD_LABEL, sizeAndColor } from './labels'
+import { fromApi, toApi, toCents } from './money-input'
+import { type PaymentRow, PaymentPicker } from './PaymentPicker'
 import { type CartLine, ProductPicker } from './ProductPicker'
 import { alertClass, card, primaryButton } from './styles'
-import type { PaymentMethod } from './types'
+import type { SalePaymentInput } from './types'
 
 /**
- * /ventas/nueva (RF-21, RF-22; contrato S3 §3.1 y §3.2). En 3 pasos (RNF-01): elegir prendas, elegir el pago
+ * /ventas/nueva (RF-21 a RF-24; contrato S3 §3.1 y §3.2). En 3 pasos (RNF-01): elegir prendas, elegir el pago
  * y confirmar. Precios y total los calcula el backend con el preview; la pantalla no hace cuentas.
  */
 export function NewSalePage() {
   const [cart, setCart] = useState<CartLine[]>([])
-  const [method, setMethod] = useState<PaymentMethod>('CASH')
   // Con crédito, 1 cuota de entrada para no sumar un paso (decisión de jazmin).
-  const [installments, setInstallments] = useState<Installments>(1)
-  const isCredit = method === 'CREDIT'
+  const [rows, setRows] = useState<PaymentRow[]>([{ method: 'CASH', amount: '', installments: 1 }])
+  const mixed = rows.length > 1
+  const credit = rows.find((row) => row.method === 'CREDIT')
+  // Con un pago con crédito, toda la venta va a precio tarjeta (§8 #7). Solo se elige la lista.
+  const isCredit = credit !== undefined
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,9 +29,30 @@ export function NewSalePage() {
     () => cart.map(({ variantId, quantity }) => ({ variantId, quantity })),
     [cart],
   )
-  const preview = usePreview(items, priceListOf(method), isCredit ? installments : undefined)
+  // En un pago mixto, la cuota es de lo que va con crédito: hasta que el monto esté bien escrito no se pide.
+  const creditCents = credit && mixed ? toCents(credit.amount) : null
+  const creditQuery = !credit
+    ? undefined
+    : !mixed
+      ? { installments: credit.installments }
+      : creditCents !== null && creditCents > 0n
+        ? { installments: credit.installments, creditAmount: toApi(creditCents) }
+        : undefined
+  const preview = usePreview(items, isCredit ? 'CARD' : 'CASH', creditQuery)
   const createSale = useCreateSale()
-  const ready = cart.length > 0 && preview.isSuccess && !preview.isFetching
+
+  // "Falta cobrar" (pago mixto): ayuda mientras se escribe, en centavos exactos. Lo que vale es lo que
+  // responde el backend (excepción anotada en frontend/CLAUDE.md §4.1).
+  const totalCents = preview.data ? fromApi(preview.data.total) : null
+  const amounts = rows.map((row) => toCents(row.amount))
+  const amountsOk = amounts.every((cents) => cents !== null && cents > 0n)
+  const remaining =
+    totalCents === null || !amountsOk
+      ? null
+      : totalCents - amounts.reduce<bigint>((acc, cents) => acc + (cents ?? 0n), 0n)
+
+  const ready =
+    cart.length > 0 && preview.isSuccess && !preview.isFetching && (!mixed || remaining === 0n)
 
   function add(line: CartLine) {
     setNotice(null)
@@ -59,15 +75,19 @@ export function NewSalePage() {
     if (!ready) return
     setNotice(null)
     setError(null)
+    const payments: SalePaymentInput[] = rows.map((row, i) => ({
+      method: row.method,
+      amount: mixed ? toApi(amounts[i]!) : preview.data.total,
+      ...(row.method === 'CREDIT' && { installments: row.installments }),
+    }))
     createSale.mutate(
-      {
-        items,
-        payments: [{ method, amount: preview.data.total, ...(isCredit && { installments }) }],
-      },
+      { items, payments },
       {
         onSuccess: (sale) => {
           const n = sale.items.reduce((acc, item) => acc + item.quantity, 0)
           setCart([])
+          // Queda el primer medio, como venía; los montos se vuelven a escribir en la próxima.
+          setRows((current) => [{ ...current[0], amount: '' }])
           setNotice(
             `Venta registrada: ${money(sale.total)}. ${
               n > 1 ? `Se descontaron ${n} prendas` : 'Se descontó 1 prenda'
@@ -145,43 +165,15 @@ export function NewSalePage() {
 
         <div className={cn(card, 'flex flex-col gap-4')}>
           <h2 className="text-lg font-bold text-brand-ink">Forma de pago</h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {METHODS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={method === m}
-                onClick={() => {
-                  setMethod(m)
-                  setError(null)
-                }}
-                className={optionClass(method === m)}
-              >
-                {METHOD_LABEL[m]}
-              </button>
-            ))}
-          </div>
-
-          {isCredit && (
-            <div role="group" aria-labelledby="sale-installments" className="flex flex-col gap-2">
-              <p id="sale-installments" className="text-sm font-semibold text-brand-ink">
-                Cuotas
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {INSTALLMENTS.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-pressed={installments === n}
-                    onClick={() => setInstallments(n)}
-                    className={optionClass(installments === n)}
-                  >
-                    {installmentsText(n)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <PaymentPicker
+            rows={rows}
+            onChange={(next) => {
+              setRows(next)
+              setError(null)
+            }}
+            installmentAmount={preview.data?.installmentAmount ?? null}
+            totalCents={totalCents}
+          />
 
           <div aria-live="polite" className="flex flex-col gap-2 border-t border-brand-soft pt-4">
             {cart.length === 0 ? (
@@ -194,13 +186,29 @@ export function NewSalePage() {
               <p className="text-muted">Calculando…</p>
             ) : (
               <div className={cn('flex flex-col gap-1', preview.isFetching && 'opacity-60')}>
-                <p className="flex justify-between gap-3 text-brand-ink">
-                  <span>{isCredit ? creditText(installments) : METHOD_LABEL[method]}</span>
-                  {/* Con crédito, al lado va el valor de cada cuota (lo calcula el backend, §8 #14). */}
-                  <span className="whitespace-nowrap">
-                    {money(preview.data.installmentAmount ?? preview.data.total)}
-                  </span>
-                </p>
+                {!mixed ? (
+                  <p className="flex justify-between gap-3 text-brand-ink">
+                    <span>
+                      {credit ? creditText(credit.installments) : METHOD_LABEL[rows[0].method]}
+                    </span>
+                    {/* Con crédito, al lado va el valor de cada cuota (lo calcula el backend, §8 #14). */}
+                    <span className="whitespace-nowrap">
+                      {money(preview.data.installmentAmount ?? preview.data.total)}
+                    </span>
+                  </p>
+                ) : remaining === null ? (
+                  <p className="text-muted">Escribí el monto de cada medio.</p>
+                ) : remaining >= 0n ? (
+                  <p className="flex justify-between gap-3 text-brand-ink">
+                    <span>Falta cobrar</span>
+                    <span className="whitespace-nowrap">{money(toApi(remaining))}</span>
+                  </p>
+                ) : (
+                  <p className="flex justify-between gap-3 text-red-700">
+                    <span>Sobran</span>
+                    <span className="whitespace-nowrap">{money(toApi(-remaining))}</span>
+                  </p>
+                )}
                 <p className="flex justify-between gap-3 text-xl font-bold text-brand-ink">
                   <span>Total</span>
                   <span className="whitespace-nowrap">{money(preview.data.total)}</span>
@@ -229,12 +237,3 @@ export function NewSalePage() {
     </section>
   )
 }
-
-/** Botón de una opción (medio de pago o cuotas): dorado si está elegido. */
-const optionClass = (selected: boolean) =>
-  cn(
-    'min-h-11 rounded-xl border px-3 py-2 font-semibold',
-    selected
-      ? 'border-brand bg-gold text-brand-ink shadow-sm'
-      : 'border-brand-soft bg-white text-brand-ink hover:bg-brand-soft',
-  )

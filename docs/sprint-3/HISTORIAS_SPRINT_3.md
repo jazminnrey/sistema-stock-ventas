@@ -21,7 +21,7 @@ HU-10 = CB-12, HU-11 = CB-13.
 
 | Historia | Capa | Responsable | Rama | Carpeta | Estado |
 |---|---|---|---|---|---|
-| HU-07 | backend | jazmin | `feature/HU-07-registrar-venta` | `backend/src/sales/` | Por hacer |
+| HU-07 | backend | jazmin | `feature/HU-07-registrar-venta` | `backend/src/sales/` | Hecho |
 | HU-07 | frontend | jazmin | `feature/HU-07-registrar-venta` | `frontend/src/features/sales/` | Por hacer |
 | HU-08 | backend | jazmin | `feature/HU-08-medios-de-pago` | `backend/src/sales/` | Por hacer |
 | HU-08 | frontend | jazmin | `feature/HU-08-medios-de-pago` | `frontend/src/features/sales/` | Por hacer |
@@ -54,11 +54,11 @@ ventas cargadas para anular).
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: módulo `sales` y `POST /sales` con líneas, bloqueo de variantes y control de stock | 3 h | Por hacer |
-| Backend: transacción con venta, líneas, pago y movimientos `SALE` | 1,5 h | Por hacer |
-| Backend: `GET /sales` del día y `GET /sales/:id` | 1 h | Por hacer |
+| Backend: módulo `sales` y `POST /sales` con líneas, bloqueo de variantes y control de stock | 3 h | Hecho |
+| Backend: transacción con venta, líneas, pago y movimientos `SALE` | 1,5 h | Hecho |
+| Backend: `GET /sales` del día y `GET /sales/:id` | 1 h | Hecho |
 | Frontend: pantalla "Nueva venta": buscar prenda, elegir talle y cantidad, carrito y confirmar | 3 h | Por hacer |
-| Pruebas e2e: stock que no alcanza, venta que no se guarda a medias, dos ventas a la vez | 1,5 h | Por hacer |
+| Pruebas e2e: stock que no alcanza, venta que no se guarda a medias, dos ventas a la vez | 1,5 h | Hecho |
 
 ### Criterios de aceptación
 

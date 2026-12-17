@@ -1,0 +1,141 @@
+import type {
+  PaymentMethod,
+  Prisma,
+  PriceList,
+  SaleChannel,
+  SaleStatus,
+} from '@prisma/client';
+
+/** Lo que se lee de la base para armar una venta (contrato S3 §2, `Sale`). */
+export const SALE_INCLUDE = {
+  seller: { select: { id: true, name: true } },
+  voidedBy: { select: { id: true, name: true } },
+  items: {
+    orderBy: { id: 'asc' },
+    include: {
+      variant: {
+        select: {
+          color: true,
+          product: { select: { id: true, code: true, name: true } },
+          size: { select: { id: true, label: true } },
+        },
+      },
+    },
+  },
+  payments: { orderBy: { id: 'asc' } },
+} satisfies Prisma.SaleInclude;
+
+export type SaleRecord = Prisma.SaleGetPayload<{
+  include: typeof SALE_INCLUDE;
+}>;
+
+/** Lo que se lee para una fila del listado (§3.3). */
+export const SALE_SUMMARY_INCLUDE = {
+  seller: { select: { id: true, name: true } },
+  items: { select: { quantity: true } },
+  payments: { select: { method: true }, orderBy: { id: 'asc' } },
+} satisfies Prisma.SaleInclude;
+
+export type SaleSummaryRecord = Prisma.SaleGetPayload<{
+  include: typeof SALE_SUMMARY_INCLUDE;
+}>;
+
+interface Person {
+  id: number;
+  name: string;
+}
+
+export interface SaleItemView {
+  id: number;
+  variantId: number;
+  product: { id: number; code: string; name: string };
+  size: { id: number; label: string };
+  color: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface SalePaymentView {
+  id: number;
+  method: PaymentMethod;
+  amount: number;
+  installments: number | null;
+  reference: string | null;
+}
+
+/** Contrato S3 §2. Nunca lleva costo ni % de recargo (RF-19). */
+export interface SaleView {
+  id: number;
+  channel: SaleChannel;
+  status: SaleStatus;
+  priceList: PriceList;
+  total: number;
+  notes: string | null;
+  seller: Person;
+  createdAt: string;
+  items: SaleItemView[];
+  payments: SalePaymentView[];
+  voidedAt: string | null;
+  voidedBy: Person | null;
+  voidReason: string | null;
+}
+
+export interface SaleSummaryView {
+  id: number;
+  channel: SaleChannel;
+  status: SaleStatus;
+  total: number;
+  seller: Person;
+  createdAt: string;
+  itemCount: number;
+  methods: PaymentMethod[];
+}
+
+const money = (value: Prisma.Decimal) => value.toNumber();
+
+export function toSaleView(sale: SaleRecord): SaleView {
+  return {
+    id: sale.id,
+    channel: sale.channel,
+    status: sale.status,
+    priceList: sale.priceList,
+    total: money(sale.total),
+    notes: sale.notes,
+    seller: sale.seller,
+    createdAt: sale.createdAt.toISOString(),
+    items: sale.items.map((item) => ({
+      id: item.id,
+      variantId: item.variantId,
+      product: item.variant.product,
+      size: item.variant.size,
+      color: item.variant.color,
+      quantity: item.quantity,
+      unitPrice: money(item.unitPrice),
+      lineTotal: money(item.lineTotal),
+    })),
+    payments: sale.payments.map((payment) => ({
+      id: payment.id,
+      method: payment.method,
+      amount: money(payment.amount),
+      installments: payment.installments,
+      reference: payment.reference,
+    })),
+    voidedAt: sale.voidedAt?.toISOString() ?? null,
+    voidedBy: sale.voidedBy,
+    voidReason: sale.voidReason,
+  };
+}
+
+export function toSaleSummaryView(sale: SaleSummaryRecord): SaleSummaryView {
+  return {
+    id: sale.id,
+    channel: sale.channel,
+    status: sale.status,
+    total: money(sale.total),
+    seller: sale.seller,
+    createdAt: sale.createdAt.toISOString(),
+    itemCount: sale.items.reduce((acc, item) => acc + item.quantity, 0),
+    methods: [...new Set(sale.payments.map((p) => p.method))],
+  };
+}

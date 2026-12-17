@@ -45,11 +45,13 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
   se comparan sin mayúsculas en el código (con un lock, para que dos altas simultáneas no se dupliquen),
   porque sus índices únicos sí las distinguen.
 
-## Pendiente de definir con la clienta
+## Definido con la clienta (Sprint 3)
 
-- **Pago mixto con crédito**: si una venta se paga mitad efectivo y mitad crédito, ¿qué precio se
-  aplica? La tabla lo soporta (precio por línea + lista usada), falta la regla (Sprint 3).
-- **3 cuotas**: si lleva un recargo distinto del precio tarjeta (RF-18).
+- **Pago mixto con crédito**: si uno de los pagos es con crédito, toda la venta va a precio tarjeta
+  (`price_list = CARD`); el precio de cada línea queda en `sale_items.unit_price` (contrato S3 §8 #7).
+- **Cuotas**: crédito en 1, 3 o 6 cuotas, todas al precio tarjeta, sin recargo extra. Hoy el CHECK de
+  `sale_payments` acepta 1 o 3: las 6 cuotas llegan con una migración de HU-08 (contrato S3 §6).
+- **Vales y gift cards**: no se usan. El valor `VOUCHER` de `payment_method` queda en la base sin usar.
 
 ## Etapa 2 (sprints 6 y 7)
 

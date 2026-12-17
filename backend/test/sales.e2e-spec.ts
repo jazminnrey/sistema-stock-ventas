@@ -133,6 +133,128 @@ describe('Ventas (HU-07)', () => {
     v = { sNegro, mNegro, lRojo, top, viejo };
   });
 
+  describe('POST /sales/preview', () => {
+    const preview = (token: string, body: object) =>
+      http()
+        .post('/api/sales/preview')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+
+    it('calcula precios, total y stock de cada línea sin guardar nada, para las dos (§3.1)', async () => {
+      for (const token of [owner, employee]) {
+        const res = await preview(token, {
+          items: [
+            { variantId: v.sNegro, quantity: 2 },
+            { variantId: v.top, quantity: 1 },
+          ],
+          priceList: 'CASH',
+        }).expect(200);
+        expect(res.body).toEqual({
+          priceList: 'CASH',
+          items: [
+            {
+              variantId: v.sNegro,
+              product: {
+                id: expect.any(Number),
+                code: 'R-02',
+                name: 'Remera lisa',
+              },
+              size: { id: sizes.S, label: 'S' },
+              color: 'Negro',
+              quantity: 2,
+              unitPrice: 10000,
+              lineTotal: 20000,
+              available: 3,
+            },
+            {
+              variantId: v.top,
+              product: {
+                id: expect.any(Number),
+                code: 'T-01',
+                name: 'Top promo',
+              },
+              size: { id: sizes['Único'], label: 'Único' },
+              color: '',
+              quantity: 1,
+              unitPrice: 8000,
+              lineTotal: 8000,
+              available: 5,
+            },
+          ],
+          total: 28000,
+        });
+        expect(JSON.stringify(res.body)).not.toMatch(/cost|cardSurchargePct/i);
+      }
+      await nothingSaved();
+      expect(await stockOf(v.sNegro)).toBe(3);
+    });
+
+    it('con CARD usa el precio tarjeta, aunque tenga promo', async () => {
+      const res = await preview(employee, {
+        items: [
+          { variantId: v.sNegro, quantity: 1 },
+          { variantId: v.top, quantity: 2 },
+        ],
+        priceList: 'CARD',
+      }).expect(200);
+      expect(res.body.priceList).toBe('CARD');
+      expect(
+        res.body.items.map((i: { unitPrice: number }) => i.unitPrice),
+      ).toEqual([13500, 12150]);
+      expect(res.body.total).toBe(37800);
+    });
+
+    it('responde los mismos errores de las líneas que la venta', async () => {
+      let res = await preview(owner, {
+        items: [{ variantId: v.lRojo, quantity: 1 }],
+        priceList: 'CASH',
+      }).expect(400);
+      expect(res.body.code).toBe('VARIANT_NOT_AVAILABLE');
+
+      res = await preview(owner, {
+        items: [
+          { variantId: v.top, quantity: 1 },
+          { variantId: v.top, quantity: 2 },
+        ],
+        priceList: 'CASH',
+      }).expect(400);
+      expect(res.body.code).toBe('DUPLICATE_ITEM');
+
+      res = await preview(owner, {
+        items: [{ variantId: v.mNegro, quantity: 2 }],
+        priceList: 'CASH',
+      }).expect(409);
+      expect(res.body).toEqual({
+        statusCode: 409,
+        code: 'INSUFFICIENT_STOCK',
+        message: 'No alcanza el stock de Remera lisa talle M Negro: quedan 1',
+      });
+
+      for (const body of [
+        { items: [], priceList: 'CASH' },
+        { items: [{ variantId: v.top, quantity: 1 }] },
+        { items: [{ variantId: v.top, quantity: 1 }], priceList: 'PROMO' },
+        { items: [{ variantId: v.top, quantity: 0 }], priceList: 'CASH' },
+        {
+          items: [{ variantId: v.top, quantity: 1 }],
+          priceList: 'CASH',
+          payments: [],
+        },
+      ]) {
+        res = await preview(owner, body).expect(400);
+        expect(res.body.code).toBe('VALIDATION_ERROR');
+      }
+      await nothingSaved();
+    });
+
+    it('pide sesión', async () => {
+      await http()
+        .post('/api/sales/preview')
+        .send({ items: [{ variantId: v.top, quantity: 1 }], priceList: 'CASH' })
+        .expect(401);
+    });
+  });
+
   describe('POST /sales', () => {
     it('la jefa y la empleada cargan una venta; el sistema pone usuaria y fecha y descuenta el stock (CA-07.1, 07.2)', async () => {
       const before = Date.now();

@@ -1,9 +1,19 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../common/decorators.js';
 import { ParseIdPipe } from '../common/validation.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
 import { ListSalesQuery } from './dto/list-sales.query.js';
+import { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import { SalesService } from './sales.service.js';
 
 /**
@@ -13,6 +23,13 @@ import { SalesService } from './sales.service.js';
 @Controller('sales')
 export class SalesController {
   constructor(private readonly sales: SalesService) {}
+
+  /** Calcula precios y total sin guardar (§3.1). 200, no 201: no crea nada. */
+  @Post('preview')
+  @HttpCode(HttpStatus.OK)
+  preview(@Body() dto: PreviewSaleDto) {
+    return this.sales.preview(dto);
+  }
 
   @Post()
   create(@Body() dto: CreateSaleDto, @CurrentUser() user: AuthUser) {

@@ -16,7 +16,7 @@ import {
   ValidateNested,
   type ValidationArguments,
 } from 'class-validator';
-import { PaymentMethod } from '@prisma/client';
+import { PaymentMethod, SaleChannel } from '@prisma/client';
 import { MAX_AMOUNT, MONEY } from '../../products/dto/create-product.dto.js';
 import { MAX_INT } from '../../products/dto/variant-input.dto.js';
 
@@ -95,7 +95,7 @@ export class SalePaymentInputDto {
   reference?: string;
 }
 
-/** POST /sales (contrato S3 §3.2). `channel` y `notes` llegan con HU-11. */
+/** POST /sales (contrato S3 §3.2). */
 export class CreateSaleDto {
   @IsArray({ message: 'Agregá al menos una prenda' })
   @ArrayMinSize(1, { message: 'Agregá al menos una prenda' })
@@ -110,4 +110,22 @@ export class CreateSaleDto {
   @ValidateNested({ each: true })
   @Type(() => SalePaymentInputDto)
   payments: SalePaymentInputDto[];
+
+  /** Por defecto STORE. CORDOBA descuenta del mismo stock (RF-26, §8 #13). */
+  @IsOptional()
+  @IsIn([SaleChannel.STORE, SaleChannel.CORDOBA], {
+    message: 'El lugar de venta tiene que ser el local o Córdoba',
+  })
+  channel?: SaleChannel;
+
+  /** Opcional en cualquier venta (decisión de jazmin, HU-11). Para Córdoba: clienta, envío, etc. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => {
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim();
+    return trimmed === '' ? undefined : trimmed;
+  })
+  @IsString({ message: 'La nota tiene que ser un texto' })
+  @MaxLength(200, { message: 'La nota puede tener hasta 200 caracteres' })
+  notes?: string;
 }

@@ -1017,6 +1017,142 @@ describe('Ventas (HU-07)', () => {
     });
   });
 
+  // HU-11: ventas de Córdoba (RF-26; contrato S3 §3.2, §8 #13).
+  describe('Ventas de Córdoba (HU-11)', () => {
+    it('cualquier usuaria la carga; descuenta del mismo stock y queda marcada (CA-11.1 a 11.3)', async () => {
+      // Stock de S Negro: 3.
+      for (const [token, quantity] of [
+        [employee, 1],
+        [owner, 1],
+      ] as const) {
+        const res = await sell(token, {
+          items: [{ variantId: v.sNegro, quantity }],
+          payments: cash(10000),
+          channel: 'CORDOBA',
+          notes: '  Clienta: Ana · envío por correo  ',
+        }).expect(201);
+        expect(res.body).toMatchObject({
+          channel: 'CORDOBA',
+          notes: 'Clienta: Ana · envío por correo',
+        });
+        const movements = await prisma.stockMovement.findMany({
+          where: { saleId: res.body.id },
+        });
+        expect(movements).toEqual([
+          expect.objectContaining({
+            type: 'SALE',
+            quantity: -1,
+            reason: `Venta de Córdoba #${res.body.id}`,
+          }),
+        ]);
+        const detail = await get(employee, `/api/sales/${res.body.id}`).expect(
+          200,
+        );
+        expect(detail.body).toMatchObject({
+          channel: 'CORDOBA',
+          notes: res.body.notes,
+        });
+      }
+      expect(await stockOf(v.sNegro)).toBe(1);
+
+      // Una del local sobre la misma variante sigue bajando el mismo stock.
+      const local = await sell(employee, {
+        items: [{ variantId: v.sNegro, quantity: 1 }],
+        payments: cash(10000),
+      }).expect(201);
+      expect(local.body).toMatchObject({ channel: 'STORE', notes: null });
+      expect(await stockOf(v.sNegro)).toBe(0);
+
+      // Si ya no alcanza, Córdoba recibe el mismo 409.
+      const res = await sell(employee, {
+        items: [{ variantId: v.sNegro, quantity: 1 }],
+        payments: cash(10000),
+        channel: 'CORDOBA',
+      }).expect(409);
+      expect(res.body.code).toBe('INSUFFICIENT_STOCK');
+
+      const list = await get(employee, '/api/sales').expect(200);
+      expect(
+        list.body.items.map((s: { channel: string }) => s.channel),
+      ).toEqual(['STORE', 'CORDOBA', 'CORDOBA']);
+    });
+
+    it('se cobra igual que en el local: crédito combinado y medio repetido (CA-11.4)', async () => {
+      const res = await sell(employee, {
+        items: [{ variantId: v.top, quantity: 1 }],
+        payments: [
+          { method: 'TRANSFER', amount: 6000 },
+          { method: 'CREDIT', amount: 6150, installments: 3 },
+        ],
+        channel: 'CORDOBA',
+      }).expect(201);
+      expect(res.body).toMatchObject({
+        channel: 'CORDOBA',
+        priceList: 'CARD',
+        total: 12150,
+      });
+
+      const dup = await sell(employee, {
+        items: [{ variantId: v.top, quantity: 1 }],
+        payments: [
+          { method: 'QR', amount: 4000 },
+          { method: 'QR', amount: 4000 },
+        ],
+        channel: 'CORDOBA',
+      }).expect(400);
+      expect(dup.body.code).toBe('DUPLICATE_PAYMENT_METHOD');
+    });
+
+    it('la nota es opcional en cualquier venta: vacía queda null', async () => {
+      for (const notes of ['', '   ']) {
+        const res = await sell(employee, {
+          items: [{ variantId: v.top, quantity: 1 }],
+          payments: cash(8000),
+          channel: 'CORDOBA',
+          notes,
+        }).expect(201);
+        expect(res.body.notes).toBeNull();
+      }
+      const local = await sell(employee, {
+        items: [{ variantId: v.top, quantity: 1 }],
+        payments: cash(8000),
+        notes: 'Se la lleva puesta',
+      }).expect(201);
+      expect(local.body).toMatchObject({
+        channel: 'STORE',
+        notes: 'Se la lleva puesta',
+      });
+    });
+
+    it('valida el lugar y la nota, y no guarda nada', async () => {
+      const base = {
+        items: [{ variantId: v.top, quantity: 1 }],
+        payments: cash(8000),
+      };
+      const cases: [object, string][] = [
+        [
+          { channel: 'ONLINE' },
+          'El lugar de venta tiene que ser el local o Córdoba',
+        ],
+        [
+          { channel: 'cordoba' },
+          'El lugar de venta tiene que ser el local o Córdoba',
+        ],
+        [{ notes: 42 }, 'La nota tiene que ser un texto'],
+        [
+          { notes: 'x'.repeat(201) },
+          'La nota puede tener hasta 200 caracteres',
+        ],
+      ];
+      for (const [extra, message] of cases) {
+        const res = await sell(employee, { ...base, ...extra }).expect(400);
+        expect(res.body.code).toBe('VALIDATION_ERROR');
+        expect(res.body.message).toContain(message);
+      }
+      await sell(employee, { ...base, notes: 'x'.repeat(200) }).expect(201);
+    });
+  });
+
   describe('GET /sales y GET /sales/:id', () => {
     /**
      * Venta directo en la base, con fecha elegida. Un paso por tabla: el create anidado con dos relaciones

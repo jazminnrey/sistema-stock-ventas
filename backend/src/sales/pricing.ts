@@ -1,0 +1,32 @@
+import { Prisma, PriceList } from '@prisma/client';
+
+/** Los precios de la prenda que se usan para cobrar (contrato S3 §3.2). */
+export interface ProductPrices {
+  cashPrice: Prisma.Decimal;
+  cardPrice: Prisma.Decimal;
+  promoPrice: Prisma.Decimal | null;
+}
+
+/**
+ * Precio unitario que se cobra según la lista (RF-18; contrato S3 §3.2 y §8 #3): con `CASH`, la promo si
+ * la prenda tiene, si no el efectivo; con `CARD`, el precio tarjeta aunque tenga promo. Sin redondeos
+ * (§8 #5). `PROMO` no se usa (§8 #4).
+ */
+export function unitPriceFor(
+  product: ProductPrices,
+  priceList: PriceList,
+): Prisma.Decimal {
+  switch (priceList) {
+    case PriceList.CASH:
+      return product.promoPrice ?? product.cashPrice;
+    case PriceList.CARD:
+      return product.cardPrice;
+    default:
+      throw new Error(`Lista de precios sin uso: ${priceList}`);
+  }
+}
+
+/** Suma de montos, en Decimal (nunca en number). */
+export function sum(values: Prisma.Decimal[]): Prisma.Decimal {
+  return values.reduce((acc, v) => acc.add(v), new Prisma.Decimal(0));
+}

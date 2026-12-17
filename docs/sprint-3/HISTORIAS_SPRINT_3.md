@@ -28,7 +28,7 @@ HU-10 = CB-12, HU-11 = CB-13.
 | HU-09 | backend y frontend | jazmin | `feature/HU-09-pago-mixto` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho |
 | HU-10 | backend | jazmin | `feature/HU-10-anular-venta` | `backend/src/sales/` | Por hacer |
 | HU-10 | frontend | jazmin | `feature/HU-10-anular-venta` | `frontend/src/features/sales/` | Por hacer |
-| HU-11 | backend y frontend | jazmin | `feature/HU-11-ventas-cordoba` | `backend/src/sales/`, `frontend/src/features/sales/` | Por hacer |
+| HU-11 | backend y frontend | jazmin | `feature/HU-11-ventas-cordoba` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho |
 
 Orden sugerido: HU-07 → HU-08 → HU-09 → HU-11 → HU-10 (cada una usa lo de la anterior; HU-10 necesita
 ventas cargadas para anular).
@@ -179,7 +179,7 @@ ventas cargadas para anular).
 | Tarea | Estimación | Estado |
 |---|---|---|
 | Backend: `channel = CORDOBA` y `notes` en `POST /sales`, motivo "Venta de Córdoba #id" | 0,5 h | Hecho |
-| Frontend: "¿Dónde se vendió? En el local / Córdoba" con nota, como en la demo | 1 h | Por hacer |
+| Frontend: "¿Dónde se vendió? En el local / Córdoba" con nota, como en la demo | 1 h | Hecho |
 | Pruebas: la venta de Córdoba descuenta del mismo stock y queda marcada | 0,5 h | Hecho |
 
 ### Criterios de aceptación

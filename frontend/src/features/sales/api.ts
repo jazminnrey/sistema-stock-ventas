@@ -74,6 +74,19 @@ export function useCreateSale() {
   })
 }
 
+/** POST /sales/:id/void (§3.5, solo jefa). Cambian la venta, las del día y el stock. */
+export function useVoidSale(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (reason: string) =>
+      (await api.post<Sale>(`/sales/${id}/void`, { reason })).data,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['sales'] })
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+    },
+  })
+}
+
 const PAGE_SIZE = 30
 
 /** GET /sales (§3.3): las de un día, de a 30. */

@@ -3,7 +3,7 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useSale } from './api'
-import { METHOD_LABEL } from './labels'
+import { creditText, METHOD_LABEL } from './labels'
 import { alertClass, card } from './styles'
 
 /** Fecha ISO → "aaaa-mm-dd" del día en Argentina, para volver a la lista de ese día. */
@@ -75,11 +75,11 @@ export function SalePage() {
           {s.payments.map((p) => (
             <li key={p.id} className="flex justify-between gap-3 text-brand-ink">
               <span>
-                {METHOD_LABEL[p.method]}
-                {p.installments && ` en ${p.installments} cuotas`}
+                {p.installments ? creditText(p.installments) : METHOD_LABEL[p.method]}
                 {p.reference && <span className="text-sm text-muted"> · {p.reference}</span>}
               </span>
-              <span className="whitespace-nowrap">{money(p.amount)}</span>
+              {/* Con crédito, el valor de cada cuota; el total va abajo. */}
+              <span className="whitespace-nowrap">{money(p.installmentAmount ?? p.amount)}</span>
             </li>
           ))}
         </ul>

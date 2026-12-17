@@ -106,9 +106,7 @@ export class CreateSaleDto {
 
   @IsArray({ message: 'Elegí el medio de pago' })
   @ArrayMinSize(1, { message: 'Elegí el medio de pago' })
-  @ArrayMaxSize(1, {
-    message: 'Por ahora la venta se cobra con un solo medio de pago',
-  })
+  @ArrayMaxSize(4, { message: 'La venta puede tener hasta 4 medios de pago' })
   @ValidateNested({ each: true })
   @Type(() => SalePaymentInputDto)
   payments: SalePaymentInputDto[];

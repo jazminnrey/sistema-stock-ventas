@@ -123,9 +123,9 @@ ventas cargadas para anular).
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: varios pagos que suman exactamente el total | 0,5 h | Por hacer |
+| Backend: varios pagos que suman exactamente el total | 0,5 h | Hecho |
 | Frontend: agregar otro medio con su monto y ver lo que falta cobrar | 1 h | Por hacer |
-| Pruebas: pagos que no suman, medio repetido, crédito combinado | 0,5 h | Por hacer |
+| Pruebas: pagos que no suman, medio repetido, crédito combinado | 0,5 h | Hecho |
 
 ### Criterios de aceptación
 

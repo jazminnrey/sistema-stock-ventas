@@ -29,6 +29,7 @@ export type ErrorCode =
   | 'DUPLICATE_ITEM'
   | 'INSUFFICIENT_STOCK'
   | 'PAYMENTS_TOTAL_MISMATCH'
+  | 'DUPLICATE_PAYMENT_METHOD'
   | 'SALE_NOT_FOUND';
 
 /** Cuerpo de todo error de la API (contrato S1 §5). */

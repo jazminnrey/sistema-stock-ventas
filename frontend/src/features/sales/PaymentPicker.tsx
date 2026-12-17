@@ -2,7 +2,7 @@ import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { INSTALLMENTS, type Installments, installmentsText, METHOD_LABEL, METHODS } from './labels'
 import { amountError, toCents, toField } from './money-input'
-import { field, secondaryButton } from './styles'
+import { field, optionClass, secondaryButton } from './styles'
 import type { PaymentMethod } from './types'
 
 /** Un medio de pago de la venta. `amount` es lo escrito; con un solo medio no se usa (va el total). */
@@ -178,12 +178,3 @@ export function PaymentPicker({ rows, onChange, installmentAmount, totalCents }:
     </div>
   )
 }
-
-/** Botón de una opción (medio de pago o cuotas): dorado si está elegido. */
-const optionClass = (selected: boolean) =>
-  cn(
-    'min-h-11 rounded-xl border px-3 py-2 font-semibold',
-    selected
-      ? 'border-brand bg-gold text-brand-ink shadow-sm'
-      : 'border-brand-soft bg-white text-brand-ink hover:bg-brand-soft',
-  )

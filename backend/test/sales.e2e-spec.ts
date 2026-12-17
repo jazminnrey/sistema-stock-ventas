@@ -562,15 +562,40 @@ describe('Ventas (HU-07)', () => {
           'Por ahora la venta se cobra con un solo medio de pago',
         ],
         [
-          {
-            items: [item],
-            payments: [{ method: 'CREDIT', amount: 8000, installments: 1 }],
-          },
-          'El medio de pago tiene que ser efectivo, débito, transferencia o QR',
+          { items: [item], payments: [{ method: 'VOUCHER', amount: 8000 }] },
+          'El medio de pago tiene que ser efectivo, débito, crédito, transferencia o QR',
         ],
         [
-          { items: [item], payments: [{ method: 'VOUCHER', amount: 8000 }] },
-          'El medio de pago tiene que ser efectivo, débito, transferencia o QR',
+          { items: [item], payments: [{ method: 'CREDIT', amount: 12150 }] },
+          'Elegí 1, 3 o 6 cuotas',
+        ],
+        [
+          {
+            items: [item],
+            payments: [{ method: 'CREDIT', amount: 12150, installments: 2 }],
+          },
+          'Elegí 1, 3 o 6 cuotas',
+        ],
+        [
+          {
+            items: [item],
+            payments: [{ method: 'CREDIT', amount: 12150, installments: '3' }],
+          },
+          'Elegí 1, 3 o 6 cuotas',
+        ],
+        [
+          {
+            items: [item],
+            payments: [{ method: 'CREDIT', amount: 12150, installments: 12 }],
+          },
+          'Elegí 1, 3 o 6 cuotas',
+        ],
+        [
+          {
+            items: [item],
+            payments: [{ method: 'QR', amount: 8000, installments: 3 }],
+          },
+          'Las cuotas son solo para el pago con crédito',
         ],
         [
           {
@@ -637,6 +662,95 @@ describe('Ventas (HU-07)', () => {
       expect(Date.now() - start).toBeLessThanOrEqual(3000);
       expect(res.body.items).toHaveLength(50);
       expect(await prisma.stockMovement.count()).toBe(50);
+    });
+  });
+
+  // HU-08: medio de pago y precio según el medio (RF-18, RF-23; contrato S3 §3.2, §8 #3 y §9 P1).
+  describe('Medios de pago y precio (HU-08)', () => {
+    // Stock de sobra para varias ventas seguidas.
+    beforeEach(async () => {
+      await prisma.productVariant.updateMany({
+        where: { id: { in: [v.sNegro, v.top] } },
+        data: { stock: 50 },
+      });
+    });
+
+    const body = (payment: object) => ({
+      items: [
+        { variantId: v.sNegro, quantity: 2 },
+        { variantId: v.top, quantity: 1 },
+      ],
+      payments: [payment],
+    });
+
+    it('efectivo, débito, transferencia y QR cobran el precio efectivo, con la promo si tiene (CA-08.2, 08.5)', async () => {
+      for (const method of ['CASH', 'DEBIT', 'TRANSFER', 'QR']) {
+        const res = await sell(
+          employee,
+          body({ method, amount: 28000 }),
+        ).expect(201);
+        expect(res.body).toMatchObject({
+          priceList: 'CASH',
+          total: 28000,
+          items: [{ unitPrice: 10000 }, { unitPrice: 8000 }],
+          payments: [{ method, amount: 28000, installments: null }],
+        });
+      }
+    });
+
+    it('crédito cobra el precio tarjeta, aunque la prenda tenga promo, igual en 1, 3 o 6 cuotas (CA-08.3, 08.4, 08.5)', async () => {
+      // 2 × 13.500 + 1 × 12.150 (precio tarjeta del top, no su promo).
+      for (const installments of [1, 3, 6]) {
+        const res = await sell(
+          owner,
+          body({ method: 'CREDIT', amount: 39150, installments }),
+        ).expect(201);
+        expect(res.body).toMatchObject({
+          priceList: 'CARD',
+          total: 39150,
+          items: [
+            { unitPrice: 13500, lineTotal: 27000 },
+            { unitPrice: 12150, lineTotal: 12150 },
+          ],
+          payments: [{ method: 'CREDIT', amount: 39150, installments }],
+        });
+      }
+      const saved = await prisma.salePayment.findMany({
+        orderBy: { id: 'asc' },
+      });
+      expect(saved.map((p) => p.installments)).toEqual([1, 3, 6]);
+      expect(await stockOf(v.sNegro)).toBe(50 - 3 * 2);
+    });
+
+    it('con crédito, pagar el total en efectivo no alcanza: 400 con el total a precio tarjeta (CA-08.3)', async () => {
+      const res = await sell(
+        employee,
+        body({ method: 'CREDIT', amount: 28000, installments: 3 }),
+      ).expect(400);
+      expect(res.body).toEqual({
+        statusCode: 400,
+        code: 'PAYMENTS_TOTAL_MISMATCH',
+        message: 'Los pagos tienen que sumar $ 39.150',
+      });
+      await nothingSaved();
+    });
+
+    it('el preview con CARD da lo mismo que cobra la venta con crédito (CA-08.6)', async () => {
+      const preview = await http()
+        .post('/api/sales/preview')
+        .set('Authorization', `Bearer ${employee}`)
+        .send({ items: body({}).items, priceList: 'CARD' })
+        .expect(200);
+      const sale = await sell(
+        employee,
+        body({ method: 'CREDIT', amount: preview.body.total, installments: 6 }),
+      ).expect(201);
+      expect(sale.body.total).toBe(preview.body.total);
+      expect(
+        sale.body.items.map((i: { unitPrice: number }) => i.unitPrice),
+      ).toEqual(
+        preview.body.items.map((i: { unitPrice: number }) => i.unitPrice),
+      );
     });
   });
 

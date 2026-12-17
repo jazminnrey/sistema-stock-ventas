@@ -1,5 +1,5 @@
-import { Prisma, PriceList } from '@prisma/client';
-import { sum, unitPriceFor } from './pricing.js';
+import { PaymentMethod, Prisma, PriceList } from '@prisma/client';
+import { priceListFor, sum, unitPriceFor } from './pricing.js';
 
 const d = (v: string | number) => new Prisma.Decimal(v);
 const remera = { cashPrice: d(10000), cardPrice: d(13500), promoPrice: null };
@@ -38,5 +38,30 @@ describe('sum', () => {
 
   it('sin valores da 0', () => {
     expect(sum([]).toString()).toBe('0');
+  });
+});
+
+describe('priceListFor', () => {
+  it('efectivo, débito, transferencia y QR: lista CASH', () => {
+    for (const method of [
+      PaymentMethod.CASH,
+      PaymentMethod.DEBIT,
+      PaymentMethod.TRANSFER,
+      PaymentMethod.QR,
+    ]) {
+      expect(priceListFor([{ method }])).toBe(PriceList.CASH);
+    }
+  });
+
+  it('con un pago con crédito, toda la venta va a CARD', () => {
+    expect(priceListFor([{ method: PaymentMethod.CREDIT }])).toBe(
+      PriceList.CARD,
+    );
+    expect(
+      priceListFor([
+        { method: PaymentMethod.CASH },
+        { method: PaymentMethod.CREDIT },
+      ]),
+    ).toBe(PriceList.CARD);
   });
 });

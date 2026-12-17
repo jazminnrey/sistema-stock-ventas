@@ -53,7 +53,7 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-/** Los `code` de error de la API (contrato S1 §5.1 y S2 §5). */
+/** Los `code` de error de la API (contrato S1 §5.1, S2 §5 y S3 §5). */
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'INVALID_CREDENTIALS'
@@ -77,6 +77,12 @@ export type ErrorCode =
   | 'VARIANT_EXISTS'
   | 'VARIANT_NOT_FOUND'
   | 'VARIANT_HAS_STOCK'
+  // Sprint 3
+  | 'VARIANT_NOT_AVAILABLE'
+  | 'DUPLICATE_ITEM'
+  | 'INSUFFICIENT_STOCK'
+  | 'PAYMENTS_TOTAL_MISMATCH'
+  | 'SALE_NOT_FOUND'
 
 /** Cuerpo de todo error de la API (contrato S1 §5). */
 export interface ApiErrorBody {

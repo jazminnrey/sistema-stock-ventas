@@ -1,0 +1,90 @@
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import type { ProductOwner, ProductPublic } from '@/shared/api/catalog'
+import { api } from '@/shared/api/client'
+import type { CreateSaleBody, Page, Sale, SaleItemInput, SalePreview, SaleSummary } from './types'
+
+/** Llamadas de ventas (contrato S3 §3) y lo de prendas que usa la venta (contrato S2 §3.3). */
+
+type Product = ProductPublic | ProductOwner
+
+/** Buscar prendas por nombre o código para el carrito (S2 §3.3.1). Solo trae las activas. */
+export function useProductSearch(q: string) {
+  return useQuery({
+    queryKey: ['products', 'sale-search', q],
+    queryFn: async () =>
+      (await api.get<Page<Product>>('/products', { params: { q, pageSize: 10 } })).data,
+    enabled: q !== '',
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** La prenda elegida, con el stock de cada talle al día (S2 §3.3.2). */
+export function useProduct(id: number | null) {
+  return useQuery({
+    queryKey: ['products', id],
+    queryFn: async () => (await api.get<Product>(`/products/${id}`)).data,
+    enabled: id !== null,
+    retry: false,
+  })
+}
+
+/**
+ * Precios y total del carrito, calculados por el backend (§3.1). HU-07 cobra a precio efectivo.
+ * Cambia cada vez que cambia el carrito.
+ */
+export function usePreview(items: SaleItemInput[]) {
+  return useQuery({
+    queryKey: ['sales', 'preview', items],
+    queryFn: async () =>
+      (await api.post<SalePreview>('/sales/preview', { items, priceList: 'CASH' })).data,
+    enabled: items.length > 0,
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
+/** POST /sales (§3.2). Después de vender cambian el stock y las ventas del día. */
+export function useCreateSale() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: CreateSaleBody) => (await api.post<Sale>('/sales', body)).data,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      void queryClient.invalidateQueries({ queryKey: ['sales'] })
+    },
+  })
+}
+
+const PAGE_SIZE = 30
+
+/** GET /sales (§3.3): las de un día, de a 30. */
+export function useSalesOfDay(date: string) {
+  return useInfiniteQuery({
+    queryKey: ['sales', 'list', date],
+    queryFn: async ({ pageParam }) =>
+      (
+        await api.get<Page<SaleSummary>>('/sales', {
+          params: { date, page: pageParam, pageSize: PAGE_SIZE },
+        })
+      ).data,
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** GET /sales/:id (§3.4). */
+export function useSale(id: number) {
+  return useQuery({
+    queryKey: ['sales', 'detail', id],
+    queryFn: async () => (await api.get<Sale>(`/sales/${id}`)).data,
+    retry: false,
+  })
+}

@@ -8,6 +8,7 @@ import { createValidationPipe } from './common/validation.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProductsModule } from './products/products.module.js';
+import { SalesModule } from './sales/sales.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -21,6 +22,7 @@ import { UsersModule } from './users/users.module.js';
     CatalogModule,
     ProductsModule,
     SettingsModule,
+    SalesModule,
   ],
   providers: [
     // Registrados acá (y no en main.ts) para que la app y los e2e usen lo mismo.

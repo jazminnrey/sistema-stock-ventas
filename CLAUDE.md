@@ -183,11 +183,13 @@ Si dudás, manda el contrato del sprint y, para lo que el contrato todavía no c
 **Precios (RF-07, RF-17, RF-18)**
 - Cada prenda tiene precio **efectivo**, **tarjeta** y **promo** (opcional), más el costo.
 - **Precio efectivo:** efectivo, débito, transferencia y QR.
-- **Precio tarjeta:** crédito (1 o 3 cuotas) y, en la etapa 2, venta a cuenta (fiado).
+- **Precio tarjeta:** crédito (1, 3 o 6 cuotas, todas al mismo precio, sin recargo extra por cuotas) y, en la
+  etapa 2, venta a cuenta (fiado).
 - El precio tarjeta sale de efectivo + recargo. El recargo es **35% por defecto** (`store_settings`) pero la
   jefa lo cambia por carga (la última fue 28%): por eso cada prenda guarda su `cardSurchargePct`.
 - El **precio promo** lo fija la jefa. **No hay descuentos en el momento** de la venta.
-- **Pendiente:** precio en pago mixto con crédito y si 3 cuotas lleva otro recargo. No lo decidas.
+- Con promo: los medios a precio efectivo cobran la promo; el crédito cobra el precio tarjeta normal.
+- **No hay vales ni gift cards** como medio de pago.
 
 **Stock (RF-10 a RF-14, RNF-08)**
 - El stock es por **variante** = prenda + talle + color. Talles: letras, números hasta el 60, talle único.
@@ -199,7 +201,8 @@ Si dudás, manda el contrato del sprint y, para lo que el contrato todavía no c
 **Ventas (RF-20 a RF-25)**
 - Una venta se guarda **entera o no se guarda**: detalle, pagos y descuento de stock en una transacción.
 - La línea guarda el **precio cobrado**; cambiar precios después no altera ventas viejas (RF-20).
-- **Pago mixto:** varios `SalePayment`; la suma tiene que dar el total exacto (RF-24).
+- **Pago mixto:** varios `SalePayment`; la suma tiene que dar el total exacto (RF-24). Si uno de los pagos es
+  con crédito, **toda la venta va a precio tarjeta**.
 - **Anular** es solo de la jefa, con motivo; devuelve el stock con movimientos `SALE_VOID` (RF-25).
 
 **Nada se borra (RF-03, RF-09, RNF-09)**

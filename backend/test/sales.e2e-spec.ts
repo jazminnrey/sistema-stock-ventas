@@ -1,0 +1,816 @@
+import type { INestApplication } from '@nestjs/common';
+import { SaleStatus, UserRole } from '@prisma/client';
+import request from 'supertest';
+import type { PrismaService } from '../src/prisma/prisma.service.js';
+import {
+  createTestApp,
+  createUser,
+  PASSWORD,
+  resetDatabase,
+  seedCatalog,
+} from './e2e-app.js';
+
+// HU-07: registrar una venta que descuenta el stock (RF-20 a RF-22; contrato S3 §3.2 a §3.4).
+describe('Ventas (HU-07)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let owner: string;
+  let employee: string;
+  let ownerId: number;
+  let employeeId: number;
+  let sizes: Record<string, number>;
+  let category: number;
+  /** Variantes por nombre corto. */
+  let v: Record<string, number>;
+
+  beforeAll(async () => {
+    ({ app, prisma } = await createTestApp());
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const http = () => request(app.getHttpServer());
+  const sell = (token: string, body: object) =>
+    http()
+      .post('/api/sales')
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+  const get = (token: string, path: string) =>
+    http().get(path).set('Authorization', `Bearer ${token}`);
+  const cash = (amount: number) => [{ method: 'CASH', amount }];
+
+  async function login(username: string) {
+    const res = await http()
+      .post('/api/auth/login')
+      .send({ username, password: PASSWORD });
+    return res.body.accessToken as string;
+  }
+
+  /** Prenda con sus variantes, directo en la base (datos ficticios). Devuelve los ids de las variantes. */
+  async function product(
+    code: string,
+    name: string,
+    prices: { cash: number; card?: number; promo?: number },
+    variants: {
+      size: string;
+      color?: string;
+      stock: number;
+      active?: boolean;
+    }[],
+    active = true,
+  ) {
+    const created = await prisma.product.create({
+      data: {
+        code,
+        name,
+        categoryId: category,
+        cost: 5000,
+        cashPrice: prices.cash,
+        cardPrice: prices.card ?? prices.cash * 1.35,
+        promoPrice: prices.promo ?? null,
+        cardSurchargePct: 35,
+        active,
+        variants: {
+          create: variants.map((x) => ({
+            sizeId: sizes[x.size],
+            color: x.color ?? '',
+            stock: x.stock,
+            active: x.active ?? true,
+          })),
+        },
+      },
+      include: { variants: { orderBy: { id: 'asc' } } },
+    });
+    return created.variants.map((x) => x.id);
+  }
+
+  async function nothingSaved() {
+    expect(await prisma.sale.count()).toBe(0);
+    expect(await prisma.saleItem.count()).toBe(0);
+    expect(await prisma.salePayment.count()).toBe(0);
+    expect(await prisma.stockMovement.count()).toBe(0);
+  }
+
+  const stockOf = async (id: number) =>
+    (await prisma.productVariant.findUniqueOrThrow({ where: { id } })).stock;
+
+  beforeEach(async () => {
+    await resetDatabase(prisma);
+    await seedCatalog(prisma);
+    ownerId = (await createUser(prisma, 'jefa', UserRole.OWNER)).id;
+    employeeId = (await createUser(prisma, 'zoe', UserRole.EMPLOYEE)).id;
+    owner = await login('jefa');
+    employee = await login('zoe');
+    sizes = Object.fromEntries(
+      (await prisma.size.findMany()).map((s) => [s.label, s.id]),
+    );
+    category = (await prisma.category.create({ data: { name: 'Remeras' } })).id;
+
+    const [sNegro, mNegro, lRojo] = await product(
+      'R-02',
+      'Remera lisa',
+      { cash: 10000, card: 13500 },
+      [
+        { size: 'S', color: 'Negro', stock: 3 },
+        { size: 'M', color: 'Negro', stock: 1 },
+        { size: 'L', color: 'Rojo', stock: 0, active: false },
+      ],
+    );
+    const [top] = await product(
+      'T-01',
+      'Top promo',
+      { cash: 9000, card: 12150, promo: 8000 },
+      [{ size: 'Único', stock: 5 }],
+    );
+    const [viejo] = await product(
+      'V-01',
+      'Vestido viejo',
+      { cash: 20000 },
+      [{ size: 'S', stock: 7 }],
+      false,
+    );
+    v = { sNegro, mNegro, lRojo, top, viejo };
+  });
+
+  describe('POST /sales/preview', () => {
+    const preview = (token: string, body: object) =>
+      http()
+        .post('/api/sales/preview')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+
+    it('calcula precios, total y stock de cada línea sin guardar nada, para las dos (§3.1)', async () => {
+      for (const token of [owner, employee]) {
+        const res = await preview(token, {
+          items: [
+            { variantId: v.sNegro, quantity: 2 },
+            { variantId: v.top, quantity: 1 },
+          ],
+          priceList: 'CASH',
+        }).expect(200);
+        expect(res.body).toEqual({
+          priceList: 'CASH',
+          items: [
+            {
+              variantId: v.sNegro,
+              product: {
+                id: expect.any(Number),
+                code: 'R-02',
+                name: 'Remera lisa',
+              },
+              size: { id: sizes.S, label: 'S' },
+              color: 'Negro',
+              quantity: 2,
+              unitPrice: 10000,
+              lineTotal: 20000,
+              available: 3,
+            },
+            {
+              variantId: v.top,
+              product: {
+                id: expect.any(Number),
+                code: 'T-01',
+                name: 'Top promo',
+              },
+              size: { id: sizes['Único'], label: 'Único' },
+              color: '',
+              quantity: 1,
+              unitPrice: 8000,
+              lineTotal: 8000,
+              available: 5,
+            },
+          ],
+          total: 28000,
+        });
+        expect(JSON.stringify(res.body)).not.toMatch(/cost|cardSurchargePct/i);
+      }
+      await nothingSaved();
+      expect(await stockOf(v.sNegro)).toBe(3);
+    });
+
+    it('con CARD usa el precio tarjeta, aunque tenga promo', async () => {
+      const res = await preview(employee, {
+        items: [
+          { variantId: v.sNegro, quantity: 1 },
+          { variantId: v.top, quantity: 2 },
+        ],
+        priceList: 'CARD',
+      }).expect(200);
+      expect(res.body.priceList).toBe('CARD');
+      expect(
+        res.body.items.map((i: { unitPrice: number }) => i.unitPrice),
+      ).toEqual([13500, 12150]);
+      expect(res.body.total).toBe(37800);
+    });
+
+    it('responde los mismos errores de las líneas que la venta', async () => {
+      let res = await preview(owner, {
+        items: [{ variantId: v.lRojo, quantity: 1 }],
+        priceList: 'CASH',
+      }).expect(400);
+      expect(res.body.code).toBe('VARIANT_NOT_AVAILABLE');
+
+      res = await preview(owner, {
+        items: [
+          { variantId: v.top, quantity: 1 },
+          { variantId: v.top, quantity: 2 },
+        ],
+        priceList: 'CASH',
+      }).expect(400);
+      expect(res.body.code).toBe('DUPLICATE_ITEM');
+
+      res = await preview(owner, {
+        items: [{ variantId: v.mNegro, quantity: 2 }],
+        priceList: 'CASH',
+      }).expect(409);
+      expect(res.body).toEqual({
+        statusCode: 409,
+        code: 'INSUFFICIENT_STOCK',
+        message: 'No alcanza el stock de Remera lisa talle M Negro: quedan 1',
+      });
+
+      for (const body of [
+        { items: [], priceList: 'CASH' },
+        { items: [{ variantId: v.top, quantity: 1 }] },
+        { items: [{ variantId: v.top, quantity: 1 }], priceList: 'PROMO' },
+        { items: [{ variantId: v.top, quantity: 0 }], priceList: 'CASH' },
+        {
+          items: [{ variantId: v.top, quantity: 1 }],
+          priceList: 'CASH',
+          payments: [],
+        },
+      ]) {
+        res = await preview(owner, body).expect(400);
+        expect(res.body.code).toBe('VALIDATION_ERROR');
+      }
+      await nothingSaved();
+    });
+
+    it('pide sesión', async () => {
+      await http()
+        .post('/api/sales/preview')
+        .send({ items: [{ variantId: v.top, quantity: 1 }], priceList: 'CASH' })
+        .expect(401);
+    });
+  });
+
+  describe('POST /sales', () => {
+    it('la jefa y la empleada cargan una venta; el sistema pone usuaria y fecha y descuenta el stock (CA-07.1, 07.2)', async () => {
+      const before = Date.now();
+      const res = await sell(owner, {
+        items: [
+          { variantId: v.sNegro, quantity: 2 },
+          { variantId: v.top, quantity: 1 },
+        ],
+        payments: [{ method: 'DEBIT', amount: 28000, reference: '  0042 ' }],
+      }).expect(201);
+
+      expect(res.body).toEqual({
+        id: expect.any(Number),
+        channel: 'STORE',
+        status: 'COMPLETED',
+        priceList: 'CASH',
+        total: 28000,
+        notes: null,
+        seller: { id: ownerId, name: 'jefa' },
+        createdAt: expect.any(String),
+        items: [
+          {
+            id: expect.any(Number),
+            variantId: v.sNegro,
+            product: {
+              id: expect.any(Number),
+              code: 'R-02',
+              name: 'Remera lisa',
+            },
+            size: { id: sizes.S, label: 'S' },
+            color: 'Negro',
+            quantity: 2,
+            unitPrice: 10000,
+            lineTotal: 20000,
+          },
+          {
+            id: expect.any(Number),
+            variantId: v.top,
+            product: {
+              id: expect.any(Number),
+              code: 'T-01',
+              name: 'Top promo',
+            },
+            size: { id: sizes['Único'], label: 'Único' },
+            color: '',
+            quantity: 1,
+            unitPrice: 8000,
+            lineTotal: 8000,
+          },
+        ],
+        payments: [
+          {
+            id: expect.any(Number),
+            method: 'DEBIT',
+            amount: 28000,
+            installments: null,
+            reference: '0042',
+          },
+        ],
+        voidedAt: null,
+        voidedBy: null,
+        voidReason: null,
+      });
+      const createdAt = new Date(res.body.createdAt).getTime();
+      expect(createdAt).toBeGreaterThanOrEqual(before - 1000);
+      expect(createdAt).toBeLessThanOrEqual(Date.now() + 1000);
+      expect(await stockOf(v.sNegro)).toBe(1);
+      expect(await stockOf(v.top)).toBe(4);
+
+      const byEmployee = await sell(employee, {
+        items: [{ variantId: v.sNegro, quantity: 1 }],
+        payments: [{ method: 'QR', amount: 10000 }],
+      }).expect(201);
+      expect(byEmployee.body.seller).toEqual({ id: employeeId, name: 'zoe' });
+      expect(await stockOf(v.sNegro)).toBe(0);
+    });
+
+    it('acepta efectivo, débito, transferencia y QR', async () => {
+      for (const method of ['CASH', 'DEBIT', 'TRANSFER', 'QR']) {
+        const res = await sell(employee, {
+          items: [{ variantId: v.top, quantity: 1 }],
+          payments: [{ method, amount: 8000 }],
+        }).expect(201);
+        expect(res.body.payments[0].method).toBe(method);
+      }
+      expect(await stockOf(v.top)).toBe(1);
+    });
+
+    it('la usuaria y la fecha no se pueden mandar (CA-07.1)', async () => {
+      for (const extra of [
+        { sellerId: employeeId },
+        { createdAt: '2020-01-01T00:00:00Z' },
+        { priceList: 'CARD' },
+        { total: 1 },
+      ]) {
+        await sell(owner, {
+          items: [{ variantId: v.top, quantity: 1 }],
+          payments: cash(8000),
+          ...extra,
+        }).expect(400);
+      }
+      await nothingSaved();
+    });
+
+    it('cada línea deja un movimiento SALE con cantidad negativa, stock resultante, usuaria y la venta (CA-07.5)', async () => {
+      const res = await sell(employee, {
+        items: [
+          { variantId: v.top, quantity: 2 },
+          { variantId: v.sNegro, quantity: 3 },
+        ],
+        payments: cash(46000),
+      }).expect(201);
+      const movements = await prisma.stockMovement.findMany({
+        orderBy: { variantId: 'asc' },
+      });
+      expect(movements).toEqual(
+        [
+          { variantId: v.sNegro, quantity: -3, stockAfter: 0 },
+          { variantId: v.top, quantity: -2, stockAfter: 3 },
+        ]
+          .sort((a, b) => a.variantId - b.variantId)
+          .map((m) =>
+            expect.objectContaining({
+              ...m,
+              type: 'SALE',
+              userId: employeeId,
+              saleId: res.body.id,
+              reason: `Venta #${res.body.id}`,
+              createdAt: expect.any(Date),
+            }),
+          ),
+      );
+    });
+
+    it('si no alcanza el stock responde 409 con lo que queda y no guarda nada (CA-07.3, 07.4)', async () => {
+      let res = await sell(employee, {
+        items: [
+          { variantId: v.sNegro, quantity: 1 },
+          { variantId: v.mNegro, quantity: 2 },
+        ],
+        payments: cash(30000),
+      }).expect(409);
+      expect(res.body).toEqual({
+        statusCode: 409,
+        code: 'INSUFFICIENT_STOCK',
+        message: 'No alcanza el stock de Remera lisa talle M Negro: quedan 1',
+      });
+
+      // Sin color, no se agrega nada después del talle.
+      res = await sell(employee, {
+        items: [{ variantId: v.top, quantity: 6 }],
+        payments: cash(48000),
+      }).expect(409);
+      expect(res.body.message).toBe(
+        'No alcanza el stock de Top promo talle Único: quedan 5',
+      );
+
+      await nothingSaved();
+      expect(await stockOf(v.sNegro)).toBe(3);
+      expect(await stockOf(v.mNegro)).toBe(1);
+      expect(await stockOf(v.top)).toBe(5);
+    });
+
+    it('dos ventas a la vez de la última unidad: una se guarda y la otra recibe 409 (CA-07.3, §8 #12)', async () => {
+      const body = {
+        items: [
+          { variantId: v.sNegro, quantity: 1 },
+          { variantId: v.mNegro, quantity: 1 },
+        ],
+        payments: cash(20000),
+      };
+      // La otra en orden inverso: con el bloqueo por id no se traban.
+      const reversed = { ...body, items: [...body.items].reverse() };
+      const results = await Promise.all([
+        sell(owner, body),
+        sell(employee, reversed),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(await stockOf(v.mNegro)).toBe(0);
+      expect(await stockOf(v.sNegro)).toBe(2);
+      expect(await prisma.sale.count()).toBe(1);
+      expect(await prisma.stockMovement.count()).toBe(2);
+    });
+
+    it('los pagos tienen que sumar exacto el total, en pesos; si no, no guarda nada (CA-07.4)', async () => {
+      let res = await sell(owner, {
+        items: [
+          { variantId: v.sNegro, quantity: 2 },
+          { variantId: v.top, quantity: 1 },
+        ],
+        payments: cash(27999.99),
+      }).expect(400);
+      expect(res.body).toEqual({
+        statusCode: 400,
+        code: 'PAYMENTS_TOTAL_MISMATCH',
+        message: 'Los pagos tienen que sumar $ 28.000',
+      });
+
+      const [conCentavos] = await product('C-01', 'Media', { cash: 1234.5 }, [
+        { size: 'Único', stock: 2 },
+      ]);
+      res = await sell(owner, {
+        items: [{ variantId: conCentavos, quantity: 1 }],
+        payments: cash(1234),
+      }).expect(400);
+      expect(res.body.message).toBe('Los pagos tienen que sumar $ 1.234,50');
+      await nothingSaved();
+
+      // Con centavos exactos, sí.
+      res = await sell(owner, {
+        items: [{ variantId: conCentavos, quantity: 2 }],
+        payments: cash(2469),
+      }).expect(201);
+      expect(res.body.total).toBe(2469);
+      expect(res.body.items[0].unitPrice).toBe(1234.5);
+    });
+
+    it('no vende prendas ni talles dados de baja, ni variantes que no existen (CA-07.7)', async () => {
+      for (const variantId of [v.lRojo, v.viejo, 999999]) {
+        const res = await sell(owner, {
+          items: [
+            { variantId: v.top, quantity: 1 },
+            { variantId, quantity: 1 },
+          ],
+          payments: cash(28000),
+        }).expect(400);
+        expect(res.body).toEqual({
+          statusCode: 400,
+          code: 'VARIANT_NOT_AVAILABLE',
+          message: 'Esa prenda o talle ya no está disponible',
+        });
+      }
+      await nothingSaved();
+    });
+
+    it('la misma variante en dos líneas: 400 DUPLICATE_ITEM', async () => {
+      const res = await sell(owner, {
+        items: [
+          { variantId: v.top, quantity: 1 },
+          { variantId: v.top, quantity: 1 },
+        ],
+        payments: cash(16000),
+      }).expect(400);
+      expect(res.body).toEqual({
+        statusCode: 400,
+        code: 'DUPLICATE_ITEM',
+        message: 'Esa prenda y talle ya están en la venta',
+      });
+      await nothingSaved();
+    });
+
+    it('guarda el precio cobrado: si después cambia el precio, la venta no cambia (CA-07.6)', async () => {
+      const res = await sell(owner, {
+        items: [{ variantId: v.top, quantity: 2 }],
+        payments: cash(16000),
+      }).expect(201);
+      await prisma.product.updateMany({
+        data: { cashPrice: 50000, promoPrice: null },
+      });
+      const again = await get(owner, `/api/sales/${res.body.id}`).expect(200);
+      expect(again.body.total).toBe(16000);
+      expect(again.body.items[0]).toMatchObject({
+        unitPrice: 8000,
+        lineTotal: 16000,
+      });
+    });
+
+    it('valida el cuerpo con mensajes en castellano', async () => {
+      const item = { variantId: v.top, quantity: 1 };
+      const cases: [object, string][] = [
+        [{ items: [], payments: cash(1) }, 'Agregá al menos una prenda'],
+        [{ payments: cash(1) }, 'Agregá al menos una prenda'],
+        [
+          {
+            items: Array.from({ length: 51 }, (_, i) => ({
+              variantId: i + 1,
+              quantity: 1,
+            })),
+            payments: cash(1),
+          },
+          'La venta puede tener hasta 50 líneas',
+        ],
+        [
+          { items: [{ ...item, quantity: 0 }], payments: cash(1) },
+          'La cantidad tiene que ser un entero de 1 a 999',
+        ],
+        [
+          { items: [{ ...item, quantity: 1000 }], payments: cash(1) },
+          'La cantidad tiene que ser un entero de 1 a 999',
+        ],
+        [
+          { items: [{ ...item, quantity: 1.5 }], payments: cash(1) },
+          'La cantidad tiene que ser un entero de 1 a 999',
+        ],
+        [
+          { items: [{ variantId: 'x', quantity: 1 }], payments: cash(1) },
+          'Elegí una prenda y talle válidos',
+        ],
+        [{ items: [item], payments: [] }, 'Elegí el medio de pago'],
+        [
+          {
+            items: [item],
+            payments: [...cash(4000), { method: 'QR', amount: 4000 }],
+          },
+          'Por ahora la venta se cobra con un solo medio de pago',
+        ],
+        [
+          {
+            items: [item],
+            payments: [{ method: 'CREDIT', amount: 8000, installments: 1 }],
+          },
+          'El medio de pago tiene que ser efectivo, débito, transferencia o QR',
+        ],
+        [
+          { items: [item], payments: [{ method: 'VOUCHER', amount: 8000 }] },
+          'El medio de pago tiene que ser efectivo, débito, transferencia o QR',
+        ],
+        [
+          {
+            items: [item],
+            payments: [{ method: 'CASH', amount: 8000, installments: 1 }],
+          },
+          'Las cuotas son solo para el pago con crédito',
+        ],
+        [
+          { items: [item], payments: cash(-1) },
+          'El monto tiene que ser mayor que 0',
+        ],
+        [
+          { items: [item], payments: cash(0) },
+          'El monto tiene que ser mayor que 0',
+        ],
+        [
+          { items: [item], payments: cash(8000.001) },
+          'El monto tiene que ser un número con hasta 2 decimales',
+        ],
+        [
+          {
+            items: [item],
+            payments: [
+              { method: 'CASH', amount: 8000, reference: 'x'.repeat(61) },
+            ],
+          },
+          'La referencia puede tener hasta 60 caracteres',
+        ],
+      ];
+      for (const [body, message] of cases) {
+        const res = await sell(employee, body).expect(400);
+        expect(res.body.code).toBe('VALIDATION_ERROR');
+        expect(res.body.message).toContain(message);
+      }
+      await nothingSaved();
+    });
+
+    it('pide sesión', async () => {
+      await http()
+        .post('/api/sales')
+        .send({
+          items: [{ variantId: v.top, quantity: 1 }],
+          payments: cash(8000),
+        })
+        .expect(401);
+      await nothingSaved();
+    });
+
+    it('una venta de 50 líneas responde en 3 segundos o menos (CA-07.9, RNF-02)', async () => {
+      const ids: number[] = [];
+      for (let i = 0; i < 50; i++) {
+        ids.push(
+          ...(await product(`P-${i}`, `Prenda ${i}`, { cash: 1000 }, [
+            { size: 'M', stock: 10 },
+          ])),
+        );
+      }
+      const start = Date.now();
+      const res = await sell(employee, {
+        items: ids.map((variantId) => ({ variantId, quantity: 2 })),
+        payments: cash(100000),
+      }).expect(201);
+      expect(Date.now() - start).toBeLessThanOrEqual(3000);
+      expect(res.body.items).toHaveLength(50);
+      expect(await prisma.stockMovement.count()).toBe(50);
+    });
+  });
+
+  describe('GET /sales y GET /sales/:id', () => {
+    /**
+     * Venta directo en la base, con fecha elegida. Un paso por tabla: el create anidado con dos relaciones
+     * manda consultas en paralelo por la misma conexión (aviso de pg).
+     */
+    async function saleAt(
+      createdAt: string,
+      opts: { voided?: boolean; sellerId?: number; quantity?: number } = {},
+    ) {
+      const quantity = opts.quantity ?? 1;
+      const sale = await prisma.sale.create({
+        data: {
+          priceList: 'CASH',
+          total: 8000 * quantity,
+          sellerId: opts.sellerId ?? ownerId,
+          createdAt: new Date(createdAt),
+          ...(opts.voided && {
+            status: SaleStatus.VOIDED,
+            voidedAt: new Date(createdAt),
+            voidedById: ownerId,
+            voidReason: 'Cambio de talle',
+          }),
+        },
+      });
+      await prisma.saleItem.create({
+        data: {
+          saleId: sale.id,
+          variantId: v.top,
+          quantity,
+          unitPrice: 8000,
+          lineTotal: 8000 * quantity,
+        },
+      });
+      await prisma.salePayment.createMany({
+        data: [
+          { saleId: sale.id, method: 'CASH', amount: 4000 * quantity },
+          { saleId: sale.id, method: 'TRANSFER', amount: 4000 * quantity },
+        ],
+      });
+      return sale;
+    }
+
+    it('lista las del día en hora de Argentina, la más nueva primero, con las anuladas; las dos ven las de todas', async () => {
+      // 09/12 23:30 en Argentina = 10/12 02:30 UTC.
+      const late = await saleAt('2026-12-10T02:30:00Z', { quantity: 3 });
+      const voided = await saleAt('2026-12-09T15:00:00Z', {
+        voided: true,
+        sellerId: employeeId,
+      });
+      const early = await saleAt('2026-12-09T03:00:00Z'); // 00:00 del 09/12
+      await saleAt('2026-12-09T02:59:59Z'); // 08/12 23:59:59
+      await saleAt('2026-12-10T03:00:00Z'); // 10/12 00:00
+
+      for (const token of [owner, employee]) {
+        const res = await get(token, '/api/sales?date=2026-12-09').expect(200);
+        expect(res.body).toMatchObject({ total: 3, page: 1, pageSize: 30 });
+        expect(res.body.items.map((s: { id: number }) => s.id)).toEqual([
+          late.id,
+          voided.id,
+          early.id,
+        ]);
+        expect(res.body.items[0]).toEqual({
+          id: late.id,
+          channel: 'STORE',
+          status: 'COMPLETED',
+          total: 24000,
+          seller: { id: ownerId, name: 'jefa' },
+          createdAt: '2026-12-10T02:30:00.000Z',
+          itemCount: 3,
+          methods: ['CASH', 'TRANSFER'],
+        });
+        expect(res.body.items[1]).toMatchObject({
+          status: 'VOIDED',
+          seller: { id: employeeId, name: 'zoe' },
+        });
+      }
+    });
+
+    it('sin fecha, las de hoy', async () => {
+      await saleAt('2026-01-01T15:00:00Z');
+      const res = await sell(employee, {
+        items: [{ variantId: v.top, quantity: 1 }],
+        payments: cash(8000),
+      }).expect(201);
+      const list = await get(owner, '/api/sales').expect(200);
+      expect(list.body.items.map((s: { id: number }) => s.id)).toEqual([
+        res.body.id,
+      ]);
+    });
+
+    it('pagina', async () => {
+      for (let h = 10; h < 15; h++) await saleAt(`2026-12-09T${h}:00:00Z`);
+      const res = await get(
+        owner,
+        '/api/sales?date=2026-12-09&page=2&pageSize=2',
+      ).expect(200);
+      expect(res.body).toMatchObject({ total: 5, page: 2, pageSize: 2 });
+      expect(
+        res.body.items.map((s: { createdAt: string }) => s.createdAt),
+      ).toEqual(['2026-12-09T12:00:00.000Z', '2026-12-09T11:00:00.000Z']);
+    });
+
+    it('valida la fecha y el paginado', async () => {
+      for (const q of [
+        'date=2026-13-01',
+        'date=2026-02-30',
+        'date=16/12/2026',
+        'date=2026-12-9',
+        'page=0',
+        'pageSize=101',
+        'pageSize=x',
+      ]) {
+        const res = await get(owner, `/api/sales?${q}`).expect(400);
+        expect(res.body.code).toBe('VALIDATION_ERROR');
+      }
+    });
+
+    it('el detalle trae líneas y pagos; si no existe, 404 SALE_NOT_FOUND', async () => {
+      const sale = await saleAt('2026-12-09T15:00:00Z', { voided: true });
+      const res = await get(employee, `/api/sales/${sale.id}`).expect(200);
+      expect(res.body).toMatchObject({
+        id: sale.id,
+        status: 'VOIDED',
+        voidedAt: '2026-12-09T15:00:00.000Z',
+        voidedBy: { id: ownerId, name: 'jefa' },
+        voidReason: 'Cambio de talle',
+        items: [
+          { variantId: v.top, quantity: 1, unitPrice: 8000, lineTotal: 8000 },
+        ],
+        payments: [
+          { method: 'CASH', amount: 4000, installments: null, reference: null },
+          {
+            method: 'TRANSFER',
+            amount: 4000,
+            installments: null,
+            reference: null,
+          },
+        ],
+      });
+
+      const missing = await get(owner, '/api/sales/99999').expect(404);
+      expect(missing.body).toEqual({
+        statusCode: 404,
+        code: 'SALE_NOT_FOUND',
+        message: 'No existe esa venta',
+      });
+      await get(owner, '/api/sales/abc').expect(400);
+    });
+
+    it('ninguna respuesta de ventas lleva costo ni % de recargo, para ninguna de las dos (CA-07.10, RF-19)', async () => {
+      for (const token of [owner, employee]) {
+        const created = await sell(token, {
+          items: [{ variantId: v.top, quantity: 1 }],
+          payments: cash(8000),
+        }).expect(201);
+        const list = await get(token, '/api/sales').expect(200);
+        const detail = await get(token, `/api/sales/${created.body.id}`).expect(
+          200,
+        );
+        for (const body of [created.body, list.body, detail.body]) {
+          const json = JSON.stringify(body);
+          expect(json).not.toMatch(
+            /cost|cardSurchargePct|cardPrice|cashPrice/i,
+          );
+        }
+      }
+    });
+
+    it('pide sesión', async () => {
+      await http().get('/api/sales').expect(401);
+      await http().get('/api/sales/1').expect(401);
+    });
+  });
+});

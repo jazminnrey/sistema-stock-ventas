@@ -44,13 +44,18 @@ export function useProduct(id: number | null) {
 
 /**
  * Precios y total del carrito con la lista del medio elegido, calculados por el backend (§3.1). Se vuelve
- * a pedir cada vez que cambia el carrito, la lista o las cuotas (con cuotas trae el valor de cada una).
+ * a pedir cada vez que cambia el carrito, la lista o las cuotas (con cuotas trae el valor de cada una; en un
+ * pago mixto, sobre `creditAmount`, lo que va con crédito).
  */
-export function usePreview(items: SaleItemInput[], priceList: PriceList, installments?: number) {
+export function usePreview(
+  items: SaleItemInput[],
+  priceList: PriceList,
+  credit?: { installments: number; creditAmount?: number },
+) {
   return useQuery({
-    queryKey: ['sales', 'preview', priceList, installments, items],
+    queryKey: ['sales', 'preview', priceList, credit, items],
     queryFn: async () =>
-      (await api.post<SalePreview>('/sales/preview', { items, priceList, installments })).data,
+      (await api.post<SalePreview>('/sales/preview', { items, priceList, ...credit })).data,
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     retry: false,

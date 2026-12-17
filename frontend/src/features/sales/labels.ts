@@ -1,4 +1,4 @@
-import type { PaymentMethod, PriceList } from './types'
+import type { PaymentMethod } from './types'
 
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
@@ -20,13 +20,6 @@ export const installmentsText = (n: number) => (n === 1 ? '1 cuota' : `${n} cuot
 
 /** "Crédito en 1 cuota" o "Crédito en 3 cuotas". El valor de la cuota va al lado, en la columna del monto. */
 export const creditText = (installments: number) => `Crédito en ${installmentsText(installments)}`
-
-/**
- * Qué lista de precios pide la pantalla al preview según el medio elegido (contrato S3 §3.2). Solo elige la
- * lista; los precios los calcula el backend.
- */
-export const priceListOf = (method: PaymentMethod): PriceList =>
-  method === 'CREDIT' ? 'CARD' : 'CASH'
 
 /** "M" o "M · Negro". */
 export const sizeAndColor = (size: string, color: string) => (color ? `${size} · ${color}` : size)

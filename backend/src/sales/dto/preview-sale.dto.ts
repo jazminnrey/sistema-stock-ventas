@@ -4,11 +4,16 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  Max,
   ValidateBy,
   ValidateNested,
   type ValidationArguments,
 } from 'class-validator';
 import { PriceList } from '@prisma/client';
+import { MAX_AMOUNT, MONEY } from '../../products/dto/create-product.dto.js';
 import { INSTALLMENTS, SaleItemInputDto } from './create-sale.dto.js';
 
 /** Opcional. Con CARD: 1, 3 o 6. Con CASH no van (son del crédito). */
@@ -25,6 +30,19 @@ function OptionalInstallments() {
         isCard(args!)
           ? 'Elegí 1, 3 o 6 cuotas'
           : 'Las cuotas son solo para el pago con crédito',
+    },
+  });
+}
+
+/** El campo solo va con la lista CARD (es del crédito). */
+function OnlyWithCard() {
+  return ValidateBy({
+    name: 'onlyWithCard',
+    validator: {
+      validate: (_value: unknown, args) =>
+        (args!.object as PreviewSaleDto).priceList === PriceList.CARD,
+      defaultMessage: () =>
+        'El monto con crédito es solo para el pago con crédito',
     },
   });
 }
@@ -46,4 +64,14 @@ export class PreviewSaleDto {
   /** Si vienen, el preview devuelve el valor de cada cuota (§8 #14). */
   @OptionalInstallments()
   installments?: number;
+
+  /** Pago mixto: lo que va con crédito. La cuota se calcula sobre esto (§3.1, §8 #14). Solo con CARD. */
+  @IsOptional()
+  @OnlyWithCard()
+  @IsNumber(MONEY, {
+    message: 'El monto tiene que ser un número con hasta 2 decimales',
+  })
+  @IsPositive({ message: 'El monto tiene que ser mayor que 0' })
+  @Max(MAX_AMOUNT, { message: 'El monto es demasiado grande' })
+  creditAmount?: number;
 }

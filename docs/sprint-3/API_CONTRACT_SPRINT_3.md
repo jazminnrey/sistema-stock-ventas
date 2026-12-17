@@ -1,6 +1,7 @@
 # Contrato de API — Sprint 3
 
-**Versión:** v3 (17/12/2026). v3: valor de cada cuota en el preview y en los pagos con crédito (§8 #14).
+**Versión:** v4 (17/12/2026). v4: `creditAmount` en el preview, para la cuota de un pago mixto (§8 #14).
+v3 (17/12/2026): valor de cada cuota en el preview y en los pagos con crédito (§8 #14).
 v2 (16/12/2026). Describe la API de HU-07 a HU-11 (ventas, medios de pago, pago mixto,
 anulación y ventas de Córdoba). Las decisiones de la §8 están aprobadas por jazmin y las preguntas a la
 clienta (§9) están contestadas. Cambios desde el borrador v1: sin vales ni gift cards; crédito en 1, 3 o 6
@@ -102,7 +103,7 @@ interface SalePreview {
   priceList: PriceList
   items: (Omit<SaleItem, 'id'> & { available: number })[]   // available = stock actual de la variante
   total: number
-  installmentAmount: number | null  // si se pidieron cuotas: total ÷ installments en pesos (§8 #14)
+  installmentAmount: number | null  // si se pidieron cuotas: (creditAmount o total) ÷ installments en pesos (§8 #14)
 }
 ```
 
@@ -122,6 +123,7 @@ precio lo decide el backend: el front no hace la cuenta.
 | `items` | `SaleItemInput[]` | obligatorio, de 1 a 50 líneas, sin repetir `variantId` |
 | `priceList` | `PriceList` | obligatorio |
 | `installments` | `1 \| 3 \| 6` | opcional, solo con `CARD`: devuelve `installmentAmount` (§8 #14). Con `CASH`: `VALIDATION_ERROR` |
+| `creditAmount` | number | opcional, solo con `CARD`, > 0 y hasta 2 decimales: lo que se paga con crédito en un pago mixto. La cuota se calcula sobre este monto en vez del total. Con `CASH`: `VALIDATION_ERROR` |
 
 **200** `SalePreview`. Errores: los mismos de §3.2 que tienen que ver con las líneas (`VARIANT_NOT_AVAILABLE`,
 `DUPLICATE_ITEM`, `INSUFFICIENT_STOCK`, `VALIDATION_ERROR`).
@@ -270,7 +272,7 @@ que `HISTORIAS_SPRINT_3.md`, sección 2.
 | 11 | Anulación parcial | No hay: se anula la venta entera. Un cambio = anular y cargar una venta nueva | RF-25 habla de anular la venta |
 | 12 | Concurrencia | Se bloquean las variantes en orden de `id` dentro de la transacción; el CHECK `stock >= 0` es la última defensa | RF-22 y RNF-08 con dos empleadas vendiendo a la vez |
 | 13 | Venta de Córdoba | Misma pantalla y endpoint con `channel = CORDOBA` y `notes` opcional. El sistema no controla que la jefa haya avisado | RF-26: "cuando la jefa avisa" es un paso fuera de la app |
-| 14 | Valor de cada cuota | Lo calcula el backend: monto del pago con crédito ÷ cuotas, redondeado a pesos (desde 50 centavos, hacia arriba). Va en el preview (`installmentAmount`, si se mandan `installments`) y en cada `SalePayment` con crédito. Es solo para mostrar: no se guarda y la venta registra el total y las cuotas; lo que cobra cada cuota lo define el posnet | Lo pidió jazmin (17/12/2026), para que la pantalla diga "3 cuotas de $ …" sin hacer cuentas |
+| 14 | Valor de cada cuota | Lo calcula el backend: monto del pago con crédito ÷ cuotas, redondeado a pesos (desde 50 centavos, hacia arriba). Va en el preview (`installmentAmount`, si se mandan `installments`; en un pago mixto, sobre `creditAmount`) y en cada `SalePayment` con crédito. Es solo para mostrar: no se guarda y la venta registra el total y las cuotas; lo que cobra cada cuota lo define el posnet | Lo pidió jazmin (17/12/2026), para que la pantalla diga "3 cuotas de $ …" sin hacer cuentas |
 
 ---
 

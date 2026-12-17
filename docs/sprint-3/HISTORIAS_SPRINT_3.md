@@ -25,7 +25,7 @@ HU-10 = CB-12, HU-11 = CB-13.
 | HU-07 | frontend | jazmin | `feature/HU-07-registrar-venta` | `frontend/src/features/sales/` | Hecho |
 | HU-08 | backend | jazmin | `feature/HU-08-medios-de-pago` | `backend/src/sales/` | Hecho |
 | HU-08 | frontend | jazmin | `feature/HU-08-medios-de-pago` | `frontend/src/features/sales/` | Hecho |
-| HU-09 | backend y frontend | jazmin | `feature/HU-09-pago-mixto` | `backend/src/sales/`, `frontend/src/features/sales/` | Por hacer |
+| HU-09 | backend y frontend | jazmin | `feature/HU-09-pago-mixto` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho |
 | HU-10 | backend | jazmin | `feature/HU-10-anular-venta` | `backend/src/sales/` | Por hacer |
 | HU-10 | frontend | jazmin | `feature/HU-10-anular-venta` | `frontend/src/features/sales/` | Por hacer |
 | HU-11 | backend y frontend | jazmin | `feature/HU-11-ventas-cordoba` | `backend/src/sales/`, `frontend/src/features/sales/` | Por hacer |
@@ -123,9 +123,9 @@ ventas cargadas para anular).
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: varios pagos que suman exactamente el total | 0,5 h | Por hacer |
-| Frontend: agregar otro medio con su monto y ver lo que falta cobrar | 1 h | Por hacer |
-| Pruebas: pagos que no suman, medio repetido, crédito combinado | 0,5 h | Por hacer |
+| Backend: varios pagos que suman exactamente el total | 0,5 h | Hecho |
+| Frontend: agregar otro medio con su monto y ver lo que falta cobrar | 1 h | Hecho |
+| Pruebas: pagos que no suman, medio repetido, crédito combinado | 0,5 h | Hecho |
 
 ### Criterios de aceptación
 

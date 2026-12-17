@@ -1,10 +1,13 @@
-import { Link, useParams } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useSession } from '@/features/auth/session-context'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useSale } from './api'
 import { creditText, METHOD_LABEL } from './labels'
-import { alertClass, card } from './styles'
+import { alertClass, card, secondaryButton } from './styles'
+import { VoidSaleDialog } from './VoidSaleDialog'
 
 /** Fecha ISO → "aaaa-mm-dd" del día en Argentina, para volver a la lista de ese día. */
 const dayInArgentina = (iso: string) =>
@@ -16,6 +19,9 @@ const dayInArgentina = (iso: string) =>
 export function SalePage() {
   const id = Number(useParams().id)
   const sale = useSale(id)
+  const isOwner = useSession().user?.role === 'OWNER'
+  const navigate = useNavigate()
+  const [voiding, setVoiding] = useState(false)
 
   if (sale.isPending) return <p className="text-muted">Cargando…</p>
   if (sale.isError) {
@@ -99,6 +105,29 @@ export function SalePage() {
           </span>
         </p>
       </div>
+
+      {/* Solo la jefa anula (RF-25); el backend igual responde 403 a la empleada (RNF-07). */}
+      {isOwner && s.status === 'COMPLETED' && (
+        <button
+          type="button"
+          onClick={() => setVoiding(true)}
+          className={cn(secondaryButton, 'self-start')}
+        >
+          Anular venta
+        </button>
+      )}
+      {voiding && (
+        <VoidSaleDialog
+          saleId={s.id}
+          onClose={() => setVoiding(false)}
+          // Vuelve a las ventas de ese día, con el aviso (decisión de jazmin).
+          onVoided={() =>
+            navigate(`/ventas?fecha=${dayInArgentina(s.createdAt)}`, {
+              state: { voided: s.id },
+            })
+          }
+        />
+      )}
     </section>
   )
 }

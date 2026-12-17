@@ -3,7 +3,6 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsEmpty,
   IsIn,
   IsInt,
   IsNumber,
@@ -13,22 +12,44 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateBy,
   ValidateNested,
+  type ValidationArguments,
 } from 'class-validator';
 import { PaymentMethod } from '@prisma/client';
 import { MAX_AMOUNT, MONEY } from '../../products/dto/create-product.dto.js';
 import { MAX_INT } from '../../products/dto/variant-input.dto.js';
 
-/**
- * Medios que acepta la venta hoy (HU-07): un pago a precio efectivo. El crédito con sus cuotas llega con
- * HU-08 y varios pagos con HU-09 (contrato S3 §3.2). No hay vales (§8 #2).
- */
-export const HU07_METHODS: PaymentMethod[] = [
+/** Medios de pago (contrato S3 §2). No hay vales (§8 #2): `VOUCHER` queda sin usar. */
+export const PAYMENT_METHODS: PaymentMethod[] = [
   PaymentMethod.CASH,
   PaymentMethod.DEBIT,
+  PaymentMethod.CREDIT,
   PaymentMethod.TRANSFER,
   PaymentMethod.QR,
 ];
+
+/** Cuotas del crédito, todas al precio tarjeta (§9 P1). */
+export const INSTALLMENTS = [1, 3, 6];
+
+/** Con crédito: 1, 3 o 6. Con los demás medios: sin cuotas (como el CHECK de la base). */
+function ValidInstallments() {
+  const isCredit = (args: ValidationArguments) =>
+    (args.object as SalePaymentInputDto).method === PaymentMethod.CREDIT;
+  return ValidateBy({
+    name: 'validInstallments',
+    validator: {
+      validate: (value: unknown, args) =>
+        isCredit(args!)
+          ? INSTALLMENTS.includes(value as number)
+          : value === undefined || value === null,
+      defaultMessage: (args) =>
+        isCredit(args!)
+          ? 'Elegí 1, 3 o 6 cuotas'
+          : 'Las cuotas son solo para el pago con crédito',
+    },
+  });
+}
 
 /** Una línea del carrito (contrato S3 §2, `SaleItemInput`). */
 export class SaleItemInputDto {
@@ -45,9 +66,9 @@ export class SaleItemInputDto {
 
 /** Un pago (contrato S3 §2, `SalePaymentInput`). */
 export class SalePaymentInputDto {
-  @IsIn(HU07_METHODS, {
+  @IsIn(PAYMENT_METHODS, {
     message:
-      'El medio de pago tiene que ser efectivo, débito, transferencia o QR',
+      'El medio de pago tiene que ser efectivo, débito, crédito, transferencia o QR',
   })
   method: PaymentMethod;
 
@@ -58,8 +79,8 @@ export class SalePaymentInputDto {
   @Max(MAX_AMOUNT, { message: 'El monto es demasiado grande' })
   amount: number;
 
-  /** Las cuotas son solo con crédito, que todavía no se acepta (HU-08). */
-  @IsEmpty({ message: 'Las cuotas son solo para el pago con crédito' })
+  /** Obligatorias con crédito (1, 3 o 6); con los demás medios, no van. */
+  @ValidInstallments()
   installments?: number;
 
   /** Número de comprobante, etc. Sin espacios en los bordes; vacío = sin dato. */

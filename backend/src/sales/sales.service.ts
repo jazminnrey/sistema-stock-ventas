@@ -92,8 +92,14 @@ export class SalesService {
         available: l.variant.stock,
       })),
       total: total.toNumber(),
+      // En un pago mixto, la cuota es de lo que va con crédito (§8 #14).
       installmentAmount: dto.installments
-        ? installmentAmount(total, dto.installments).toNumber()
+        ? installmentAmount(
+            dto.creditAmount === undefined
+              ? total
+              : new Prisma.Decimal(dto.creditAmount),
+            dto.installments,
+          ).toNumber()
         : null,
     };
   }
@@ -104,6 +110,15 @@ export class SalesService {
    * La lista de precios sale de los medios: con crédito, toda la venta a precio tarjeta (§8 #7).
    */
   async create(dto: CreateSaleDto, actor: AuthUser): Promise<SaleView> {
+    // Antes de bloquear stock: solo depende de los pagos (decisión de jazmin, HU-09).
+    const methods = dto.payments.map((p) => p.method);
+    if (new Set(methods).size !== methods.length) {
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        'DUPLICATE_PAYMENT_METHOD',
+        'Ese medio de pago ya está en la venta',
+      );
+    }
     const saleId = await this.prisma.$transaction(async (tx) => {
       const priceList = priceListFor(dto.payments);
       const priced = await priceLines(tx, dto.items, priceList, true);

@@ -18,7 +18,8 @@ del día", `id="v-caja"`, solo la parte de ventas y "Por forma de pago"; "Ventas
 > aprobar.
 
 **Jira:** CB Sprint 4 (fechas a confirmar, §3 J2). HU-12 = CB-14, HU-13 = CB-15, HU-14 = CB-16, HU-15 = CB-17,
-HU-16 = CB-18, HU-17 = CB-19.
+HU-16 = CB-18, HU-17 = CB-19. Subtareas por operación (sección 4): RF-13 = CB-64, RF-14 = CB-65, RF-27 =
+CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB-71, RF-15 = CB-72, RF-16 = CB-73.
 
 ---
 

@@ -8,17 +8,19 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
-import { CurrentUser } from '../common/decorators.js';
+import { CurrentUser, Roles } from '../common/decorators.js';
 import { ParseIdPipe } from '../common/validation.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
 import { ListSalesQuery } from './dto/list-sales.query.js';
 import { PreviewSaleDto } from './dto/preview-sale.dto.js';
+import { VoidSaleDto } from './dto/void-sale.dto.js';
 import { SalesService } from './sales.service.js';
 
 /**
  * Ventas (contrato S3 §3). Cargar, listar y ver: jefa y empleadas; la empleada ve las ventas de todas
- * (§4, §8 #9).
+ * (§4, §8 #9). Anular: solo la jefa (RF-25, RNF-07).
  */
 @Controller('sales')
 export class SalesController {
@@ -34,6 +36,18 @@ export class SalesController {
   @Post()
   create(@Body() dto: CreateSaleDto, @CurrentUser() user: AuthUser) {
     return this.sales.create(dto, user);
+  }
+
+  /** 200, no 201: cambia una venta que ya existe (§3.5). */
+  @Post(':id/void')
+  @Roles(UserRole.OWNER)
+  @HttpCode(HttpStatus.OK)
+  voidSale(
+    @Param('id', ParseIdPipe) id: number,
+    @Body() dto: VoidSaleDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.sales.voidSale(id, dto, user);
   }
 
   @Get()

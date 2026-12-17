@@ -26,8 +26,8 @@ HU-10 = CB-12, HU-11 = CB-13.
 | HU-08 | backend | jazmin | `feature/HU-08-medios-de-pago` | `backend/src/sales/` | Hecho |
 | HU-08 | frontend | jazmin | `feature/HU-08-medios-de-pago` | `frontend/src/features/sales/` | Hecho |
 | HU-09 | backend y frontend | jazmin | `feature/HU-09-pago-mixto` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho |
-| HU-10 | backend | jazmin | `feature/HU-10-anular-venta` | `backend/src/sales/` | Por hacer |
-| HU-10 | frontend | jazmin | `feature/HU-10-anular-venta` | `frontend/src/features/sales/` | Por hacer |
+| HU-10 | backend | jazmin | `feature/HU-10-anular-venta` | `backend/src/sales/` | Hecho |
+| HU-10 | frontend | jazmin | `feature/HU-10-anular-venta` | `frontend/src/features/sales/` | Hecho |
 | HU-11 | backend y frontend | jazmin | `feature/HU-11-ventas-cordoba` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho |
 
 Orden sugerido: HU-07 → HU-08 → HU-09 → HU-11 → HU-10 (cada una usa lo de la anterior; HU-10 necesita
@@ -150,9 +150,9 @@ ventas cargadas para anular).
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: `POST /sales/:id/void` con motivo y movimientos `SALE_VOID`, en una transacción | 1,5 h | Por hacer |
-| Frontend: ventas del día, detalle de la venta y botón "Anular" con motivo (solo jefa) | 1,5 h | Por hacer |
-| Pruebas e2e: anular devuelve stock, no se anula dos veces, la empleada recibe 403 | 1 h | Por hacer |
+| Backend: `POST /sales/:id/void` con motivo y movimientos `SALE_VOID`, en una transacción | 1,5 h | Hecho |
+| Frontend: ventas del día, detalle de la venta y botón "Anular" con motivo (solo jefa) | 1,5 h | Hecho |
+| Pruebas e2e: anular devuelve stock, no se anula dos veces, la empleada recibe 403 | 1 h | Hecho |
 
 ### Criterios de aceptación
 

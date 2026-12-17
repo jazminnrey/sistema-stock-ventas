@@ -7,7 +7,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateSaleDto, SaleItemInputDto } from './dto/create-sale.dto.js';
 import type { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import type { ListSalesQuery } from './dto/list-sales.query.js';
-import { priceListFor, sum, unitPriceFor } from './pricing.js';
+import {
+  installmentAmount,
+  priceListFor,
+  sum,
+  unitPriceFor,
+} from './pricing.js';
 import {
   SALE_INCLUDE,
   SALE_SUMMARY_INCLUDE,
@@ -69,6 +74,7 @@ export class SalesService {
       dto.priceList,
       false,
     );
+    const total = sum(lines.map((l) => l.lineTotal));
     return {
       priceList: dto.priceList,
       items: lines.map((l) => ({
@@ -85,7 +91,10 @@ export class SalesService {
         lineTotal: l.lineTotal.toNumber(),
         available: l.variant.stock,
       })),
-      total: sum(lines.map((l) => l.lineTotal)).toNumber(),
+      total: total.toNumber(),
+      installmentAmount: dto.installments
+        ? installmentAmount(total, dto.installments).toNumber()
+        : null,
     };
   }
 

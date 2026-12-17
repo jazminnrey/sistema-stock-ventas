@@ -1,5 +1,10 @@
 import { PaymentMethod, Prisma, PriceList } from '@prisma/client';
-import { priceListFor, sum, unitPriceFor } from './pricing.js';
+import {
+  installmentAmount,
+  priceListFor,
+  sum,
+  unitPriceFor,
+} from './pricing.js';
 
 const d = (v: string | number) => new Prisma.Decimal(v);
 const remera = { cashPrice: d(10000), cardPrice: d(13500), promoPrice: null };
@@ -63,5 +68,19 @@ describe('priceListFor', () => {
         { method: PaymentMethod.CREDIT },
       ]),
     ).toBe(PriceList.CARD);
+  });
+});
+
+describe('installmentAmount', () => {
+  it('divide el monto por las cuotas', () => {
+    expect(installmentAmount(d(39150), 6).toString()).toBe('6525');
+    expect(installmentAmount(d(18900), 1).toString()).toBe('18900');
+  });
+
+  it('redondea a pesos: desde 50 centavos, hacia arriba', () => {
+    expect(installmentAmount(d(10000), 3).toString()).toBe('3333'); // 3333,33
+    expect(installmentAmount(d(20000), 3).toString()).toBe('6667'); // 6666,67
+    expect(installmentAmount(d(9), 6).toString()).toBe('2'); // 1,50
+    expect(installmentAmount(d('1234.5'), 3).toString()).toBe('412'); // 411,50
   });
 });

@@ -182,6 +182,7 @@ describe('Ventas (HU-07)', () => {
             },
           ],
           total: 28000,
+          installmentAmount: null,
         });
         expect(JSON.stringify(res.body)).not.toMatch(/cost|cardSurchargePct/i);
       }
@@ -311,6 +312,7 @@ describe('Ventas (HU-07)', () => {
             method: 'DEBIT',
             amount: 28000,
             installments: null,
+            installmentAmount: null,
             reference: '0042',
           },
         ],
@@ -751,6 +753,83 @@ describe('Ventas (HU-07)', () => {
       ).toEqual(
         preview.body.items.map((i: { unitPrice: number }) => i.unitPrice),
       );
+    });
+  });
+
+  // HU-08: valor de cada cuota, solo para mostrar (contrato S3 §8 #14).
+  describe('Valor de cada cuota (HU-08)', () => {
+    const preview = (body: object) =>
+      http()
+        .post('/api/sales/preview')
+        .set('Authorization', `Bearer ${employee}`)
+        .send(body);
+
+    it('el preview con cuotas devuelve el valor de cada una, redondeado a pesos', async () => {
+      const items = [
+        { variantId: v.sNegro, quantity: 2 },
+        { variantId: v.top, quantity: 1 },
+      ];
+      let res = await preview({
+        items,
+        priceList: 'CARD',
+        installments: 6,
+      }).expect(200);
+      expect(res.body).toMatchObject({ total: 39150, installmentAmount: 6525 });
+
+      res = await preview({ items, priceList: 'CARD' }).expect(200);
+      expect(res.body.installmentAmount).toBeNull();
+
+      const [diez] = await product(
+        'D-01',
+        'Saco',
+        { cash: 8000, card: 10000 },
+        [{ size: 'M', stock: 2 }],
+      );
+      res = await preview({
+        items: [{ variantId: diez, quantity: 1 }],
+        priceList: 'CARD',
+        installments: 3,
+      }).expect(200);
+      expect(res.body).toMatchObject({ total: 10000, installmentAmount: 3333 });
+    });
+
+    it('las cuotas del preview son solo con CARD y de 1, 3 o 6', async () => {
+      const items = [{ variantId: v.top, quantity: 1 }];
+      let res = await preview({
+        items,
+        priceList: 'CASH',
+        installments: 3,
+      }).expect(400);
+      expect(res.body.message).toContain(
+        'Las cuotas son solo para el pago con crédito',
+      );
+      for (const installments of [2, 0, '3', null]) {
+        res = await preview({ items, priceList: 'CARD', installments }).expect(
+          400,
+        );
+        expect(res.body.message).toContain('Elegí 1, 3 o 6 cuotas');
+      }
+    });
+
+    it('la venta con crédito trae el valor de cada cuota; los otros medios, null', async () => {
+      const credit = await sell(owner, {
+        items: [{ variantId: v.sNegro, quantity: 1 }],
+        payments: [{ method: 'CREDIT', amount: 13500, installments: 6 }],
+      }).expect(201);
+      expect(credit.body.payments[0]).toMatchObject({
+        installments: 6,
+        installmentAmount: 2250,
+      });
+      const detail = await get(employee, `/api/sales/${credit.body.id}`).expect(
+        200,
+      );
+      expect(detail.body.payments[0].installmentAmount).toBe(2250);
+
+      const cashSale = await sell(owner, {
+        items: [{ variantId: v.top, quantity: 1 }],
+        payments: cash(8000),
+      }).expect(201);
+      expect(cashSale.body.payments[0].installmentAmount).toBeNull();
     });
   });
 

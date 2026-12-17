@@ -40,3 +40,16 @@ export function priceListFor(payments: { method: PaymentMethod }[]): PriceList {
     ? PriceList.CARD
     : PriceList.CASH;
 }
+
+/**
+ * Valor de cada cuota, solo para mostrar (contrato S3 §8 #14): monto ÷ cuotas, redondeado a pesos (desde 50
+ * centavos, hacia arriba). No se guarda: lo que cobra cada cuota lo define el posnet.
+ */
+export function installmentAmount(
+  amount: Prisma.Decimal,
+  installments: number,
+): Prisma.Decimal {
+  return amount
+    .div(installments)
+    .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP);
+}

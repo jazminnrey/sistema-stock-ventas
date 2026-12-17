@@ -3,6 +3,7 @@ import {
   PriceList,
   Prisma,
   SaleChannel,
+  SaleStatus,
   StockMovementType,
 } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
@@ -12,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateSaleDto, SaleItemInputDto } from './dto/create-sale.dto.js';
 import type { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import type { ListSalesQuery } from './dto/list-sales.query.js';
+import type { VoidSaleDto } from './dto/void-sale.dto.js';
 import {
   installmentAmount,
   priceListFor,
@@ -222,6 +224,72 @@ export class SalesService {
   }
 
   /** GET /sales/:id (§3.4). */
+  /**
+   * Anular (RF-25, contrato S3 §3.5): la venta entera (§8 #11), en una transacción. La venta no se borra
+   * (RNF-09) y cada línea vuelve al stock con un SALE_VOID, aunque la variante esté dada de baja (§8 #10).
+   */
+  async voidSale(
+    id: number,
+    dto: VoidSaleDto,
+    actor: AuthUser,
+  ): Promise<SaleView> {
+    await this.prisma.$transaction(async (tx) => {
+      // Update condicional: con dos anulaciones a la vez, la segunda espera y no cambia nada (409).
+      const { count } = await tx.sale.updateMany({
+        where: { id, status: SaleStatus.COMPLETED },
+        data: {
+          status: SaleStatus.VOIDED,
+          voidedAt: new Date(),
+          voidedById: actor.id,
+          voidReason: dto.reason,
+        },
+      });
+      if (count === 0) {
+        const exists = await tx.sale.findUnique({
+          where: { id },
+          select: { id: true },
+        });
+        throw exists
+          ? new ApiException(
+              HttpStatus.CONFLICT,
+              'SALE_ALREADY_VOIDED',
+              'Esa venta ya está anulada',
+            )
+          : new ApiException(
+              HttpStatus.NOT_FOUND,
+              'SALE_NOT_FOUND',
+              'No existe esa venta',
+            );
+      }
+
+      const items = await tx.saleItem.findMany({
+        where: { saleId: id },
+        select: { variantId: true, quantity: true },
+        orderBy: { variantId: 'asc' },
+      });
+      const movements: Prisma.StockMovementCreateManyInput[] = [];
+      // De a una y en orden de variante (como al vender), para leer el stock que quedó.
+      for (const { variantId, quantity } of items) {
+        const { stock } = await tx.productVariant.update({
+          where: { id: variantId },
+          data: { stock: { increment: quantity } },
+          select: { stock: true },
+        });
+        movements.push({
+          variantId,
+          type: StockMovementType.SALE_VOID,
+          quantity,
+          stockAfter: stock,
+          reason: `Anulación de la venta #${id}: ${dto.reason}`,
+          userId: actor.id,
+          saleId: id,
+        });
+      }
+      await tx.stockMovement.createMany({ data: movements });
+    });
+    return this.get(id);
+  }
+
   async get(id: number): Promise<SaleView> {
     const sale = await this.prisma.sale.findUnique({
       where: { id },

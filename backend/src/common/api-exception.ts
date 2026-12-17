@@ -30,7 +30,8 @@ export type ErrorCode =
   | 'INSUFFICIENT_STOCK'
   | 'PAYMENTS_TOTAL_MISMATCH'
   | 'DUPLICATE_PAYMENT_METHOD'
-  | 'SALE_NOT_FOUND';
+  | 'SALE_NOT_FOUND'
+  | 'SALE_ALREADY_VOIDED';
 
 /** Cuerpo de todo error de la API (contrato S1 §5). */
 export interface ApiErrorBody {

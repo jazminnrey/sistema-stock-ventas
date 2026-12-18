@@ -1,6 +1,6 @@
 # Product Backlog y sprints
 
-Copia de trabajo del **Seguimiento de proyecto** (Google Drive). Cada historia tiene su issue en Jira
+Copia de trabajo del **Seguimiento de proyecto v0.5** (Google Drive). Cada historia tiene su issue en Jira
 con el mismo ID y cada commit la menciona (por ejemplo `HU-07`).
 
 ## Product Backlog
@@ -24,7 +24,7 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | HU-13 | Como jefa, quiero ver el historial de ventas con filtros y el resumen del día por medio de pago, y poder exportar los datos, para controlar el local. | RF-27, RF-39, RF-41 | 1 | 5 h | 4 |
 | HU-14 | Como jefa, quiero ver las ventas por mes, para saber cómo va el local. | RF-40 | 2 | 2 h | 4 |
 | HU-15 | Como jefa, quiero que la app tenga el logo y los colores del local y se use bien en el celular. | RNF-03, RNF-11 | 1 | 10 h | 4 |
-| HU-16 | Como jefa, quiero que mis prendas y el stock contado ya estén cargados al empezar, para no cargar todo a mano. | RF-15 | 1 | 6 h | 4 |
+| HU-16 | Como jefa, quiero que mis prendas y el stock actual de la planilla ya estén cargados al empezar (sin talle; los talles van con la mercadería nueva), para no cargar todo a mano. | RF-15 | 1 | 6 h | 4 |
 | HU-17 | Como jefa, quiero consultar la planilla vieja "ROPA STOCK", para no perder el historial. | RF-16 | 3 | 2 h | 4 |
 | HU-18 | Como jefa, quiero probar la app con ventas reales y aprender a usarla con mis empleadas antes de dejar la planilla. | — | 1 | 8 h | 5 |
 | HU-19 | Como empleada, quiero buscar o cargar una clienta con nombre y teléfono. | RF-28, RF-29 | 1 | 3 h | 6 |
@@ -41,7 +41,7 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | 1 | Base técnica, datos ordenados e inicio de sesión con roles | HU-01, HU-02 | 16 h + margen | — |
 | 2 | Catálogo de prendas con talles, precios y vista de stock | HU-03 a HU-06 | 20 h | — |
 | 3 | Ventas que descuentan stock, con todos los medios de pago | HU-07 a HU-11 | 22 h | — |
-| 4 | Historiales, diseño del local y carga del stock real | HU-12 a HU-17 | 28 h | — |
+| 4 | Historiales, diseño del local y carga del stock real (stock de "CB - BASE DATOS GENERAL" tal como está, sin conteo por talle) | HU-12 a HU-17 | 28 h | — |
 | 5 | Prueba con ventas reales y capacitación | HU-18 | 8 h + margen | Etapa 1 |
 | 6 | Clientas, ventas a cuenta y señas | HU-19 a HU-22 | 22 h | — |
 | 7 | Caja por turno, carga de deudas y entrega final | HU-23, HU-24 | 14 h + margen | Etapa 2 |
@@ -52,4 +52,5 @@ Cada sprint tiene su carpeta con las historias y el contrato de API:
 
 - [`docs/sprint-1/`](sprint-1/): `HISTORIAS_SPRINT_1.md` y `API_CONTRACT_SPRINT_1.md` (cerrado el 11/12/2026).
 - [`docs/sprint-2/`](sprint-2/): `HISTORIAS_SPRINT_2.md` y `API_CONTRACT_SPRINT_2.md` (11/12 al 18/12/2026, todas las historias hechas).
-- [`docs/sprint-3/`](sprint-3/): `HISTORIAS_SPRINT_3.md` y `API_CONTRACT_SPRINT_3.md` (en curso desde el 18/12/2026; contrato v1 borrador).
+- [`docs/sprint-3/`](sprint-3/): `HISTORIAS_SPRINT_3.md` y `API_CONTRACT_SPRINT_3.md` (todas las historias hechas y en `main` el 17/12/2026).
+- [`docs/sprint-4/`](sprint-4/): `HISTORIAS_SPRINT_4.md` y `API_CONTRACT_SPRINT_4.md` (borrador v1 del 17/12/2026; fechas a confirmar).

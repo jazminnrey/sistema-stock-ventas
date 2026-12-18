@@ -8,11 +8,12 @@ Es un monorepo con:
 - `frontend/`: React 19 con Vite, Tailwind 4, shadcn/ui, TanStack Query y React Router.
 - `docs/`: requerimientos, backlog, modelo de datos y una carpeta por sprint.
 
-**Sprint en curso: 3** (ventas que descuentan stock, con todos los medios de pago). Las historias del sprint
-están en [`docs/sprint-3/HISTORIAS_SPRINT_3.md`](docs/sprint-3/HISTORIAS_SPRINT_3.md) y la API en
-[`docs/sprint-3/API_CONTRACT_SPRINT_3.md`](docs/sprint-3/API_CONTRACT_SPRINT_3.md). Lo del Sprint 1 (sesión,
-usuarias, formato de error) sigue en [`docs/sprint-1/`](docs/sprint-1/) y lo del Sprint 2 (prendas, variantes,
-precios, configuración) en [`docs/sprint-2/`](docs/sprint-2/).
+**Sprint en curso: 4** (historiales, diseño del local y carga del stock real). Las historias del sprint
+están en [`docs/sprint-4/HISTORIAS_SPRINT_4.md`](docs/sprint-4/HISTORIAS_SPRINT_4.md) y la API en
+[`docs/sprint-4/API_CONTRACT_SPRINT_4.md`](docs/sprint-4/API_CONTRACT_SPRINT_4.md). Lo del Sprint 1 (sesión,
+usuarias, formato de error) sigue en [`docs/sprint-1/`](docs/sprint-1/), lo del Sprint 2 (prendas, variantes,
+precios, configuración) en [`docs/sprint-2/`](docs/sprint-2/) y lo del Sprint 3 (ventas, medios de pago,
+anulación) en [`docs/sprint-3/`](docs/sprint-3/).
 
 Además de este archivo, hay un `CLAUDE.md` en cada capa con sus reglas:
 
@@ -55,10 +56,10 @@ Si te contestan "decidí vos", proponé una opción y anotala en el resumen fina
 
 | Qué necesitás saber | Fuente | Dónde |
 |---|---|---|
-| **Backend y frontend:** endpoints, cuerpos, respuestas, tipos, validaciones, mensajes de error, permisos por endpoint | **Contrato de API del sprint en curso** | `docs/sprint-N/API_CONTRACT_SPRINT_N.md` (hoy `docs/sprint-3/`) |
+| **Backend y frontend:** endpoints, cuerpos, respuestas, tipos, validaciones, mensajes de error, permisos por endpoint | **Contrato de API del sprint en curso** | `docs/sprint-N/API_CONTRACT_SPRINT_N.md` (hoy `docs/sprint-4/`) |
 | **Las dos capas:** lo que ya existe de sprints anteriores | Contrato de ese sprint | `docs/sprint-<anterior>/API_CONTRACT_SPRINT_<anterior>.md` |
 | **Las dos capas:** qué hay que hacer en cada historia, criterios de aceptación (CA-XX.n), rama, carpeta y estado | **Historias del sprint** | `docs/sprint-N/HISTORIAS_SPRINT_N.md` |
-| **Las dos capas:** qué hace el sistema, permisos por rol (tabla 4.9), reglas de precios y stock, glosario | **Plan v0.4** (copia de trabajo) | `docs/requerimientos.md` |
+| **Las dos capas:** qué hace el sistema, permisos por rol (tabla 4.9), reglas de precios y stock, glosario | **Plan v0.5** (copia de trabajo) | `docs/requerimientos.md` |
 | Qué historias hay y en qué sprint van | **Product Backlog** (copia del Seguimiento) | `docs/backlog.md` |
 | Tablas, columnas, restricciones y por qué | **Modelo de datos** | `backend/prisma/schema.prisma` y `docs/modelo-de-datos.md` |
 | **Frontend:** cómo se ve una pantalla, textos, qué ve cada rol | **Prototipo** (la demo que vio la clienta) | `docs/prototipo/demo.html` y su `LEEME.md` |

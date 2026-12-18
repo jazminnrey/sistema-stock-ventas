@@ -1,6 +1,6 @@
 # Requerimientos del sistema
 
-Copia de trabajo del **Plan de proyecto v0.4** (Google Drive, carpeta del proyecto). El plan en el Drive
+Copia de trabajo del **Plan de proyecto v0.5** (Google Drive, carpeta del proyecto). El plan en el Drive
 es el original: si cambia, se actualiza este archivo en el mismo commit que el código que lo usa.
 
 ## Requerimientos funcionales
@@ -21,7 +21,7 @@ es el original: si cambia, se actualiza este archivo en el mismo commit que el c
 | RF-12 | Avisar poco stock | El sistema debe señalar las variantes agotadas o con stock por debajo de un mínimo. |
 | RF-13 | Ajustar stock | El sistema debe permitir a la jefa registrar ingresos de mercadería y ajustes de stock indicando el motivo. |
 | RF-14 | Registrar movimientos de stock | El sistema debe registrar cada cambio de stock (venta, anulación, ajuste, ingreso, seña) con usuaria, fecha, cantidad y motivo, y permitir consultar ese historial. Lo pueden ver la jefa y las empleadas. |
-| RF-15 | Importar datos iniciales | El sistema debe incorporar las prendas y el stock contado por talle desde el Drive (etapa 1; la planilla "CB - BASE DATOS GENERAL" tiene el stock total al día pero no por talle, así que hace falta contar por talle), y las deudas y señas vigentes (etapa 2). |
+| RF-15 | Importar datos iniciales | El sistema debe incorporar las prendas y el stock contado por talle desde el Drive (etapa 1; la planilla "CB - BASE DATOS GENERAL" tiene el stock total al día pero no por talle; se importa tal como está, con el stock actual en una variante "sin talle", y los talles se cargan con la mercadería nueva), y las deudas y señas vigentes (etapa 2). |
 | RF-16 | Consultar planilla histórica | El sistema debe permitir a la jefa consultar en modo lectura la planilla anterior "ROPA STOCK" (2022 a 2026). |
 | RF-17 | Configurar recargo de tarjeta | El sistema debe permitir a la jefa definir el porcentaje de recargo de tarjeta sobre el precio efectivo (35% por defecto) y aplicar otro porcentaje a una carga de prendas (por ejemplo, 28%). |
 | RF-18 | Calcular precio por medio de pago | El sistema debe usar el precio efectivo para efectivo, débito, transferencia y QR, y el precio tarjeta para crédito y ventas a cuenta. El crédito se ofrece en 1 o 3 cuotas; si 3 cuotas lleva un recargo distinto del precio tarjeta queda a confirmar. |
@@ -106,7 +106,7 @@ Estas funciones no entran en el alcance y no se hacen salvo que se acuerden apar
 | Seña | Pago parcial que aparta una o más prendas para una clienta hasta completar el pago o cancelarla. |
 | Stock | Cantidad disponible de cada variante. |
 | Vale / gift card | Crédito a favor de una clienta, por regalo o por devolución, que se usa como medio de pago. |
-| Variante | Combinación de talle y color de una prenda, con su propio stock. |
+| Variante | Combinación de talle y color de una prenda, con su propio stock. El stock importado de la planilla actual queda como variante "sin talle". |
 | Venta a cuenta (fiado) | Venta que la clienta se lleva sin pagar todo; queda como deuda a precio tarjeta. |
 | Venta de Córdoba | Venta a una clienta de Córdoba. La registran las empleadas cuando la jefa avisa que está pagada y descuenta del mismo stock del local. |
 
@@ -114,5 +114,4 @@ Estas funciones no entran en el alcance y no se hacen salvo que se acuerden apar
 
 - Cuotas: si 3 cuotas cuesta lo mismo que el precio tarjeta o lleva otro recargo (RF-18).
 - Pago mixto con crédito: qué precio se cobra si una venta se paga parte en efectivo y parte con crédito (RF-18, RF-24).
-- Conteo de stock por talle: quién y para cuándo (RF-15).
 - Logo y colores del local (RNF-11).

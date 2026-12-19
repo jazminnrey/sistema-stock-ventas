@@ -13,6 +13,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser, Roles } from '../common/decorators.js';
 import { ParseIdPipe } from '../common/validation.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
+import { DaySummaryQuery } from './dto/day-summary.query.js';
 import { ListSalesQuery } from './dto/list-sales.query.js';
 import { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import { VoidSaleDto } from './dto/void-sale.dto.js';
@@ -53,6 +54,12 @@ export class SalesController {
   @Get()
   list(@Query() query: ListSalesQuery) {
     return this.sales.list(query);
+  }
+
+  /** Resumen del día (S4 §3.4), para las dos. Va antes de `:id` para que "summary" no se lea como id. */
+  @Get('summary')
+  summary(@Query() query: DaySummaryQuery) {
+    return this.sales.summary(query);
   }
 
   @Get(':id')

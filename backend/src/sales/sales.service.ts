@@ -8,10 +8,12 @@ import {
 } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException } from '../common/api-exception.js';
+import { dayRange, todayInArgentina } from '../common/date-range.js';
 import { formatPesos } from '../common/money.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateSaleDto, SaleItemInputDto } from './dto/create-sale.dto.js';
 import type { PreviewSaleDto } from './dto/preview-sale.dto.js';
+import type { DaySummaryQuery } from './dto/day-summary.query.js';
 import type { ListSalesQuery } from './dto/list-sales.query.js';
 import type { VoidSaleDto } from './dto/void-sale.dto.js';
 import {
@@ -29,17 +31,7 @@ import {
   toSaleSummaryView,
   toSaleView,
 } from './sale-view.js';
-
-/** Argentina no tiene horario de verano: siempre UTC−3. */
-const AR_OFFSET = '-03:00';
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Hoy en Argentina, como aaaa-mm-dd. */
-function todayInArgentina(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-  }).format(now);
-}
+import { daySummary, type DaySummaryView } from './day-summary.js';
 
 /** Variante que se vende, con su prenda y talle. */
 interface SaleVariant {
@@ -199,15 +191,13 @@ export class SalesService {
     return this.get(saleId);
   }
 
-  /** GET /sales (§3.3): las del día en hora de Argentina, la más nueva primero, con las anuladas. */
+  /**
+   * GET /sales (S3 §3.3, ampliado en S4 §3.3): las de un día o un rango en hora de Argentina, con filtros, la
+   * más nueva primero, con las anuladas. Las dos ven las de todas (S4 §8 #9).
+   */
   async list(query: ListSalesQuery): Promise<Page<SaleSummaryView>> {
     const { page, pageSize } = query;
-    const from = new Date(
-      `${query.date ?? todayInArgentina()}T00:00:00${AR_OFFSET}`,
-    );
-    const where: Prisma.SaleWhereInput = {
-      createdAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
-    };
+    const where = salesWhere(query);
     // Sin $transaction: adentro de una, Prisma carga las relaciones en paralelo por la misma conexión. Que
     // el total y la página salgan de lecturas separadas no cambia nada en un listado.
     const [total, sales] = await Promise.all([
@@ -221,6 +211,22 @@ export class SalesService {
       }),
     ]);
     return { items: sales.map(toSaleSummaryView), total, page, pageSize };
+  }
+
+  /** GET /sales/summary (S4 §3.4): resumen de las ventas creadas ese día (RF-39). Para las dos. */
+  async summary(query: DaySummaryQuery): Promise<DaySummaryView> {
+    const date = query.date ?? todayInArgentina();
+    const { gte, lt } = dayRange(date, date);
+    const sales = await this.prisma.sale.findMany({
+      where: { createdAt: { gte, lt } },
+      select: {
+        status: true,
+        channel: true,
+        total: true,
+        payments: { select: { method: true, amount: true } },
+      },
+    });
+    return daySummary(date, sales);
   }
 
   /** GET /sales/:id (§3.4). */
@@ -371,4 +377,28 @@ function insufficientStock(variant: SaleVariant): ApiException {
     'INSUFFICIENT_STOCK',
     `No alcanza el stock de ${variant.productName} talle ${variant.sizeLabel}${color}: quedan ${variant.stock}`,
   );
+}
+
+/**
+ * Filtros de GET /sales (S4 §3.3). Sin `date` ni `from`/`to`: hoy. Con uno solo de `from`/`to`, el otro es
+ * el mismo día. Una vendedora que no existe trae la página vacía (decisión de jazmin, HU-13).
+ */
+export function salesWhere(
+  query: Pick<
+    ListSalesQuery,
+    'date' | 'from' | 'to' | 'sellerId' | 'method' | 'channel' | 'status'
+  >,
+  today = todayInArgentina(),
+): Prisma.SaleWhereInput {
+  const from = query.date ?? query.from ?? query.to ?? today;
+  const to = query.date ?? query.to ?? query.from ?? today;
+  const where: Prisma.SaleWhereInput = { createdAt: dayRange(from, to) };
+  if (query.sellerId !== undefined) where.sellerId = query.sellerId;
+  if (query.channel !== undefined) where.channel = query.channel;
+  if (query.status !== undefined) where.status = query.status;
+  // Al menos un pago con ese medio: un pago mixto entra por cualquiera de los suyos.
+  if (query.method !== undefined) {
+    where.payments = { some: { method: query.method } };
+  }
+  return where;
 }

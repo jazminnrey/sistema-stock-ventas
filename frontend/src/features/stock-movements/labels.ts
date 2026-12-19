@@ -1,0 +1,67 @@
+import type { SaleChannel, StockMovement, StockMovementType } from './types'
+
+/** Nombre de cada tipo en pantalla (HISTORIAS_SPRINT_4 §2.1). */
+export const TYPE_LABEL: Record<StockMovementType, string> = {
+  RESTOCK: 'Ingreso',
+  ADJUSTMENT: 'Ajuste',
+  SALE: 'Venta',
+  SALE_VOID: 'Anulación',
+  INITIAL_LOAD: 'Carga inicial',
+}
+
+/** Opciones del filtro "Tipo", en el orden de §2.1 (sin seña, venta a cuenta ni devolución). */
+export const TYPE_FILTER: StockMovementType[] = [
+  'RESTOCK',
+  'ADJUSTMENT',
+  'SALE',
+  'SALE_VOID',
+  'INITIAL_LOAD',
+]
+
+/** Opciones del filtro "Origen", con los textos de la demo. */
+export const CHANNEL_FILTER: { value: SaleChannel; label: string }[] = [
+  { value: 'STORE', label: 'Solo el local' },
+  { value: 'CORDOBA', label: 'Solo Córdoba' },
+]
+
+/** "Venta" o "Venta · Córdoba" (decisión de jazmin en HU-12). */
+export function movementLabel(m: StockMovement) {
+  const label = TYPE_LABEL[m.type]
+  return m.sale?.channel === 'CORDOBA' ? `${label} · Córdoba` : label
+}
+
+/** "M" o "M · Negro". */
+export const sizeAndColor = (size: string, color: string) => (color ? `${size} · ${color}` : size)
+
+/** "+3" o "−2" (con el signo menos de la demo). */
+export const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
+
+/**
+ * Opciones de "Movimiento" del formulario (§2.1) y el motivo que se propone con cada una (decisión de
+ * jazmin en HU-12). La jefa lo puede cambiar.
+ */
+export const MOVEMENT_OPTIONS = [
+  {
+    key: 'restock',
+    label: 'Ingreso de mercadería (suma)',
+    type: 'RESTOCK',
+    sign: 1,
+    reason: 'Compra a proveedor',
+  },
+  {
+    key: 'adjust-minus',
+    label: 'Ajuste por conteo (resta)',
+    type: 'ADJUSTMENT',
+    sign: -1,
+    reason: 'Ajuste por conteo',
+  },
+  {
+    key: 'adjust-plus',
+    label: 'Ajuste por conteo (suma)',
+    type: 'ADJUSTMENT',
+    sign: 1,
+    reason: 'Ajuste por conteo',
+  },
+] as const
+
+export type MovementOption = (typeof MOVEMENT_OPTIONS)[number]

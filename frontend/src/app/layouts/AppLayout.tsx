@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils'
 const MENU: { to: string; label: string; roles: Role[] }[] = [
   { to: '/', label: 'Inicio', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/stock', label: 'Stock', roles: ['OWNER', 'EMPLOYEE'] },
+  { to: '/mercaderia', label: 'Mercadería', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/ventas/nueva', label: 'Nueva venta', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/ventas', label: 'Ventas', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
@@ -18,9 +19,9 @@ const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }
 
 export function AppLayout() {
   const { user, logout } = useSession()
-  // La tabla de stock y las ventas necesitan más ancho que los formularios.
+  // La tabla de stock, el historial y las ventas necesitan más ancho que los formularios.
   const { pathname } = useLocation()
-  const wide = pathname === '/stock' || pathname.startsWith('/ventas')
+  const wide = pathname === '/stock' || pathname === '/mercaderia' || pathname.startsWith('/ventas')
   if (!user) return null
   const items = MENU.filter((item) => item.roles.includes(user.role))
 

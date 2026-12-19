@@ -251,7 +251,7 @@ cambia. El detalle y el porqué están en el contrato, §8.
 | 10 | Resumen del día | `GET /sales/summary` para todas; anuladas aparte | HU-13 |
 | 11 | Ventas por mes | `GET /sales/monthly`, solo jefa, con los datos de la demo | HU-14 |
 | 12 | Medios en el mes | Cada medio por separado (no "tarjeta" junto) | HU-14 |
-| 13 | Exportar | CSV, dos archivos, sin dependencias nuevas | HU-13 |
+| 13 | Exportar | Excel (`.xlsx`) con `write-excel-file`, dos archivos (aprobada por jazmin en HU-13) | HU-13 |
 | 14 | Talle de la planilla | "Sin talle", solo para la importación | HU-16 |
 | 15 | Cómo se importa | Script con prueba y `--apply`, una transacción, no pisa lo que existe | HU-16 |
 | 16 | Código | Tal cual, en mayúsculas; no se unifican formatos | HU-16 |
@@ -326,7 +326,7 @@ cuando un RF tiene más de una. Se pide de a una:
 | RF-14 | Consultar historial de stock | HU-12 | `GET /stock-movements` | Todas | §3.2 | CA-12.5, 12.8 | #6, #7 |
 | RF-27 | Historial de ventas con filtros | HU-13 | `GET /sales` | Todas (J3) | §3.3 | CA-13.1, 13.7 | #8, #9 |
 | RF-39 | Resumen del día | HU-13 | `GET /sales/summary` | Todas | §3.4 | CA-13.2, 13.3, 13.6 | #10 |
-| RF-41 | Exportar prendas, stock y ventas | HU-13 | `GET /exports/*.csv` | Jefa | §3.6 | CA-13.4, 13.5, 13.7 | #13 |
+| RF-41 | Exportar prendas, stock y ventas | HU-13 | `GET /exports/*.xlsx` | Jefa | §3.6 | CA-13.4, 13.5, 13.7 | #13 |
 | RF-40 | Ventas por mes | HU-14 | `GET /sales/monthly` | Jefa | §3.5 | CA-14.1 a 14.4 | #11, #12, P1 |
 | RF-15.1 | Talle "Sin talle" | HU-16 | migración, `GET /sizes`, alta de variantes | Jefa | §3.7, §6 | CA-16.3 | #14 |
 | RF-15 | Importar la planilla | HU-16 | script `db:import` | jazmin | §3.8 | CA-16.1, 16.2, 16.4 a 16.6 | #15 a #21, P2 a P4 |
@@ -358,8 +358,8 @@ ventas que tengan un pago con ese medio. *Pantalla:* filtros arriba de la lista 
 anuladas aparte. Fecha en hora de Argentina. *Pantalla:* tarjeta "Por forma de pago" de la demo (total cobrado,
 ventas, barras por medio), arriba de la lista cuando el filtro es un solo día.
 
-**RF-41 · Exportar.** Dos endpoints CSV, solo jefa, con BOM, `;` y coma decimal (§3.6). Sin dependencias
-nuevas. *Pantalla:* "Exportar prendas y stock" en Stock y "Exportar ventas" en Ventas, solo jefa; bajan el
+**RF-41 · Exportar.** Dos endpoints que bajan un Excel (`.xlsx`), solo jefa, con montos como número y fechas
+como fecha de Excel (§3.6). Usa la dependencia `write-excel-file` (#13). *Pantalla:* "Exportar prendas y stock" en Stock y "Exportar ventas" en Ventas, solo jefa; bajan el
 archivo.
 
 **RF-40 · Ventas por mes.** Agrupar por mes en hora de Argentina, sin anuladas; ticket promedio y variación los

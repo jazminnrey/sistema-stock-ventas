@@ -1,29 +1,55 @@
 import { Link, useLocation, useSearchParams } from 'react-router'
+import { useSession } from '@/features/auth/session-context'
 import { apiErrorMessage } from '@/shared/api/client'
-import { formatDay, formatTime, money, todayInArgentina } from '@/shared/lib/format'
+import { useDownload } from '@/shared/api/download'
+import { formatDateTime, formatDay, formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
-import { useSalesOfDay } from './api'
+import { useSales } from './api'
+import { DaySummaryCard } from './DaySummaryCard'
+import { hasOtherFilters, readFilters, writeFilters } from './filters'
 import { garments, METHOD_LABEL } from './labels'
-import { alertClass, card, field, secondaryButton } from './styles'
+import { SalesFilters } from './SalesFilters'
+import { alertClass, card, secondaryButton } from './styles'
 import type { SaleSummary } from './types'
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
-
 /**
- * /ventas (RF-21.1; contrato S3 §3.3): las ventas de un día, la más nueva primero, con las anuladas. Las dos
- * ven las de todas (§8 #9). El día va en la URL (`?fecha=`) para volver desde el detalle al mismo día.
+ * /ventas (RF-21.1, RF-27, RF-39, RF-41; contratos S3 §3.3 y S4 §3.3, §3.4, §3.6): las ventas de un día o un
+ * rango, con filtros, la más nueva primero, con las anuladas. Las dos ven las de todas (S4 §8 #9); el filtro
+ * Vendedora y "Exportar ventas", solo la jefa. Con un solo día, arriba va el resumen "Por forma de pago".
+ * Los filtros van en la URL para volver desde el detalle a lo mismo.
  */
 export function SalesPage() {
   const [params, setParams] = useSearchParams()
+  const { search, state } = useLocation()
+  const isOwner = useSession().user?.role === 'OWNER'
   const today = todayInArgentina()
-  const raw = params.get('fecha')
-  const date = raw && DAY.test(raw) ? raw : today
-  const isToday = date === today
-  const sales = useSalesOfDay(date)
+  const read = readFilters(params, today)
+  // Vendedora es solo de la jefa: si la empleada llega con `?vendedora=` en la URL, no se aplica sin que lo vea.
+  const filters = isOwner ? read : { ...read, sellerId: '' }
+  const singleDay = filters.from === filters.to
+  const isToday = singleDay && filters.from === today
+  const sales = useSales(filters)
   const items = sales.data?.pages.flatMap((p) => p.items) ?? []
   const total = sales.data?.pages[0]?.total ?? 0
+  const download = useDownload()
   // Al volver de anular (HU-10): el aviso, con el atajo para cargar la venta del cambio.
-  const voided = (useLocation().state as { voided?: number } | null)?.voided
+  const voided = (state as { voided?: number } | null)?.voided
+
+  const title = isToday
+    ? 'Ventas de hoy'
+    : singleDay
+      ? `Ventas del ${formatDay(filters.from)}`
+      : `Ventas del ${formatDay(filters.from)} al ${formatDay(filters.to)}`
+  const empty = hasOtherFilters(filters)
+    ? 'No hay ventas con esos filtros.'
+    : !singleDay
+      ? 'No hay ventas en esas fechas.'
+      : isToday
+        ? 'Todavía no hay ventas hoy. Cargá una en Nueva venta.'
+        : 'No hay ventas ese día.'
+  // En un rango, la fecha completa; en un día, solo la hora.
+  const when = (sale: SaleSummary) =>
+    singleDay ? formatTime(sale.createdAt) : formatDateTime(sale.createdAt)
 
   return (
     <section className="flex flex-col gap-5">
@@ -38,24 +64,40 @@ export function SalesPage() {
           </Link>
         </p>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">
-          {isToday ? 'Ventas de hoy' : `Ventas del ${formatDay(date)}`}
-        </h1>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-brand-ink">Día</span>
-          <input
-            type="date"
-            value={date}
-            max={today}
-            onChange={(e) => {
-              const value = e.target.value
-              setParams(value && value !== today ? { fecha: value } : {}, { replace: true })
-            }}
-            className={field}
-          />
-        </label>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">{title}</h1>
+        {isOwner && (
+          <div className="flex flex-col items-start gap-1 sm:items-end">
+            <button
+              type="button"
+              onClick={() =>
+                download.mutate({
+                  url: '/exports/sales.xlsx',
+                  params: { from: filters.from, to: filters.to },
+                })
+              }
+              disabled={download.isPending}
+              className={secondaryButton}
+            >
+              {download.isPending ? 'Exportando…' : 'Exportar ventas'}
+            </button>
+            <p className="text-sm text-muted">Baja todas las ventas de esas fechas</p>
+            {download.isError && (
+              <p role="alert" className={alertClass}>
+                {apiErrorMessage(download.error)}
+              </p>
+            )}
+          </div>
+        )}
       </div>
+
+      <SalesFilters
+        value={filters}
+        onChange={(next) => setParams(writeFilters(next, today), { replace: true })}
+        isOwner={isOwner}
+      />
+
+      {singleDay && <DaySummaryCard date={filters.from} isToday={isToday} />}
 
       {sales.isPending && <p className="text-muted">Cargando…</p>}
       {sales.isError && (
@@ -66,11 +108,7 @@ export function SalesPage() {
 
       {sales.data &&
         (items.length === 0 ? (
-          <p className="rounded-2xl bg-white p-6 text-center text-muted shadow-sm">
-            {isToday
-              ? 'Todavía no hay ventas hoy. Cargá una en Nueva venta.'
-              : 'No hay ventas ese día.'}
-          </p>
+          <p className="rounded-2xl bg-white p-6 text-center text-muted shadow-sm">{empty}</p>
         ) : (
           <div className={cn(card, 'p-0 sm:p-0', sales.isPlaceholderData && 'opacity-60')}>
             {/* Computadora: tabla. */}
@@ -78,7 +116,7 @@ export function SalesPage() {
               <thead className="border-b border-brand-soft">
                 <tr className="text-left text-sm font-bold text-brand-ink">
                   <th scope="col" className="px-5 py-3.5">
-                    Hora
+                    {singleDay ? 'Hora' : 'Fecha'}
                   </th>
                   <th scope="col" className="px-5 py-3.5">
                     Vendedora
@@ -100,9 +138,10 @@ export function SalesPage() {
                     <td className="px-5 py-3.5">
                       <Link
                         to={`/ventas/${sale.id}`}
+                        state={{ back: search }}
                         className="font-semibold text-brand-dark underline-offset-2 hover:underline"
                       >
-                        {formatTime(sale.createdAt)}
+                        {when(sale)}
                       </Link>
                     </td>
                     <td className="px-5 py-3.5">{sale.seller.name}</td>
@@ -124,11 +163,12 @@ export function SalesPage() {
                 <li key={sale.id}>
                   <Link
                     to={`/ventas/${sale.id}`}
+                    state={{ back: search }}
                     className="flex justify-between gap-3 px-4 py-3.5 hover:bg-brand-soft/40"
                   >
                     <div>
                       <p className="font-semibold text-brand-ink">
-                        {formatTime(sale.createdAt)} · {sale.seller.name}
+                        {when(sale)} · {sale.seller.name}
                       </p>
                       <p className="text-sm text-muted">
                         <Detail sale={sale} /> · {methods(sale)}

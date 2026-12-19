@@ -28,8 +28,8 @@ Todas las rutas llevan el prefijo `/api` y piden sesión.
 | GET | `/sales` (amplía el del Sprint 3) | Todas | HU-13 | §3.3 |
 | GET | `/sales/summary` | Todas | HU-13 | §3.4 |
 | GET | `/sales/monthly` | Jefa | HU-14 | §3.5 |
-| GET | `/exports/products.csv` | Jefa | HU-13 | §3.6 |
-| GET | `/exports/sales.csv` | Jefa | HU-13 | §3.6 |
+| GET | `/exports/products.xlsx` | Jefa | HU-13 | §3.6 |
+| GET | `/exports/sales.xlsx` | Jefa | HU-13 | §3.6 |
 | GET | `/sizes` (cambia: suma "Sin talle") | Todas | HU-16 | §3.7 |
 | POST | `/products/:id/variants` (cambia: no acepta "Sin talle") | Jefa | HU-16 | §3.7 |
 
@@ -157,8 +157,20 @@ Mismo endpoint y misma respuesta (`Page<SaleSummary>`) que en el Sprint 3. Suma 
 | `status` | `SaleStatus` | Solo completadas o solo anuladas |
 | `page`, `pageSize` | number | Como en el Sprint 3 |
 
-Sin `date` ni `from`/`to`: hoy, como en el Sprint 3. `date` junto con `from` o `to`, `from` posterior a `to`, o
-más de 366 días: 400 `VALIDATION_ERROR`.
+Sin `date` ni `from`/`to`: hoy, como en el Sprint 3. Una vendedora que no existe trae la página vacía.
+
+Errores, todos 400 `VALIDATION_ERROR` (mensajes aprobados por jazmin en HU-13):
+
+| Caso | Mensaje |
+|---|---|
+| `date`, `from` o `to` mal escritos | "La fecha tiene que tener el formato aaaa-mm-dd" |
+| `date` junto con `from` o `to` | "Elegí un día o un rango, no los dos" |
+| `from` posterior a `to` | "La fecha desde no puede ser posterior a la fecha hasta" |
+| Más de 366 días | "El rango puede ser de hasta 366 días" |
+| `sellerId` que no es un entero desde 1 | "Elegí una vendedora válida" |
+| `method` | "El medio de pago tiene que ser efectivo, débito, crédito, transferencia o QR" |
+| `channel` | "El lugar de venta tiene que ser el local o Córdoba" |
+| `status` | "El estado tiene que ser completada o anulada" |
 
 ### 3.4 `GET /sales/summary` (todas; RF-39) — §8 #10
 
@@ -185,17 +197,31 @@ Argentina. Sin las anuladas. `changePct` de enero compara con diciembre del año
 
 ### 3.6 Exportar (jefa; RF-41, RNF-10) — §8 #13
 
-Responden un archivo CSV para abrir en Excel o Google Sheets: UTF-8 con BOM, separador `;`, montos con coma
-decimal y sin separador de miles (`12150,00`), fechas `dd/mm/aaaa hh:mm` en hora de Argentina. Cabecera
-`Content-Disposition: attachment; filename="..."`.
+Responden un archivo Excel (`.xlsx`, que también abre Google Sheets), hecho con la librería
+`write-excel-file`. `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` y
+`Content-Disposition: attachment; filename="..."`. Cada archivo tiene una sola hoja ("Prendas y stock" o
+"Ventas") con el encabezado en negrita y fijo arriba. Montos, stock, cantidades, % recargo y N° de venta van
+como **número** (los montos con formato `#,##0.00`), para poder sumarlos; la fecha, como **fecha de Excel** en
+hora de Argentina con formato `dd/mm/aaaa hh:mm`; lo demás, como texto. Una celda sin dato (sin color, sin
+costo, sin promo, sin nota) queda vacía.
 
 | Ruta | Archivo | Una fila por | Columnas |
 |---|---|---|---|
-| `GET /exports/products.csv` | `prendas-y-stock-aaaa-mm-dd.csv` | variante (y una fila sin talle para cada prenda sin variantes) | Código; Prenda; Categoría; Talle; Color; Stock; Costo; Precio efectivo; Precio tarjeta; Precio promo; % recargo; Prenda activa (Sí/No); Talle activo (Sí/No) |
-| `GET /exports/sales.csv?from=&to=` | `ventas-aaaa-mm-dd-al-aaaa-mm-dd.csv` | línea de venta | Venta N°; Fecha; Vendedora; Dónde (Local/Córdoba); Estado (Completada/Anulada); Código; Prenda; Talle; Color; Cantidad; Precio; Total línea; Total venta; Pagos (por ejemplo "Efectivo $ 5.000 + Crédito 3 cuotas $ 8.500"); Nota; Motivo de anulación |
+| `GET /exports/products.xlsx` | `prendas-y-stock-aaaa-mm-dd.xlsx` | variante (y una fila sin talle para cada prenda sin variantes) | Código; Prenda; Categoría; Talle; Color; Stock; Costo; Precio efectivo; Precio tarjeta; Precio promo; % recargo; Prenda activa (Sí/No); Talle activo (Sí/No) |
+| `GET /exports/sales.xlsx?from=&to=` | `ventas-aaaa-mm-dd-al-aaaa-mm-dd.xlsx` | línea de venta | Venta N°; Fecha; Vendedora; Dónde (Local/Córdoba); Estado (Completada/Anulada); Código; Prenda; Talle; Color; Cantidad; Precio; Total línea; Total venta; Pagos (por ejemplo "Efectivo $ 5.000 + Crédito 3 cuotas $ 8.500"); Nota; Motivo de anulación |
 
-`from` y `to` de ventas: obligatorios, mismas reglas que §3.3 (hasta 366 días). Incluye las anuladas,
-marcadas. Empleada: 403 `FORBIDDEN`.
+`from` y `to` de ventas: obligatorios, mismas reglas y mensajes que §3.3 (hasta 366 días); si falta alguno,
+400 `VALIDATION_ERROR` "Elegí las fechas desde y hasta". Incluye las anuladas, marcadas. Empleada: 403
+`FORBIDDEN`.
+
+Orden y textos (aprobados por jazmin en HU-13):
+
+- Prendas: por código, después por talle (en el orden de los talles) y después por color. Una prenda sin
+  variantes va en una fila sin talle ni color, con stock 0 y "Talle activo" vacío.
+- Ventas: de la más vieja a la más nueva, y dentro de cada venta sus líneas en orden.
+- Pagos: los medios como en pantalla (Efectivo, Débito, Crédito, Transferencia, QR), unidos con " + ". El
+  crédito lleva sus cuotas ("Crédito 1 cuota", "Crédito 3 cuotas"). Montos en pesos con centavos solo si los
+  tienen ("$ 5.000", "$ 5.000,50").
 
 ### 3.7 Talle "Sin talle" (HU-16) — §8 #14, #15
 
@@ -292,7 +318,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 | 10 | Resumen del día | `GET /sales/summary`, para todas: total, cantidad, por medio y por canal; anuladas aparte. Cuenta por la fecha de la venta | RF-39 y tabla 4.9 |
 | 11 | Ventas por mes | `GET /sales/monthly?year=`, solo jefa: total, cantidad, ticket promedio, contra el mes anterior, por medio y Córdoba aparte, como la demo. Sin anuladas | RF-40. El ticket y la variación los calcula el backend |
 | 12 | Medios en el mes | Cada medio por separado (efectivo, débito, crédito, transferencia, QR). La demo junta débito y crédito como "tarjeta": no se toma | Débito va a precio efectivo y crédito a precio tarjeta: juntarlos confunde |
-| 13 | Exportar | CSV (abre en Excel y Google Sheets), sin dependencias nuevas. Dos archivos: prendas y stock, y ventas de un rango. Con costo y recargo: es solo de la jefa | RF-41. Un `.xlsx` necesita una dependencia nueva (`CLAUDE.md` §4.5) |
+| 13 | Exportar | **Excel (`.xlsx`)**, con la dependencia `write-excel-file` (aprobada por jazmin en HU-13). Dos archivos: prendas y stock, y ventas de un rango. Con costo y recargo: es solo de la jefa | RF-41. Montos y fechas como número y fecha, para poder sumarlos y ordenarlos en Excel. `write-excel-file` (MIT, 2 dependencias) en vez de `exceljs` (más pesada) o `xlsx` de npm (vieja y con fallas conocidas) |
 | 14 | Talle de la planilla | Talle "Sin talle" (kind `UNASSIGNED`), al final de la lista. Solo lo usa la importación: el alta de prendas no lo acepta | Plan v0.5, RF-15 y glosario ("variante sin talle"). Reemplaza al "Sin asignar" de la rama vieja (S2 #16) |
 | 15 | Cómo se importa | Script `npm run db:import`, con prueba sin guardar y `--apply`, todo en una transacción, desde la PC de jazmin. Si el código ya existe en la base, la fila se saltea (no pisa nada) | Es una sola vez; Render free no tiene consola. Correrlo dos veces no duplica |
 | 16 | Código | Tal cual la planilla, sin espacios en los bordes y en mayúsculas (S2 #1). No se unifican `CB-01-01` y `CB01-01`. Si dos filas quedan con el mismo código, se saltea la segunda y se avisa | Unificar cambia el código que está pegado en la prenda |

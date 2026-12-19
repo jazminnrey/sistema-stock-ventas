@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, money } from '@/shared/lib/format'
@@ -133,9 +133,11 @@ export function SalePage() {
 }
 
 function BackLink({ day }: { day?: string }) {
+  // Si se llegó desde la lista, vuelve a sus mismos filtros (HU-13); si no, a las ventas de ese día.
+  const back = (useLocation().state as { back?: string } | null)?.back
   return (
     <Link
-      to={day ? `/ventas?fecha=${day}` : '/ventas'}
+      to={back !== undefined ? `/ventas${back}` : day ? `/ventas?fecha=${day}` : '/ventas'}
       className="self-start font-semibold text-brand-dark underline-offset-2 hover:underline"
     >
       ← Volver a las ventas

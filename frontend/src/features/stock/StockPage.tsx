@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { useCategories, useSizes } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
+import { useDownload } from '@/shared/api/download'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { stockMarkClass } from '@/shared/lib/stock-status'
@@ -23,6 +24,7 @@ import { SizeGrid } from './SizeGrid'
 export function StockPage() {
   const { user } = useSession()
   const isOwner = user?.role === 'OWNER'
+  const download = useDownload()
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params, isOwner)
 
@@ -95,12 +97,30 @@ export function StockPage() {
           )}
         </div>
         {isOwner && (
-          <Link
-            to="/prendas/nueva"
-            className="rounded-xl border border-brand bg-white px-4 py-3 font-semibold text-brand-ink shadow-sm hover:bg-brand-soft"
-          >
-            + Cargar prenda nueva
-          </Link>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <div className="flex flex-wrap gap-2.5">
+              {/* Exportar (HU-13; contrato S4 §3.6): solo la jefa; baja el Excel de prendas y stock. */}
+              <button
+                type="button"
+                onClick={() => download.mutate({ url: '/exports/products.xlsx' })}
+                disabled={download.isPending}
+                className="rounded-xl border border-brand bg-white px-4 py-3 font-semibold text-brand-ink shadow-sm hover:bg-brand-soft disabled:opacity-60"
+              >
+                {download.isPending ? 'Exportando…' : 'Exportar prendas y stock'}
+              </button>
+              <Link
+                to="/prendas/nueva"
+                className="rounded-xl border border-brand bg-white px-4 py-3 font-semibold text-brand-ink shadow-sm hover:bg-brand-soft"
+              >
+                + Cargar prenda nueva
+              </Link>
+            </div>
+            {download.isError && (
+              <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                {apiErrorMessage(download.error)}
+              </p>
+            )}
+          </div>
         )}
       </div>
 

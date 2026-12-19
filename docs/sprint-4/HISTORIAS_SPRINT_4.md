@@ -88,9 +88,9 @@ también las pantallas nuevas.
 |---|---|---|
 | Backend: filtros de `GET /sales` (rango, vendedora, medio, canal, estado) | 1 h | Por hacer |
 | Backend: `GET /sales/summary` | 0,5 h | Por hacer |
-| Backend: módulo `exports` con los dos CSV | 1,5 h | Por hacer |
+| Backend: módulo `exports` con los dos Excel | 1,5 h | Por hacer |
 | Frontend: filtros en "Ventas", tarjeta "Resumen del día" y botones "Exportar" (solo jefa) | 1,5 h | Por hacer |
-| Pruebas: filtros combinados, resumen con pago mixto y anuladas, CSV con coma decimal, empleada 403 al exportar | 0,5 h | Por hacer |
+| Pruebas: filtros combinados, resumen con pago mixto y anuladas, Excel con montos como número, empleada 403 al exportar | 0,5 h | Por hacer |
 
 ### Criterios de aceptación
 
@@ -99,8 +99,8 @@ también las pantallas nuevas.
 - **CA-13.2** (RF-39) Se ve el total vendido en el día y lo cobrado por cada medio de pago; un pago mixto suma a
   cada medio su parte.
 - **CA-13.3** (RF-39) Las ventas anuladas no suman en el resumen: aparecen aparte.
-- **CA-13.4** (RF-41) La jefa exporta prendas y stock, y las ventas de un rango, a una planilla (CSV que abre en
-  Excel y Google Sheets).
+- **CA-13.4** (RF-41) La jefa exporta prendas y stock, y las ventas de un rango, a una planilla (Excel `.xlsx`, que
+  también abre Google Sheets).
 - **CA-13.5** (RF-41, RNF-07) Solo la jefa exporta: la empleada recibe 403 y no ve el botón.
 - **CA-13.6** (tabla 4.9) Jefa y empleadas ven el resumen del día.
 - **CA-13.7** (RF-19) Ninguna respuesta de historial ni de resumen lleva costo ni % de recargo; la exportación,

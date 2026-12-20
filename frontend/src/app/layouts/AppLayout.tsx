@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import type { Role } from '@/shared/api/client'
@@ -23,6 +24,18 @@ export function AppLayout() {
   // La tabla de stock, el historial y las ventas necesitan más ancho que los formularios.
   const { pathname } = useLocation()
   const wide = pathname === '/stock' || pathname === '/mercaderia' || pathname.startsWith('/ventas')
+  // Al cambiar de pantalla (HU-15):
+  // - se abre desde arriba, no a la altura en que estaba la anterior. Solo con la ruta: los filtros de
+  //   Stock y Ventas cambian la URL y no tienen que mover la pantalla;
+  // - en el celular el menú es una barra que se desliza (§9 J5): la pestaña de la pantalla abierta se
+  //   trae a la vista, para que se vea dónde estás aunque sea una de las del final.
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    navRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [pathname, user])
   if (!user) return null
   const items = MENU.filter((item) => item.roles.includes(user.role))
 
@@ -44,7 +57,10 @@ export function AppLayout() {
             </button>
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto border-y border-nav-line bg-nav px-2 py-2 sm:px-4">
+        <nav
+          ref={navRef}
+          className="flex gap-1 overflow-x-auto border-y border-nav-line bg-nav px-2 py-2 sm:px-4"
+        >
           {items.map((item) => (
             <NavLink
               key={item.to}

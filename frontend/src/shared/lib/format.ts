@@ -4,9 +4,12 @@ const pesosWithCents = new Intl.NumberFormat('es-AR', {
   maximumFractionDigits: 2,
 })
 
-/** Plata en pesos: "$ 12.000" y, si tiene centavos, "$ 12.000,50". */
+/**
+ * Plata en pesos: "$ 12.000" y, si tiene centavos, "$ 12.000,50". Entre el $ y el número va un espacio
+ * que no corta (\u00a0), para que en el celular el monto no quede partido en dos líneas (HU-15).
+ */
 export function money(value: number) {
-  return `$ ${Number.isInteger(value) ? pesos.format(value) : pesosWithCents.format(value)}`
+  return `$\u00a0${Number.isInteger(value) ? pesos.format(value) : pesosWithCents.format(value)}`
 }
 
 /** Un %: 35 → "35", 27.5 → "27,5". */

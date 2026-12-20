@@ -95,3 +95,26 @@ export interface Page<T> {
   page: number
   pageSize: number
 }
+
+/** Resumen del día (contrato S4 §2, §3.4). */
+export interface DaySummary {
+  /** aaaa-mm-dd, hora de Argentina. */
+  date: string
+  /** Suma de los pagos de las ventas no anuladas. */
+  total: number
+  /** Ventas no anuladas. */
+  salesCount: number
+  /** Los 5 medios, también en 0. */
+  byMethod: { method: PaymentMethod; amount: number; count: number }[]
+  /** STORE y CORDOBA. */
+  byChannel: { channel: SaleChannel; amount: number; count: number }[]
+  /** Anuladas de ese día, aparte. */
+  voided: { count: number; amount: number }
+}
+
+/** Una usuaria de la lista de GET /users (contrato S1 §3.3.1), para el filtro Vendedora (solo jefa). */
+export interface Seller {
+  id: number
+  name: string
+  active: boolean
+}

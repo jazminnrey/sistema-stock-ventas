@@ -7,14 +7,17 @@ import {
 } from '@tanstack/react-query'
 import type { ProductOwner, ProductPublic } from '@/shared/api/catalog'
 import { api } from '@/shared/api/client'
+import type { SalesFilters } from './filters'
 import type {
   CreateSaleBody,
+  DaySummary,
   Page,
   PriceList,
   Sale,
   SaleItemInput,
   SalePreview,
   SaleSummary,
+  Seller,
 } from './types'
 
 /** Llamadas de ventas (contrato S3 §3) y lo de prendas que usa la venta (contrato S2 §3.3). */
@@ -89,20 +92,51 @@ export function useVoidSale(id: number) {
 
 const PAGE_SIZE = 30
 
-/** GET /sales (§3.3): las de un día, de a 30. */
-export function useSalesOfDay(date: string) {
+/** GET /sales (S3 §3.3, ampliado en S4 §3.3): las de un día o un rango, con filtros, de a 30. */
+export function useSales(f: SalesFilters) {
   return useInfiniteQuery({
-    queryKey: ['sales', 'list', date],
+    queryKey: ['sales', 'list', f],
     queryFn: async ({ pageParam }) =>
       (
         await api.get<Page<SaleSummary>>('/sales', {
-          params: { date, page: pageParam, pageSize: PAGE_SIZE },
+          params: {
+            from: f.from,
+            to: f.to,
+            sellerId: f.sellerId || undefined,
+            method: f.method || undefined,
+            channel: f.channel || undefined,
+            status: f.status || undefined,
+            page: pageParam,
+            pageSize: PAGE_SIZE,
+          },
         })
       ).data,
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
     placeholderData: keepPreviousData,
+    // Un rango al revés vuelve 400 enseguida: no tiene sentido reintentar.
+    retry: false,
+  })
+}
+
+/** GET /sales/summary (S4 §3.4): resumen de un día. Solo se pide cuando el filtro es un solo día. */
+export function useDaySummary(date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['sales', 'summary', date],
+    queryFn: async () => (await api.get<DaySummary>('/sales/summary', { params: { date } })).data,
+    enabled,
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
+/** GET /users (S1 §3.3.1, solo jefa): las vendedoras del filtro, activas primero. */
+export function useSellers(enabled: boolean) {
+  return useQuery({
+    queryKey: ['users'],
+    queryFn: async () => (await api.get<Seller[]>('/users')).data,
+    enabled,
   })
 }
 

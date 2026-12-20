@@ -249,8 +249,8 @@ cambia. El detalle y el porqué están en el contrato, §8.
 | 8 | Historial de ventas | Filtros nuevos en `GET /sales`, rango de hasta 366 días | HU-13 |
 | 9 | Quién ve el historial de ventas | Todas (a confirmar, J3) | HU-13 |
 | 10 | Resumen del día | `GET /sales/summary` para todas; anuladas aparte | HU-13 |
-| 11 | Ventas por mes | `GET /sales/monthly`, solo jefa, con los datos de la demo | HU-14 |
-| 12 | Medios en el mes | Cada medio por separado (no "tarjeta" junto) | HU-14 |
+| 11 | Ventas por mes | `GET /sales/monthly`, solo jefa, con los datos de la demo (aprobada por jazmin en HU-14) | HU-14 |
+| 12 | Medios en el mes | Cada medio por separado (no "tarjeta" junto) (aprobada por jazmin en HU-14) | HU-14 |
 | 13 | Exportar | Excel (`.xlsx`) con `write-excel-file`, dos archivos (aprobada por jazmin en HU-13) | HU-13 |
 | 14 | Talle de la planilla | "Sin talle", solo para la importación | HU-16 |
 | 15 | Cómo se importa | Script con prueba y `--apply`, una transacción, no pisa lo que existe | HU-16 |

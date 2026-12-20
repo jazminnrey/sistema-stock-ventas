@@ -15,6 +15,7 @@ import { ParseIdPipe } from '../common/validation.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
 import { DaySummaryQuery } from './dto/day-summary.query.js';
 import { ListSalesQuery } from './dto/list-sales.query.js';
+import { MonthlySalesQuery } from './dto/monthly-sales.query.js';
 import { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import { VoidSaleDto } from './dto/void-sale.dto.js';
 import { SalesService } from './sales.service.js';
@@ -60,6 +61,13 @@ export class SalesController {
   @Get('summary')
   summary(@Query() query: DaySummaryQuery) {
     return this.sales.summary(query);
+  }
+
+  /** Ventas por mes (S4 §3.5), solo la jefa (RF-40, tabla 4.9). También antes de `:id`. */
+  @Get('monthly')
+  @Roles(UserRole.OWNER)
+  monthly(@Query() query: MonthlySalesQuery) {
+    return this.sales.monthly(query);
   }
 
   @Get(':id')

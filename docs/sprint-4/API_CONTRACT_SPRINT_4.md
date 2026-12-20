@@ -195,6 +195,19 @@ Argentina. Sin las anuladas. `changePct` de enero compara con diciembre del año
 
 **200** `{ year: number; months: MonthSummary[] }`. Empleada: 403 `FORBIDDEN`.
 
+Detalle (aprobado por jazmin en HU-14):
+
+- `year` va de 2026 hasta el año actual (hora de Argentina). Si no, 400 `VALIDATION_ERROR` "Elegí un año desde
+  2026 hasta el actual".
+- `total` suma los pagos del mes e incluye las ventas de Córdoba, que además van aparte en `cordoba` (suma
+  del total de esas ventas).
+- `byMethod` trae siempre los 5 medios, en el orden efectivo, débito, crédito, transferencia, QR, también en 0.
+  Un pago mixto reparte la venta entre sus medios.
+- `averageTicket` se redondea al peso más cercano (,5 hacia arriba). `changePct`, al entero más cercano (,5
+  lejos del cero: +2,5 → +3, −2,5 → −3).
+- Un mes que todavía no empezó tiene `changePct: null` (no se compara contra el anterior).
+- Solo cuenta lo vendido desde la app (§9 P1, opción A, elegida por jazmin): lo anterior queda en la planilla.
+
 ### 3.6 Exportar (jefa; RF-41, RNF-10) — §8 #13
 
 Responden un archivo Excel (`.xlsx`, que también abre Google Sheets), hecho con la librería
@@ -316,8 +329,8 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 | 8 | Historial de ventas | Se amplía `GET /sales` del Sprint 3 con `from`/`to`, vendedora, medio, canal y estado. Rango de hasta 366 días | RF-27. No hace falta otro endpoint |
 | 9 | Quién ve el historial de ventas | Todas, como ya pasa con `GET /sales?date=` (S3 #9). **A confirmar por jazmin** (§9 J3) | La historia dice "como jefa", pero la empleada ya puede pedir cualquier día |
 | 10 | Resumen del día | `GET /sales/summary`, para todas: total, cantidad, por medio y por canal; anuladas aparte. Cuenta por la fecha de la venta | RF-39 y tabla 4.9 |
-| 11 | Ventas por mes | `GET /sales/monthly?year=`, solo jefa: total, cantidad, ticket promedio, contra el mes anterior, por medio y Córdoba aparte, como la demo. Sin anuladas | RF-40. El ticket y la variación los calcula el backend |
-| 12 | Medios en el mes | Cada medio por separado (efectivo, débito, crédito, transferencia, QR). La demo junta débito y crédito como "tarjeta": no se toma | Débito va a precio efectivo y crédito a precio tarjeta: juntarlos confunde |
+| 11 | Ventas por mes | **Aprobada por jazmin en HU-14.** `GET /sales/monthly?year=`, solo jefa: total, cantidad, ticket promedio, contra el mes anterior, por medio y Córdoba aparte, como la demo. Sin anuladas | RF-40. El ticket y la variación los calcula el backend |
+| 12 | Medios en el mes | **Aprobada por jazmin en HU-14.** Cada medio por separado (efectivo, débito, crédito, transferencia, QR). La demo junta débito y crédito como "tarjeta": no se toma | Débito va a precio efectivo y crédito a precio tarjeta: juntarlos confunde |
 | 13 | Exportar | **Excel (`.xlsx`)**, con la dependencia `write-excel-file` (aprobada por jazmin en HU-13). Dos archivos: prendas y stock, y ventas de un rango. Con costo y recargo: es solo de la jefa | RF-41. Montos y fechas como número y fecha, para poder sumarlos y ordenarlos en Excel. `write-excel-file` (MIT, 2 dependencias) en vez de `exceljs` (más pesada) o `xlsx` de npm (vieja y con fallas conocidas) |
 | 14 | Talle de la planilla | Talle "Sin talle" (kind `UNASSIGNED`), al final de la lista. Solo lo usa la importación: el alta de prendas no lo acepta | Plan v0.5, RF-15 y glosario ("variante sin talle"). Reemplaza al "Sin asignar" de la rama vieja (S2 #16) |
 | 15 | Cómo se importa | Script `npm run db:import`, con prueba sin guardar y `--apply`, todo en una transacción, desde la PC de jazmin. Si el código ya existe en la base, la fila se saltea (no pisa nada) | Es una sola vez; Render free no tiene consola. Correrlo dos veces no duplica |
@@ -348,7 +361,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 
 | # | Pregunta | Historia |
 |---|---|---|
-| P1 | En "Ventas por mes", ¿quiere ver los meses de la planilla (febrero a diciembre 2026) o alcanza con lo que se venda desde la app? (propuesta: desde la app; lo anterior queda en la planilla) | HU-14 |
+| P1 | En "Ventas por mes", ¿quiere ver los meses de la planilla (febrero a diciembre 2026) o alcanza con lo que se venda desde la app? (propuesta: desde la app; lo anterior queda en la planilla). **jazmin eligió seguir con "desde la app" en HU-14**; si la clienta pide la planilla, va en otra historia | HU-14 |
 | P2 | Nombre de la categoría de cada grupo de código (CB01 Remeras, CB04 Jeans, …) | HU-16 |
 | P3 | Las 208 prendas con stock 0 de la planilla, ¿se importan (sin talles) o se dejan afuera? (propuesta: importarlas) | HU-16 |
 | P4 | 23 prendas no tienen precio (5 con stock): ¿los completa en la planilla antes de importar? | HU-16 |

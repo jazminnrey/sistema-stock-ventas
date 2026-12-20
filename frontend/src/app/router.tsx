@@ -3,6 +3,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireSession } from '@/features/auth/RequireSession'
 import { HomePage } from '@/features/home/HomePage'
 import { NewProductPage, ProductPage } from '@/features/products/ProductFormPage'
+import { MonthlySalesPage } from '@/features/sales/MonthlySalesPage'
 import { NewSalePage } from '@/features/sales/NewSalePage'
 import { SalePage } from '@/features/sales/SalePage'
 import { SalesPage } from '@/features/sales/SalesPage'
@@ -41,6 +42,15 @@ export const router = createBrowserRouter([
         path,
         element: <RequireSession roles={['OWNER']}>{page}</RequireSession>,
       })),
+      // Ventas por mes: solo la jefa (contrato S4 §4); el backend igual responde 403 a la empleada.
+      {
+        path: '/ventas-por-mes',
+        element: (
+          <RequireSession roles={['OWNER']}>
+            <MonthlySalesPage />
+          </RequireSession>
+        ),
+      },
       {
         path: '/usuarios',
         element: (

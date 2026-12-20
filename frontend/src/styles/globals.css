@@ -24,6 +24,9 @@
   --color-stock-low-bg: #f2dda8;
   --color-stock-low-ink: #5e4712;
   --color-stock-out: #a0522d;
+  /* Subió o bajó contra el mes anterior (Ventas por mes, HU-14): el verde y el rojo de la demo. */
+  --color-up: #2f7d55;
+  --color-down: #c0262d;
   /* Toda la app en Lora (se carga desde Google Fonts en index.html). El nombre del local va con la
      imagen del logo (shared/assets), no con una fuente. */
   --font-serif: 'Lora', Georgia, 'Times New Roman', serif;

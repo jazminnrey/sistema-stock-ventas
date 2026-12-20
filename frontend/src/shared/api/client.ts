@@ -108,6 +108,16 @@ export function apiErrorCode(error: unknown): ErrorCode | null {
 const RENEWABLE: ErrorCode[] = ['UNAUTHENTICATED', 'SESSION_EXPIRED']
 
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
+  // Al bajar un archivo (responseType 'blob', HU-13) el error también llega como blob: se lee como JSON para
+  // que se pueda decidir por `code` y mostrar el `message`, como en cualquier otra llamada.
+  const data = error.response?.data
+  if (error.response && data instanceof Blob && data.type.includes('json')) {
+    try {
+      error.response.data = JSON.parse(await data.text())
+    } catch {
+      // No era JSON: queda como vino.
+    }
+  }
   const config = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined
   const isAuthCall = config?.url?.startsWith('/auth/')
   const code = apiErrorCode(error)

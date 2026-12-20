@@ -354,7 +354,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 | J2 | Fechas del sprint: el Sprint 3 terminó el 17/12, antes de tiempo. ¿El Sprint 4 arranca ya o el 25/12? | Arrancar ya |
 | J3 | ¿La empleada ve el historial de ventas con filtros, o solo el día como hoy? (#9) | Todas, como hoy |
 | J4 | Planilla vieja: ¿opción A (enlace de solo lectura) o B (tabla en la app)? (#22) | A |
-| J5 | El menú pasa a 8 pestañas. En el celular, ¿se deja la barra que se desliza o va un menú desplegable? (HU-15) | Dejar la barra |
+| J5 | El menú pasa a 8 pestañas. En el celular, ¿se deja la barra que se desliza o va un menú desplegable? (HU-15) | Dejar la barra. **Respondida por jazmin (20/12/2026): se deja la barra que se desliza** |
 | J6 | ¿Se borra la rama `feature/HU-25-importar-planilla`? (§6) | Sí, al terminar HU-16 |
 
 ### 9.2 Para la clienta

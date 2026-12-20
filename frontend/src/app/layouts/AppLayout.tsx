@@ -11,6 +11,7 @@ const MENU: { to: string; label: string; roles: Role[] }[] = [
   { to: '/mercaderia', label: 'Mercadería', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/ventas/nueva', label: 'Nueva venta', roles: ['OWNER', 'EMPLOYEE'] },
   { to: '/ventas', label: 'Ventas', roles: ['OWNER', 'EMPLOYEE'] },
+  { to: '/ventas-por-mes', label: 'Ventas por mes', roles: ['OWNER'] },
   { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
   { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ]

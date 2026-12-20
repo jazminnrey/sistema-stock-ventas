@@ -118,3 +118,24 @@ export interface Seller {
   name: string
   active: boolean
 }
+
+/** Un mes de "Ventas por mes" (contrato S4 §2, `MonthSummary`; HU-14). */
+export interface MonthSummary {
+  /** aaaa-mm. */
+  month: string
+  total: number
+  salesCount: number
+  /** total ÷ salesCount, redondeado a pesos; null sin ventas. */
+  averageTicket: number | null
+  /** Contra el mes anterior, entero; null si el anterior es 0 o el mes todavía no empezó. */
+  changePct: number | null
+  /** Los 5 medios, también en 0. */
+  byMethod: { method: PaymentMethod; amount: number }[]
+  cordoba: { count: number; amount: number }
+}
+
+/** GET /sales/monthly (contrato S4 §3.5). */
+export interface MonthlySales {
+  year: number
+  months: MonthSummary[]
+}

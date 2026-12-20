@@ -27,12 +27,12 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 
 | Historia | Capa | Responsable | Rama | Carpeta | Estado |
 |---|---|---|---|---|---|
-| HU-12 | backend | jazmin | `feature/HU-12-movimientos-stock` | `backend/src/stock-movements/` (módulo nuevo) | Por hacer |
-| HU-12 | frontend | jazmin | `feature/HU-12-movimientos-stock` | `frontend/src/features/stock-movements/` (nueva) | Por hacer |
-| HU-13 | backend | jazmin | `feature/HU-13-historial-ventas` | `backend/src/sales/`, `backend/src/exports/` (módulo nuevo) | Por hacer |
-| HU-13 | frontend | jazmin | `feature/HU-13-historial-ventas` | `frontend/src/features/sales/`, `frontend/src/features/stock/` (botón exportar) | Por hacer |
-| HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Por hacer |
-| HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Logo y colores hechos; falta celular |
+| HU-12 | backend | jazmin | `feature/HU-12-movimientos-stock` | `backend/src/stock-movements/` (módulo nuevo) | Hecho (PR #21) |
+| HU-12 | frontend | jazmin | `feature/HU-12-movimientos-stock` | `frontend/src/features/stock-movements/` (nueva) | Hecho (PR #21) |
+| HU-13 | backend | jazmin | `feature/HU-13-historial-ventas` | `backend/src/sales/`, `backend/src/exports/` (módulo nuevo) | Hecho (PR #22) |
+| HU-13 | frontend | jazmin | `feature/HU-13-historial-ventas` | `frontend/src/features/sales/`, `frontend/src/features/stock/` (botón exportar) | Hecho (PR #23) |
+| HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho (PR #24) |
+| HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
 | HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer (espera P2 a P4) |
 | HU-17 | frontend (opción A) | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer (espera J4) |
 
@@ -54,9 +54,9 @@ también las pantallas nuevas.
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: módulo `stock-movements` con `POST` (ingreso o ajuste, en una transacción) y `GET` con filtros | 1,5 h | Por hacer |
-| Frontend: pantalla "Historial" con filtros, tabla y formulario "Cargar mercadería o ajustar" (solo jefa) | 1 h | Por hacer |
-| Pruebas e2e: ajuste que dejaría negativo, empleada 403 al cargar y 200 al ver, movimiento con usuaria y motivo | 0,5 h | Por hacer |
+| Backend: módulo `stock-movements` con `POST` (ingreso o ajuste, en una transacción) y `GET` con filtros | 1,5 h | Hecho (PR #21) |
+| Frontend: pantalla "Historial" con filtros, tabla y formulario "Cargar mercadería o ajustar" (solo jefa) | 1 h | Hecho (PR #21) |
+| Pruebas e2e: ajuste que dejaría negativo, empleada 403 al cargar y 200 al ver, movimiento con usuaria y motivo | 0,5 h | Hecho (PR #21) |
 
 ### Criterios de aceptación
 
@@ -86,11 +86,11 @@ también las pantallas nuevas.
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: filtros de `GET /sales` (rango, vendedora, medio, canal, estado) | 1 h | Por hacer |
-| Backend: `GET /sales/summary` | 0,5 h | Por hacer |
-| Backend: módulo `exports` con los dos Excel | 1,5 h | Por hacer |
-| Frontend: filtros en "Ventas", tarjeta "Resumen del día" y botones "Exportar" (solo jefa) | 1,5 h | Por hacer |
-| Pruebas: filtros combinados, resumen con pago mixto y anuladas, Excel con montos como número, empleada 403 al exportar | 0,5 h | Por hacer |
+| Backend: filtros de `GET /sales` (rango, vendedora, medio, canal, estado) | 1 h | Hecho (PR #22) |
+| Backend: `GET /sales/summary` | 0,5 h | Hecho (PR #22) |
+| Backend: módulo `exports` con los dos Excel | 1,5 h | Hecho (PR #22) |
+| Frontend: filtros en "Ventas", tarjeta "Resumen del día" y botones "Exportar" (solo jefa) | 1,5 h | Hecho (PR #23) |
+| Pruebas: filtros combinados, resumen con pago mixto y anuladas, Excel con montos como número, empleada 403 al exportar | 0,5 h | Hecho (PR #22) |
 
 ### Criterios de aceptación
 
@@ -118,9 +118,9 @@ también las pantallas nuevas.
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Backend: `GET /sales/monthly?year=` | 0,5 h | Por hacer |
-| Frontend: pantalla "Ventas por mes" como la demo (meses, KPIs, por forma de pago, Córdoba aparte) | 1 h | Por hacer |
-| Pruebas: mes sin ventas, anuladas afuera, pago mixto, empleada 403 | 0,5 h | Por hacer |
+| Backend: `GET /sales/monthly?year=` | 0,5 h | Hecho (PR #24) |
+| Frontend: pantalla "Ventas por mes" como la demo (meses, KPIs, por forma de pago, Córdoba aparte) | 1 h | Hecho (PR #24) |
+| Pruebas: mes sin ventas, anuladas afuera, pago mixto, empleada 403 | 0,5 h | Hecho (PR #24) |
 
 ### Criterios de aceptación
 
@@ -148,8 +148,8 @@ Lo que se decidió está en esos PR; no se cambia sin preguntar.
 |---|---|---|
 | Logo, paleta y letra del local | 4 h | Hecho (PR #4, #7, #8) |
 | Encabezado en tres bloques con el papel del logo, login | 2 h | Hecho (PR #12, #13) |
-| Revisar cada pantalla a 360 px de ancho (Inicio, Stock, Historial, Nueva venta, Ventas, detalle, Ventas por mes, Usuarias, Configuración, prendas) y arreglar lo que se rompa | 3 h | Por hacer |
-| Probar en Chrome (Android) y Safari (iPhone) | 1 h | Por hacer |
+| Revisar cada pantalla a 360 px de ancho (Inicio, Stock, Historial, Nueva venta, Ventas, detalle, Ventas por mes, Usuarias, Configuración, prendas) y arreglar lo que se rompa | 3 h | Hecho (rama `feature/HU-15-celular`) |
+| Probar en Chrome (Android) y Safari (iPhone) | 1 h | Chrome hecho (a 360 px en la PC); falta Safari en el iPhone |
 
 ### Criterios de aceptación
 
@@ -293,7 +293,7 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | J2 | El Sprint 3 terminó el 17/12. ¿El Sprint 4 arranca ya o el 25/12? | Arrancar ya |
 | J3 | ¿La empleada ve el historial de ventas con filtros? | Sí, como hoy ve cualquier día |
 | J4 | Planilla vieja: ¿A (enlace) o B (tabla en la app)? | A |
-| J5 | Con 8 pestañas, ¿el menú del celular sigue siendo la barra que se desliza? | Sí |
+| J5 | Con 8 pestañas, ¿el menú del celular sigue siendo la barra que se desliza? | Sí. **Respondida por jazmin (20/12/2026): se deja la barra que se desliza** |
 | J6 | ¿Se borra la rama `feature/HU-25-importar-planilla`? | Sí, al terminar HU-16 |
 
 ### 3.2 Para la clienta

@@ -138,22 +138,25 @@ export function NewSalePage() {
               <span id="sale-channel" className="text-sm text-muted">
                 ¿Dónde se vendió?
               </span>
-              {(
-                [
-                  ['STORE', 'En el local'],
-                  ['CORDOBA', 'Córdoba'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={channel === value}
-                  onClick={() => setChannel(value)}
-                  className={optionClass(channel === value)}
-                >
-                  {label}
-                </button>
-              ))}
+              {/* Los dos botones van juntos: en el celular bajan de línea los dos, no uno solo (HU-15). */}
+              <div className="flex gap-2">
+                {(
+                  [
+                    ['STORE', 'En el local'],
+                    ['CORDOBA', 'Córdoba'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={channel === value}
+                    onClick={() => setChannel(value)}
+                    className={optionClass(channel === value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
             {channel === 'CORDOBA' && (
               <>

@@ -8,13 +8,21 @@ import {
 } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException } from '../common/api-exception.js';
-import { dayRange, todayInArgentina } from '../common/date-range.js';
+import {
+  dayRange,
+  startOfDay,
+  todayInArgentina,
+} from '../common/date-range.js';
 import { formatPesos } from '../common/money.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateSaleDto, SaleItemInputDto } from './dto/create-sale.dto.js';
 import type { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import type { DaySummaryQuery } from './dto/day-summary.query.js';
 import type { ListSalesQuery } from './dto/list-sales.query.js';
+import {
+  currentYear,
+  type MonthlySalesQuery,
+} from './dto/monthly-sales.query.js';
 import type { VoidSaleDto } from './dto/void-sale.dto.js';
 import {
   installmentAmount,
@@ -32,6 +40,7 @@ import {
   toSaleView,
 } from './sale-view.js';
 import { daySummary, type DaySummaryView } from './day-summary.js';
+import { monthlySales, type MonthlySalesView } from './month-summary.js';
 
 /** Variante que se vende, con su prenda y talle. */
 interface SaleVariant {
@@ -227,6 +236,31 @@ export class SalesService {
       },
     });
     return daySummary(date, sales);
+  }
+
+  /**
+   * GET /sales/monthly (S4 §3.5): los 12 meses del año, sin anuladas (RF-40). Solo la jefa. Trae también
+   * diciembre del año anterior, para comparar enero.
+   */
+  async monthly(query: MonthlySalesQuery): Promise<MonthlySalesView> {
+    const today = todayInArgentina();
+    const year = query.year ?? currentYear();
+    const sales = await this.prisma.sale.findMany({
+      where: {
+        status: SaleStatus.COMPLETED,
+        createdAt: {
+          gte: startOfDay(`${year - 1}-12-01`),
+          lt: startOfDay(`${year + 1}-01-01`),
+        },
+      },
+      select: {
+        createdAt: true,
+        channel: true,
+        total: true,
+        payments: { select: { method: true, amount: true } },
+      },
+    });
+    return monthlySales(year, sales, today.slice(0, 7));
   }
 
   /** GET /sales/:id (§3.4). */

@@ -362,6 +362,6 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 | # | Pregunta | Historia |
 |---|---|---|
 | P1 | En "Ventas por mes", ¿quiere ver los meses de la planilla? **Respondida:** sí. HU-14 queda con lo vendido desde la app y lo anterior va en HU-31 | HU-14, HU-31 |
-| P2 | Nombre de la categoría de cada grupo de código. **Respondida:** lista confirmada en [`../PREGUNTAS_CLIENTA.md`](../PREGUNTAS_CLIENTA.md); el grupo 12 no se importa y el 18 es "Pantalones engomados"; falta repartir el 105-05 entre pantalón y saco | HU-16 |
+| P2 | Nombre de la categoría de cada grupo de código. **Respondida:** lista confirmada en [`../PREGUNTAS_CLIENTA.md`](../PREGUNTAS_CLIENTA.md); el grupo 12 no se importa y el 18 es "Pantalones engomados"; el 105-05 lo corrige la clienta en la planilla (pantalón y saco) y avisa cómo quedó | HU-16 |
 | P3 | Las 208 prendas con stock 0 de la planilla. **Respondida:** no se importan (#21) | HU-16 |
 | P4 | 23 prendas no tienen precio (5 con stock): ¿los completa en la planilla antes de importar? | HU-16 |

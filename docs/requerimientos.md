@@ -13,7 +13,7 @@ es el original: si cambia, se actualiza este archivo en el mismo commit que el c
 | RF-04 | Iniciar sesión | El sistema debe permitir a una usuaria activa ingresar con su usuario y contraseña. |
 | RF-05 | Cerrar sesión | El sistema debe permitir a una usuaria cerrar su sesión. |
 | RF-06 | Restringir acceso por rol | El sistema debe restringir las operaciones según el rol de la usuaria, de acuerdo con la tabla de permisos (4.9). |
-| RF-07 | Registrar prenda | El sistema debe permitir a la jefa dar de alta una prenda con código (puede ser el código de barras que ya tienen las prendas), nombre, categoría, proveedor (opcional: las prendas de antes de la app pueden no tenerlo), costo, precio efectivo, precio tarjeta y precio promo (opcional). El código se arma con la categoría y el modelo (por ejemplo, en CB01-01, CB01 es remeras y 01 es el modelo). Las ofertas que se venden solo de contado se marcan como "solo contado", se cobran solo en efectivo y no tienen precio tarjeta. El precio promo lo fija la jefa, que puede indicar desde cuántas unidades de la misma prenda vale (por ejemplo, 2 por $7.000 y una sola a $4.000); las empleadas no aplican descuentos en el momento. |
+| RF-07 | Registrar prenda | El sistema debe permitir a la jefa dar de alta una prenda con código (puede ser el código de barras que ya tienen las prendas), nombre, categoría, proveedor (opcional: las prendas de antes de la app pueden no tenerlo), costo, precio efectivo, precio tarjeta y precio promo (opcional). El código se arma con la categoría y el modelo (por ejemplo, en CB01-01, CB01 es remeras y 01 es el modelo). Las ofertas que se venden solo de contado se marcan como "solo contado", se cobran solo en efectivo y no tienen precio tarjeta. El precio promo lo fija la jefa, que también puede configurar cuánto se cobra en total por llevar 2, 3 o más unidades de la misma prenda (por ejemplo, 2 por $7.000 y una sola a $4.000); las empleadas no aplican descuentos en el momento. |
 | RF-08 | Editar prenda | El sistema debe permitir a la jefa modificar los datos y precios de una prenda. |
 | RF-09 | Dar de baja prenda | El sistema debe permitir a la jefa dar de baja lógicamente una prenda, conservando su historial de ventas. |
 | RF-10 | Gestionar talles y colores | El sistema debe permitir a la jefa definir las variantes de cada prenda (talle y color) con su cantidad en stock. Los talles pueden ser letras (S, M, L), números hasta el 60 (incluye talles grandes) o talle único. |
@@ -136,7 +136,7 @@ Estas funciones no entran en el alcance y no se hacen salvo que se acuerden apar
 
 ## Pendientes de confirmar con la clienta
 
-- Ofertas solo contado: si se pueden pagar con QR, y cuánto salen 3 unidades de una promo de 2 (RF-07, RF-18).
+- Ofertas solo contado: si se pueden pagar con QR (RF-18).
 - Conjunto 105-05: cómo se reparten sus 10 unidades entre pantalón y saco (RF-15).
 - Lo que falta de cambios, saldo a favor, caja y chanchito está en [Preguntas para la clienta](PREGUNTAS_CLIENTA.md).
 

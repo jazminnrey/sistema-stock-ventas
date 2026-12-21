@@ -317,7 +317,7 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | P3 | ¿Se importan las 208 prendas con stock 0? | HU-16. **Respondida:** no se importan (#21) |
 | P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16. Las que no tengan precio el día de la importación se omiten y se listan (#19). CB104-01 (ofertas) no lleva precio tarjeta: es "solo contado" (HU-29) |
 | P5 | Ofertas "solo contado": ¿se pueden pagar también con débito o transferencia? | HU-29. **Respondida (21/12):** no, solo efectivo. Falta confirmar QR |
-| P6 | CB104-01: ¿por qué tiene promo $3.500? | HU-29. **Respondida (21/12):** es 2 por $7.000; una sola sale $4.000. Falta confirmar cuánto salen 3 |
+| P6 | CB104-01: ¿por qué tiene promo $3.500? | HU-29. **Respondida (21/12):** es 2 por $7.000; una sola sale $4.000. Lo que salen 3 o más lo configura la jefa en la app |
 
 ---
 
@@ -418,12 +418,16 @@ importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21
 - **CA-29.4** Una venta con alguna prenda "solo contado" se paga entera en efectivo. Débito, crédito,
   transferencia, QR o un pago mixto con alguno de ellos se rechazan (`CASH_ONLY_ITEM`, 400), y la pantalla
   ofrece solo efectivo. En etapa 2 tampoco se puede vender a cuenta. QR **a confirmar** con la clienta.
-- **CA-29.5** La jefa puede poner desde cuántas unidades vale la promo (por defecto, 1: como hoy). Con menos
-  unidades de esa prenda en la venta se cobra el precio efectivo. Se suman los talles y colores de la misma
-  prenda. Ejemplo, CB104-01 (efectivo $4.000, promo $3.500 desde 2): 1 unidad, $4.000; 2 unidades, $7.000.
-  Con 3, la propuesta es $3.500 cada una ($10.500), **a confirmar**. Cambia `unitPriceFor` y la vista previa
-  de la venta (contrato S3 §8 #3).
-- La estimación de 4 h es anterior a la promo por cantidad: reestimar antes de empezar.
+- **CA-29.5** La jefa configura en cada prenda, si quiere, cuánto se cobra **en total** por llevar 2, 3 o más
+  unidades, y puede agregar, cambiar o quitar cantidades. Sin nada cargado, todo sigue como hoy. Las
+  empleadas no lo editan: la venta lo aplica sola y muestra el total antes de cobrar.
+- **CA-29.6** Ejemplo, CB104-01 (efectivo $4.000, 2 por $7.000): 1 unidad, $4.000; 2, $7.000, aunque sean de
+  distinto talle o color; 3, lo que la jefa haya cargado para 3. Si no cargó 3, se cobra 2 por $7.000 más
+  una a $4.000 ($11.000).
+- **CA-29.7** Con crédito no se aplican los precios por cantidad: va el precio tarjeta, como con la promo.
+- Al importar (HU-16), CB104-01 trae promo $3.500 de la planilla: va sin promo y con 2 por $7.000, para que
+  una sola no se cobre $3.500.
+- La estimación de 4 h es anterior a los precios por cantidad: reestimar antes de empezar.
 
 ---
 

@@ -28,7 +28,7 @@ Respuestas comunicadas por jazmin, sin fecha informada. Las precisiones pendient
 | P3 | ¿Incluimos las 208 prendas con stock cero o las dejamos afuera? | Excluir las 208 prendas con stock cero. |
 | P4 | ¿Van a completar los precios de las 23 prendas antes de importar? Si quedan precios faltantes, ¿cómo quieren proceder? | No se completan antes de importar. Según S4 §8 decisión 19, omitir y listar las 23 sin precio, incluidas 5 con stock. |
 | P5 | Las ofertas de contado, ¿se pueden pagar también con débito o transferencia? (HU-29) | No, solo efectivo. Falta confirmar QR: antes había dicho "efectivo/QR". |
-| P6 | ¿Por qué la oferta CB104-01 tiene promo $3.500? (HU-29) | Es 2 por $7.000. Una sola prenda sale $4.000 en efectivo; por eso cargó $3.500 en promo. Falta confirmar cuánto salen 3. |
+| P6 | ¿Por qué la oferta CB104-01 tiene promo $3.500? (HU-29) | Es 2 por $7.000. Una sola prenda sale $4.000 en efectivo; por eso cargó $3.500 en promo. Lo que salen 3 o más lo configura la jefa en la app (decisión de jazmin, 21/12). |
 
 P1 respondida (HU-14) — ¿Alcanza con ver las ventas mensuales desde el inicio de la app o también necesitan los meses anteriores de la planilla? La clienta necesita consultar también los meses anteriores. HU-14 cubre las ventas de la app. Planificar el histórico por separado según S4 §9.
 

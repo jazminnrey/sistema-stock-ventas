@@ -53,7 +53,7 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
   llegaron con la migración `cuotas_hasta_seis` (HU-08), que reemplaza el CHECK de `sale_payments`.
 - **Vales y gift cards**: no se usan. El valor `VOUCHER` de `payment_method` queda en la base sin usar.
 
-## Propuesto el 21/12 (HU-27, a aprobar por jazmin)
+## Propuesto el 21/12 (HU-29, a aprobar por jazmin)
 
 Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en `schema.prisma`.
 
@@ -70,7 +70,11 @@ Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en
 - **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
   `product_price_history`.
 
-## Etapa 2 (sprints 6 y 7)
+## Sprint 5 · Ampliación propuesta de la etapa 1
+
+Ver [modelo de anulaciones, cambios y saldos a favor](sprint-5/MODELO_DE_DATOS_SPRINT_5.md) y [contrato v0.1](sprint-5/API_CONTRACT_SPRINT_5.md). Distinguen el modelo vigente del diseño pendiente de aprobación. No hay migración aplicada.
+
+## Etapa 2 (sprints 7 a 10)
 
 Clientas, ventas a cuenta, pagos de deuda, señas y caja se agregan con su propia migración:
 `customers`, `customer_payments`, `reservations` y `cash_sessions`. Para eso `sales` va a sumar

@@ -339,7 +339,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 | 18 | Nombre | CATEGORIA + " " + DESCRIPCION, sin espacios dobles, como está escrito (hasta 120). Si falta la descripción, solo CATEGORIA | Las dos columnas juntas describen la prenda ("JEAN WID LEG NEGRO…") |
 | 19 | Sin precio | Las prendas sin precio efectivo ni tarjeta (23, 5 con stock) **no se importan**: la prueba las lista para que la jefa complete la planilla o las cargue a mano. Los precios siguen obligatorios | Hacerlos opcionales (como la rama vieja) obliga a cambiar ventas, stock y precios |
 | 20 | Precios | Efectivo y tarjeta tal cual. `cardSurchargePct` = (tarjeta ÷ efectivo − 1) × 100, con 2 decimales. Sin precio tarjeta (10 prendas): efectivo × 1,35 redondeado a $10, con 35% (S2 #8). Promo vacía o 0: sin promo. Costo vacío o 0: sin costo (S2 #7). Avisa las promos mayores o iguales al efectivo | En la planilla el % varía (35, 33,3, 28…); así la prenda guarda el suyo |
-| 21 | Stock | CANTIDAD vacía = 0. Con stock > 0: una variante "Sin talle", sin color, con ese stock y su movimiento `INITIAL_LOAD` ("Importado de la planilla"). Con stock 0: la prenda se importa sin variantes (§9 P3) | RF-15. Las prendas sin stock quedan en el catálogo para cargarles talles cuando llegue mercadería |
+| 21 | Stock | CANTIDAD vacía = 0. Con stock > 0: una variante "Sin talle", sin color, con ese stock y su movimiento `INITIAL_LOAD` ("Importado de la planilla"). Con stock 0 o vacío: la prenda no se importa y se lista (§9 P3, respondida por la clienta) | RF-15. Cuando vuelva a entrar una de esas prendas, la jefa la da de alta con sus talles |
 | 22 | Planilla vieja | **Opción A (propuesta):** en la pantalla Historial, solo la jefa ve un enlace "Planilla vieja (ROPA STOCK)" que abre una copia de solo lectura en Google Drive. **Opción B:** importar temporada, artículo, cantidades y precio a una tabla y mostrarla con búsqueda, como la demo | RF-16 pide solo lectura. La planilla tiene nombres de clientas (RNF-13) y sus columnas no dicen claro qué es "ingresaron" y "quedaron"; A entra en las 2 h estimadas, B no. **Decide jazmin** (§9 J4) |
 
 ---
@@ -361,7 +361,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 
 | # | Pregunta | Historia |
 |---|---|---|
-| P1 | En "Ventas por mes", ¿quiere ver los meses de la planilla (febrero a diciembre 2026) o alcanza con lo que se venda desde la app? (propuesta: desde la app; lo anterior queda en la planilla). **jazmin eligió seguir con "desde la app" en HU-14**; si la clienta pide la planilla, va en otra historia | HU-14 |
-| P2 | Nombre de la categoría de cada grupo de código (CB01 Remeras, CB04 Jeans, …) | HU-16 |
-| P3 | Las 208 prendas con stock 0 de la planilla, ¿se importan (sin talles) o se dejan afuera? (propuesta: importarlas) | HU-16 |
+| P1 | En "Ventas por mes", ¿quiere ver los meses de la planilla? **Respondida:** sí. HU-14 queda con lo vendido desde la app y lo anterior va en HU-31 | HU-14, HU-31 |
+| P2 | Nombre de la categoría de cada grupo de código. **Respondida:** lista confirmada en [`../PREGUNTAS_CLIENTA.md`](../PREGUNTAS_CLIENTA.md); falta repartir el 105-05 entre pantalón y saco | HU-16 |
+| P3 | Las 208 prendas con stock 0 de la planilla. **Respondida:** no se importan (#21) | HU-16 |
 | P4 | 23 prendas no tienen precio (5 con stock): ¿los completa en la planilla antes de importar? | HU-16 |

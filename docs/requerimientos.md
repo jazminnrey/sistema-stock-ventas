@@ -89,7 +89,7 @@ Estos RF describen el alcance futuro. Las decisiones abiertas están en [Pregunt
 
 ## Fuera de alcance (plan, sección 4.10)
 
-Estas funciones no entran en el alcance y no se hacen salvo que se acuerden aparte: facturación electrónica (ARCA), tienda online, conexión con posnet, Mercado Pago o bancos, impresión de etiquetas o tickets (las prendas ya tienen código de barras: si se carga como código de la prenda, un lector se puede sumar después y funciona sobre la búsqueda por código), varias sucursales o depósitos, vales y gift cards, compras a proveedores (pedidos, pagos o cuentas con proveedores; del proveedor solo se guarda el nombre en cada prenda), reportes contables o de ganancia por prenda, y app para Play Store o App Store.
+Estas funciones no entran en el alcance y no se hacen salvo que se acuerden aparte: facturación electrónica (ARCA), tienda online, conexión con posnet, Mercado Pago o bancos, impresión de etiquetas o tickets (las prendas ya tienen código de barras: si se carga como código de la prenda, un lector se puede sumar después y funciona sobre la búsqueda por código), varias sucursales o depósitos, vales y gift cards, compras a proveedores (pedidos, pagos o cuentas con proveedores; del proveedor solo se guarda el nombre, en una lista de la que se elige al cargar la prenda), reportes contables o de ganancia por prenda, y app para Play Store o App Store.
 
 ## Requerimientos no funcionales
 

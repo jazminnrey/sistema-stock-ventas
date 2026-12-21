@@ -6,7 +6,8 @@ planilla y la planilla vieja.
 
 > **Borrador.** Todo lo que el plan no define está en la §8 como *propuesta*: **no está aprobado** hasta que
 > jazmin lo apruebe. Lo que depende de la clienta está en la §9. Una regla
-> *propuesta* no se programa sin preguntar.
+> *propuesta* no se programa sin preguntar. **Excepción:** HU-29 (§3.10 y decisiones #23 a #31) está aprobada
+> por jazmin desde el 21/12/2026.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo anterior sigue vigente:
 
@@ -279,7 +280,7 @@ de la jefa abre un enlace de solo lectura a la planilla en Google Drive. Con la 
 
 ### 3.10 Proveedor, solo contado y precios por cantidad (HU-29; RF-07, RF-11, RF-18) — §8 #23 a #31
 
-**Propuesta del 21/12, a aprobar por jazmin.** Amplía los contratos S2 y S3; lo que no se nombra acá no cambia.
+**Aprobado por jazmin el 21/12/2026: se puede programar.** Amplía los contratos S2 y S3; lo que no se nombra acá no cambia.
 
 #### 3.10.1 Tipos que cambian
 
@@ -450,8 +451,8 @@ Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAIL
   `cost_opcional` y el costo ya es opcional.
 - HU-12, HU-13 y HU-14 no cambian el esquema: `stock_movements` y `sales` ya tienen lo que hace falta. Si al
   programar los filtros hace falta un índice, va en una migración nueva de esa historia y se avisa.
-- **HU-29, migración nueva** (`proveedor_solo_contado`), **propuesta**: ver `docs/modelo-de-datos.md`, "Propuesto
-  el 21/12". Tablas `suppliers` y `product_quantity_prices`; `products.supplier_id` y `products.cash_only`;
+- **HU-29, migración nueva** (`proveedor_solo_contado`), aprobada el 21/12/2026: ver `docs/modelo-de-datos.md`,
+  "Aprobado el 21/12". Tablas `suppliers` y `product_quantity_prices`; `products.supplier_id` y `products.cash_only`;
   `card_price` y `card_surcharge_pct` opcionales en `products` y en `product_price_history`, que suma
   `quantity_prices`. Va antes que la de HU-16.
 - HU-17 con la opción B sumaría una tabla (a definir).
@@ -461,7 +462,8 @@ Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAIL
 ## 8. Decisiones del Sprint 4 (propuestas)
 
 Ninguna sale del plan: las propone este borrador. **Ninguna está aprobada** hasta que jazmin lo diga. Mismo
-número que `HISTORIAS_SPRINT_4.md`, sección 2. Las #23 a #31 son de HU-29 (21/12) y están solo acá.
+número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, de HU-29, están
+**aprobadas por jazmin (21/12/2026)** y figuran solo acá.
 
 | # | Tema | Propuesta | Por qué |
 |---|---|---|---|
@@ -490,10 +492,10 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2. Las #23 a #31 son de HU-29 (21/
 | 23 | HU-29: proveedor | Tabla `suppliers`, no un texto en la prenda. `GET /suppliers` para todas, `POST` solo la jefa; la prenda manda `supplierId` y devuelve `supplier: { id, name }` | Con texto libre, "Mayorista X" y "mayorista x " parten el filtro. Sigue siendo solo el nombre: no hay pedidos, pagos ni cuentas con proveedores (plan 4.10) |
 | 24 | HU-29: filtro | `supplierId` y `noSupplier=true` en `GET /products` | Igual que `color` y `noColor` (S2 #19) |
 | 25 | HU-29: historial | `card_price` y `card_surcharge_pct` pasan a opcionales también en `product_price_history`: `NULL` = era solo contado. Suma `quantity_prices` | RNF-09: el historial guarda lo que quedó vigente. Guardar 0 o el precio viejo sería un dato falso |
-| 26 | HU-29: medios | Solo `CASH` y `QR`, solos o combinados | Respuesta de la clienta del 21/12 (§9 P5). La mezcla de los dos es propuesta |
+| 26 | HU-29: medios | Solo `CASH` y `QR`, solos o combinados | Respuesta de la clienta del 21/12 (§9 P5). La mezcla de los dos la aprobó jazmin |
 | 27 | HU-29: volver a común | No hay que mandar precio tarjeta ni %: usa el % por defecto de hoy y recalcula. Si vienen, se respetan | Mismo criterio que el alta (S2 #8) |
 | 28 | HU-29: preview | Con `CARD` y una prenda solo contado, también `CASH_ONLY_ITEM`. Suma `cashOnly` | Avisa antes de cobrar, y no hay precio tarjeta para mostrar |
-| 29 | HU-29: precios por cantidad | La jefa carga el total por cantidad (§3.10.3). La cantidad exacta manda; si no está, la combinación más barata | Decisión de jazmin del 21/12: que la jefa lo configure. La combinación es propuesta |
+| 29 | HU-29: precios por cantidad | La jefa carga el total por cantidad (§3.10.3). La cantidad exacta manda; si no está, la combinación más barata | Decisión de jazmin del 21/12: que la jefa lo configure. La combinación también está aprobada |
 | 30 | HU-29: orden de trabajo | Primero backend y después frontend, en la misma rama y un solo PR | El front de hoy espera `cardPrice` siempre con número: publicar solo el backend rompería esas prendas en pantalla |
 | 31 | HU-29: importación (HU-16) | PROVEEDOR crea o reusa el proveedor por nombre, sin importar mayúsculas; vacío = sin proveedor. CB104-01 entra solo contado, sin promo y con 2 por $7.000: es la excepción a la #20 | RF-15 y respuestas de la clienta del 21/12 |
 
@@ -511,7 +513,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2. Las #23 a #31 son de HU-29 (21/
 | J4 | Planilla vieja: ¿opción A (enlace de solo lectura) o B (tabla en la app)? (#22) | A |
 | J5 | El menú pasa a 8 pestañas. En el celular, ¿se deja la barra que se desliza o va un menú desplegable? (HU-15) | Dejar la barra. **Respondida por jazmin (20/12/2026): se deja la barra que se desliza** |
 | J6 | ¿Se borra la rama `feature/HU-25-importar-planilla`? (§6) | Sí, al terminar HU-16 |
-| J7 | ¿Aprobás la HU-29: decisiones #23 a #31 y el modelo de datos? | Sí |
+| J7 | ¿Aprobás la HU-29: decisiones #23 a #31 y el modelo de datos? | **Respondida por jazmin (21/12/2026): sí, todo** |
 
 ### 9.2 Para la clienta
 

@@ -53,9 +53,10 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
   llegaron con la migración `cuotas_hasta_seis` (HU-08), que reemplaza el CHECK de `sale_payments`.
 - **Vales y gift cards**: no se usan. El valor `VOUCHER` de `payment_method` queda en la base sin usar.
 
-## Propuesto el 21/12 (HU-29, a aprobar por jazmin)
+## Aprobado el 21/12 (HU-29)
 
-Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en `schema.prisma`.
+Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Aprobado por jazmin el 21/12/2026.
+Todavía no está en `schema.prisma`: entra con la migración de HU-29.
 
 - **Proveedor:** tabla nueva `suppliers` (`id`, `name` único sin distinguir mayúsculas, `active`) y
   `products.supplier_id` opcional con índice. `NULL` = la prenda no tiene proveedor (las de antes de la app).

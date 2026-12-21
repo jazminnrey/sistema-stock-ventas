@@ -407,11 +407,11 @@ importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21
 > Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
 > volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo o QR.
 
-**Cambios al modelo (propuestos, a aprobar por jazmin):** ver `docs/modelo-de-datos.md`, sección
-"Propuesto el 21/12". **Contrato (propuesto):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
+**Cambios al modelo (aprobados por jazmin el 21/12/2026):** ver `docs/modelo-de-datos.md`, sección
+"Aprobado el 21/12". **Contrato (aprobado):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
 decisiones #23 a #31. Primero backend y después frontend, en la misma rama y un solo PR.
 
-**Criterios de aceptación (borrador):**
+**Criterios de aceptación:**
 
 - **CA-29.1** La jefa carga o cambia el proveedor al dar de alta o editar una prenda; es opcional.
 - **CA-29.2** En Stock se puede filtrar por proveedor (y "Sin proveedor"). La empleada también lo ve.

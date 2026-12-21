@@ -53,7 +53,28 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
   llegaron con la migración `cuotas_hasta_seis` (HU-08), que reemplaza el CHECK de `sale_payments`.
 - **Vales y gift cards**: no se usan. El valor `VOUCHER` de `payment_method` queda en la base sin usar.
 
-## Etapa 2 (sprints 6 y 7)
+## Propuesto el 21/12 (HU-29, a aprobar por jazmin)
+
+Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en `schema.prisma`.
+
+- **Proveedor:** tabla nueva `suppliers` (`id`, `name` único sin distinguir mayúsculas, `active`) y
+  `products.supplier_id` opcional con índice. `NULL` = la prenda no tiene proveedor (las de antes de la app).
+  Tabla aparte, y no un texto en la prenda, para que el filtro no se parta por cómo se escribió el nombre
+  ("Mayorista X" y "mayorista x "). La pantalla ofrece los que ya existen y deja crear uno nuevo.
+- **Solo contado:** `products.cash_only boolean default false`. Con `true`, `card_price` y
+  `card_surcharge_pct` quedan en `NULL` (las dos columnas pasan a opcionales) y un CHECK lo asegura:
+  `cash_only = (card_price IS NULL)`. Así una prenda común nunca queda sin precio tarjeta por error.
+- **Venta:** si alguna línea es `cash_only`, la venta no acepta pagos `CREDIT` (400 `CASH_ONLY_ITEM`). Qué
+  otros medios se permiten (efectivo y QR seguro; débito y transferencia a confirmar con la clienta) queda
+  en la regla del servicio, no en la base.
+- **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
+  `product_price_history`.
+
+## Sprint 5 · Ampliación propuesta de la etapa 1
+
+Ver [modelo de anulaciones, cambios y saldos a favor](sprint-5/MODELO_DE_DATOS_SPRINT_5.md) y [contrato v0.1](sprint-5/API_CONTRACT_SPRINT_5.md). Distinguen el modelo vigente del diseño pendiente de aprobación. No hay migración aplicada.
+
+## Etapa 2 (sprints 7 a 10)
 
 Clientas, ventas a cuenta, pagos de deuda, señas y caja se agregan con su propia migración:
 `customers`, `customer_payments`, `reservations` y `cash_sessions`. Para eso `sales` va a sumar

@@ -1,11 +1,17 @@
 # Product Backlog y sprints
 
-Copia de trabajo del **Seguimiento de proyecto v0.5** (Google Drive). Cada historia tiene su issue en Jira
+Copia de trabajo del **Seguimiento de proyecto v0.6** (Google Drive), más la ampliación del 21/12/2026 que todavía no está en el Drive. Cada historia tiene su issue en Jira
 con el mismo ID y cada commit la menciona (por ejemplo `HU-07`).
 
 ## Product Backlog
 
-Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-19 a HU-24.
+**Etapa 1** — HU-01 a HU-18, HU-26, HU-29 y HU-30. Antes de cuentas y señas se revisa HU-10 y se incorpora el cambio de prendas.
+
+**Etapa 2** — HU-19 a HU-24, HU-27 y HU-28.
+
+**Numeración unificada el 21/12/2026.** Este backlog une el Seguimiento v0.6 con la ampliación de cambios, caja y chanchito. HU-26, HU-27 y HU-28 son cambios de prendas, chanchito e historial de efectivo. "Proveedor y solo contado" (HU-27 en el v0.6 del Drive) pasa a ser **HU-29** y "Separar Cargar mercadería del Historial" (antes HU-26) pasa a ser **HU-30**. HU-31 son las ventas anteriores a la app. HU-25 no se usa: es la rama vieja de importación.
+
+**Total estimado:** 206 a 250 h, sin HU-31 ni la revisión de HU-10. Las historias suman 182 a 218 h; el resto son 9 a 17 h de integración y pruebas (Sprint 10) y las 15 h de margen de la propuesta original, que eran 130 h de historias más ese margen (145 h).
 
 | ID | Historia de usuario | RF | Prioridad | Estimación | Sprint |
 |---|---|---|---|---|---|
@@ -16,9 +22,9 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | HU-05 | Como empleada, quiero ver el stock por talle con filtros y búsqueda, para responderle rápido a una clienta. | RF-11 | 1 | 6 h | 2 |
 | HU-06 | Como jefa, quiero ver qué prendas tienen poco stock o están agotadas, para reponer a tiempo. | RF-12 | 2 | 2 h | 2 |
 | HU-07 | Como empleada, quiero cargar una venta eligiendo prendas y talles, y que el stock se descuente solo, sin poder vender lo que no hay. | RF-21, RF-22 | 1 | 10 h | 3 |
-| HU-08 | Como empleada, quiero elegir el medio de pago (efectivo, débito, crédito, transferencia, QR o vale) y que el precio se ajuste solo: efectivo, débito, transferencia y QR a precio efectivo; crédito a precio tarjeta. | RF-18, RF-23 | 1 | 4 h | 3 |
+| HU-08 | Como empleada, quiero elegir el medio de pago (efectivo, débito, crédito, transferencia o QR) y que el precio se ajuste solo: efectivo, débito, transferencia y QR a precio efectivo; crédito (1, 3 o 6 cuotas) a precio tarjeta. Sin vales ni gift cards. | RF-18, RF-23 | 1 | 4 h | 3 |
 | HU-09 | Como empleada, quiero dividir el pago de una venta en dos o más medios, para cobrar mitad y mitad. | RF-24 | 1 | 2 h | 3 |
-| HU-10 | Como jefa, quiero anular una venta y que las prendas vuelvan al stock, para corregir errores y hacer cambios. | RF-25 | 2 | 4 h | 3 |
+| HU-10 | Como jefa, quiero anular una venta y que las prendas vuelvan al stock, una sola vez para corregir errores, dejando constancia del motivo. | RF-25 | 2 | 4 h | 3 |
 | HU-11 | Como empleada, quiero cargar las ventas de Córdoba cuando la jefa me avisa que están pagadas, y que descuenten del mismo stock. | RF-26 | 2 | 2 h | 3 |
 | HU-12 | Como jefa, quiero registrar ingresos y ajustes de stock y ver el historial de movimientos de cada prenda, para saber quién cambió el stock y por qué. Las empleadas también ven el historial. | RF-13, RF-14 | 2 | 3 h | 4 |
 | HU-13 | Como jefa, quiero ver el historial de ventas con filtros y el resumen del día por medio de pago, y poder exportar los datos, para controlar el local. | RF-27, RF-39, RF-41 | 1 | 5 h | 4 |
@@ -26,13 +32,19 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | HU-15 | Como jefa, quiero que la app tenga el logo y los colores del local y se use bien en el celular. | RNF-03, RNF-11 | 1 | 10 h | 4 |
 | HU-16 | Como jefa, quiero que mis prendas y el stock actual de la planilla ya estén cargados al empezar (sin talle; los talles van con la mercadería nueva), para no cargar todo a mano. | RF-15 | 1 | 6 h | 4 |
 | HU-17 | Como jefa, quiero consultar la planilla vieja "ROPA STOCK", para no perder el historial. | RF-16 | 3 | 2 h | 4 |
-| HU-18 | Como jefa, quiero probar la app con ventas reales y aprender a usarla con mis empleadas antes de dejar la planilla. | — | 1 | 8 h | 5 |
-| HU-19 | Como empleada, quiero buscar o cargar una clienta con nombre y teléfono. | RF-28, RF-29 | 1 | 3 h | 6 |
-| HU-20 | Como empleada, quiero cargar una venta a cuenta, a precio tarjeta, que quede como deuda de la clienta. | RF-30 | 1 | 6 h | 6 |
-| HU-21 | Como empleada, quiero registrar pagos parciales de una deuda y ver el saldo de la clienta. | RF-31, RF-32 | 1 | 5 h | 6 |
-| HU-22 | Como empleada, quiero señar una prenda para que nadie más la venda hasta que se pague o se cancele. | RF-33 a RF-35 | 2 | 8 h | 6 |
-| HU-23 | Como empleada, quiero abrir y cerrar la caja de mi turno, con retiros y gastos, y ver si el efectivo coincide. | RF-36 a RF-38 | 1 | 10 h | 7 |
-| HU-24 | Como jefa, quiero que las deudas y señas actuales del Drive estén cargadas, y aprender a usar la etapa 2. | RF-15 | 1 | 4 h | 7 |
+| HU-18 | Como jefa, quiero probar la app con ventas reales y practicar ventas, anulaciones y cambios con mis empleadas antes de dejar la planilla. | — | 1 | 8 h | 6 |
+| HU-19 | Como empleada, quiero buscar o cargar una clienta con nombre y teléfono. | RF-28, RF-29 | 1 | 3 h | 7 |
+| HU-20 | Como empleada, quiero cargar una venta a cuenta, a precio tarjeta, que quede como deuda de la clienta. | RF-30 | 1 | 6 h | 7 |
+| HU-21 | Como empleada, quiero registrar pagos parciales de una deuda y ver el saldo de la clienta. | RF-31, RF-32 | 1 | 5 h | 7 |
+| HU-22 | Como empleada, quiero señar una prenda para que nadie más la venda hasta que se pague o se cancele. | RF-33 a RF-35 | 2 | 8 h | 7 |
+| HU-23 | Como empleada, quiero abrir y cerrar mi turno, registrar retiros y gastos según su origen y comparar lo contado con lo esperado. | RF-36 a RF-38, RF-44 | 1 | 14–22 h | 8 |
+| HU-24 | Como jefa, quiero que las deudas y señas actuales del Drive estén cargadas, y aprender a usar la etapa 2. | RF-15 | 1 | 4 h | 10 |
+| HU-26 | Como empleada, quiero registrar el cambio por etiqueta, vinculado a la venta cuando se identifica, y su diferencia de precio para actualizar las variantes sin ajustar stock manualmente. | RF-14, RF-42, RF-43, RF-47, RF-48 | 1 | 24–40 h | 5 |
+| HU-27 | Como usuaria autorizada, quiero consultar los dos saldos y transferir efectivo entre caja y chanchito sin generar ventas ni gastos. | RF-44, RF-45 | 1 | 10–16 h | 9 |
+| HU-28 | Como usuaria autorizada, quiero consultar el historial de efectivo y reconstruir los saldos para explicar las diferencias de cierre. | RF-38, RF-46 | 1 | 8–14 h | 9 |
+| HU-29 | Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién volver a comprarle; y marcar ofertas como "solo contado", para que no se puedan cobrar con crédito ni a cuenta. | RF-07, RF-11, RF-18 | 1 | 4 h | 4 |
+| HU-30 | Como jefa, quiero una pantalla solo para cargar mercadería y otra para ver el historial, para no mezclar la carga con la consulta. | RF-13, RF-14 | 2 | 2 h | 4 |
+| HU-31 | Como jefa, quiero consultar las ventas de los meses anteriores a la app, con el total por mes, los medios de pago y el detalle de cada venta. | RF-40 | Por definir | Por estimar | Por definir |
 
 ## Sprints
 
@@ -41,16 +53,42 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | 1 | Base técnica, datos ordenados e inicio de sesión con roles | HU-01, HU-02 | 16 h + margen | — |
 | 2 | Catálogo de prendas con talles, precios y vista de stock | HU-03 a HU-06 | 20 h | — |
 | 3 | Ventas que descuentan stock, con todos los medios de pago | HU-07 a HU-11 | 22 h | — |
-| 4 | Historiales, diseño del local y carga del stock real (stock de "CB - BASE DATOS GENERAL" tal como está, sin conteo por talle) | HU-12 a HU-17 | 28 h | — |
-| 5 | Prueba con ventas reales y capacitación | HU-18 | 8 h + margen | Etapa 1 |
-| 6 | Clientas, ventas a cuenta y señas | HU-19 a HU-22 | 22 h | — |
-| 7 | Caja por turno, carga de deudas y entrega final | HU-23, HU-24 | 14 h + margen | Etapa 2 |
+| 4 | Historiales, diseño del local y carga del stock real (stock de "CB - BASE DATOS GENERAL" tal como está, sin conteo por talle) | HU-12 a HU-17, HU-29, HU-30 | 34 h | — |
+| 5 | Revisar HU-10 y registrar cambios antes de la etapa 2 | HU-10 (regresión), HU-26 | 24–40 h + revisión | — |
+| 6 | Validar ventas, anulación y cambios con el equipo | HU-18 | 8 h + margen | Etapa 1 |
+| 7 | Clientas, cuentas, pagos y señas | HU-19 a HU-22 | 22 h | — |
+| 8 | Apertura, movimientos y cierre de caja | HU-23 | 14–22 h | — |
+| 9 | Reserva, transferencias y conciliación | HU-27, HU-28 | 18–30 h | — |
+| 10 | Integración, pruebas, carga de deudas y capacitación | HU-24 y validación transversal | 4 h + 9–17 h | Etapa 2 |
+
+El Sprint 4 sigue en curso. Desde el 5, las estimaciones son orientativas. Ajustar a la capacidad semanal antes de comprometer fechas. Si HU-26 requiere otra semana, replanificar antes de HU-18 y desplazar los sprints siguientes. Las 4 h originales de HU-10 ya se contabilizaron en el Sprint 3. HU-23 reemplaza la estimación original de 10 h.
+
+## Dependencias y aceptación de las ampliaciones
+
+- **Sprint 4.** Orden: HU-29 → HU-16 → HU-17 → HU-30. HU-29 va antes para que la importación ya traiga el proveedor. Grupos 14 y 16 confirmados. El contrato de HU-16 ya sigue P3 (excluir stock cero) y P4 (omitir y listar sin precio). Falta validar Safari en HU-15 y confirmar con jazmin J4 para HU-17.
+- **HU-31.** Verificar qué meses y qué detalle tiene la planilla antes de estimar. Va aparte de HU-14 (ventas de la app) y de HU-17 (stock viejo).
+- **Sprints 5 y 6.** Revisar HU-10 y completar HU-26 según el [plan de historias](sprint-5/HISTORIAS_SPRINT_5.md). HU-12 debe mostrar ambos movimientos. Validar el efecto acordado en HU-13 y HU-14. Practicar con cada rol antes de cerrar HU-18.
+- **Sprint 7.** Iniciar HU-19 a HU-22 después de la entrega de etapa 1. Al cancelar una seña reconocer saldo a favor (RF-35). Identificar los cobros de cuentas y señas que deberán integrarse con caja.
+- **HU-23.** CA-23.1 exigir conteo y responsable al abrir, sin superponer turnos mañana y tarde. CA-23.2 distinguir efectivo de otros medios, incluso en pagos mixtos, y registrar gastos y retiros con origen y motivo. CA-23.3 mostrar el esperado del turno a las empleadas. Ante diferencia exigir alerta en la app, motivo y autorización de la jefa para cerrar. Cerrar las precisiones de caja y revisar HU-07 a HU-11, HU-21, HU-22 y HU-26. Validar el segundo origen al integrar HU-27.
+- **HU-27.** Depende de HU-23. CA-27.1 consultar saldos según permisos. Bloquear retiros sin fondos y alertar a la jefa en la app. CA-27.2 transferir en ambos sentidos con trazabilidad y sin duplicación. CA-27.3 comprobar que un fallo no altera saldos y que la transferencia conserva el total sin alterar ventas ni gastos.
+- **HU-28.** Depende de HU-23 y HU-27. CA-28.1 consultar movimientos e identificar su origen. CA-28.2 reconstruir saldos y verificar el cierre sin contar dos veces una transferencia. CA-28.3 verificar acceso y correcciones según E4 y E13.
+- **Sprint 10.** Reservar 5–9 h para integración y 4–8 h para pruebas adicionales. Incluir caja, chanchito y conciliación en la capacitación de HU-24.
+
+Los criterios nuevos son de planificación. Las precisiones del [registro de respuestas](PREGUNTAS_CLIENTA.md) requieren confirmación antes de cerrar los contratos correspondientes.
 
 ## Detalle de cada sprint
 
-Cada sprint tiene su carpeta con las historias y el contrato de API:
+Documentación disponible por sprint:
 
 - [`docs/sprint-1/`](sprint-1/): `HISTORIAS_SPRINT_1.md` y `API_CONTRACT_SPRINT_1.md` (cerrado el 11/12/2026).
 - [`docs/sprint-2/`](sprint-2/): `HISTORIAS_SPRINT_2.md` y `API_CONTRACT_SPRINT_2.md` (11/12 al 18/12/2026, todas las historias hechas).
 - [`docs/sprint-3/`](sprint-3/): `HISTORIAS_SPRINT_3.md` y `API_CONTRACT_SPRINT_3.md` (todas las historias hechas y en `main` el 17/12/2026).
 - [`docs/sprint-4/`](sprint-4/): `HISTORIAS_SPRINT_4.md` y `API_CONTRACT_SPRINT_4.md` (borrador v1 del 17/12/2026; fechas a confirmar).
+- [Sprint 5](sprint-5/HISTORIAS_SPRINT_5.md) — planificación de HU-10 y HU-26. [Contrato de API](sprint-5/API_CONTRACT_SPRINT_5.md) y [modelo de datos](sprint-5/MODELO_DE_DATOS_SPRINT_5.md) en borrador.
+
+
+## Alcance adicional por estimar
+
+- **Etapa 1, Sprint 5.** Incluir en el análisis de HU-26 las devoluciones sin reemplazo y el saldo a favor (RF-48). Reestimar antes de comprometer las 24–40 h originales. Resolver los pendientes de §8 del contrato sin depender de cuentas de etapa 2.
+- **HU-31, P1 (sin sprint).** Como jefa, quiero consultar las ventas mensuales anteriores a la app. Incluir total mensual, medios de pago y detalle de cada venta. Verificar período y disponibilidad antes de estimar.
+- **Etapa 2.** En HU-27 verificar que una empleada pueda guardar efectivo, gastar o retirar sin conocer el total ni transferir de vuelta a caja. En HU-28 verificar que solo la jefa consulte el historial completo y corrija errores.

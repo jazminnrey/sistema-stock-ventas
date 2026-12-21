@@ -1,5 +1,11 @@
 # Historias del Sprint 4
 
+> **Actualización del 21/12/2026.** Ver [respuestas P1 a P4](../PREGUNTAS_CLIENTA.md) y el [backlog unificado](../backlog.md).
+> HU-16: categorías confirmadas (también 14 Pantalón bengalina y 16 Pantalón morley); no se importan las prendas
+> sin stock (208 con cero y 17 con la cantidad vacía); las que sigan sin precio se omiten y se listan. Del 105-05
+> falta decidir cómo se reparten sus 10 unidades entre pantalón y saco. Las ventas anteriores a la app son HU-31.
+> Se suman al sprint HU-29 (proveedor y "solo contado", §5) y HU-30 (separar Mercadería e Historial, §6).
+
 **Objetivo del sprint:** historiales, diseño del local y carga del stock real. La jefa carga ingresos y ajustes
 de stock y todas ven por qué cambió el stock; la jefa controla las ventas con filtros, el resumen del día, las
 ventas por mes y la exportación; la app queda con la identidad del local y cómoda en el celular; y las prendas
@@ -33,8 +39,12 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-13 | frontend | jazmin | `feature/HU-13-historial-ventas` | `frontend/src/features/sales/`, `frontend/src/features/stock/` (botón exportar) | Hecho (PR #23) |
 | HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho (PR #24) |
 | HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
-| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer (espera P2 a P4) |
+| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer (P2 a P4 respondidas; conviene después de HU-29) |
 | HU-17 | frontend (opción A) | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer (espera J4) |
+| HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Por hacer (falta aprobar el modelo) |
+| HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Por hacer |
+
+Orden de lo que falta (21/12): HU-29 → HU-16 → HU-17 → HU-30.
 
 Orden sugerido: HU-12 → HU-13 → HU-14 → HU-16 → HU-17 → HU-15. HU-12 primero porque sin ingresos no se puede
 reponer lo que se vende; HU-16 cuando la clienta conteste P2 a P4; HU-15 al final, para revisar en el celular
@@ -181,7 +191,7 @@ P4 de la clienta.
 
 ### Criterios de aceptación
 
-- **CA-16.1** (RF-15) Las prendas de "CB - BASE DATOS GENERAL" quedan cargadas con código, nombre, categoría,
+- **CA-16.1** (RF-15) Las prendas de "CB - BASE DATOS GENERAL" con stock y con precio quedan cargadas con código, nombre, categoría,
   precios y costo (#16 a #20).
 - **CA-16.2** (RF-15) El stock de cada prenda queda en una variante "Sin talle", con su movimiento
   `INITIAL_LOAD` "Importado de la planilla" (#21). El stock total importado coincide con el de la planilla.
@@ -227,8 +237,9 @@ P4 de la clienta.
 - **Copia de seguridad diaria de la base** (RNF-10): tarea programada en GitHub Actions; no es de ninguna
   historia del Sprint 4. Queda anotada como arrastre técnico.
 - **Lector de código de barras, tickets, posnet, ARCA:** fuera de alcance (plan 4.10).
-- **Proveedor de la planilla:** el modelo no tiene dónde guardarlo y compras a proveedores está fuera de
-  alcance; no se importa.
+- ~~Proveedor de la planilla~~: **cambió el 21/12/2026.** La clienta quiere guardar el proveedor de cada
+  prenda (ver §5, HU-29). HU-16 lo importa de la columna PROVEEDOR cuando la fila lo tiene. Lo que sigue fuera
+  de alcance son los pedidos, pagos y cuentas con proveedores.
 
 ---
 
@@ -259,7 +270,7 @@ cambia. El detalle y el porqué están en el contrato, §8.
 | 18 | Nombre | CATEGORIA + DESCRIPCION | HU-16 |
 | 19 | Sin precio | No se importan; se listan | HU-16 |
 | 20 | Precios | Tal cual; % calculado; tarjeta faltante con 35% | HU-16 |
-| 21 | Stock | Variante "Sin talle" con `INITIAL_LOAD`; con 0, sin variantes | HU-16 |
+| 21 | Stock | Variante "Sin talle" con `INITIAL_LOAD`; con 0 o vacío, la prenda no se importa (P3) | HU-16 |
 | 22 | Planilla vieja | A: enlace de solo lectura (propuesta). B: tabla en la app | HU-17 |
 
 ### 2.1 Pantallas (propuestas)
@@ -300,10 +311,11 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 
 | # | Pregunta | Historia |
 |---|---|---|
-| P1 | ¿Ventas por mes con los meses de la planilla, o solo desde la app? (propuesta: desde la app) | HU-14 |
-| P2 | Nombre de la categoría de cada grupo de código | HU-16 |
-| P3 | ¿Se importan las 208 prendas con stock 0? (propuesta: sí, sin talles) | HU-16 |
-| P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16 |
+| P1 | ¿Ventas por mes con los meses de la planilla, o solo desde la app? | HU-14. **Respondida:** también quiere los meses anteriores; va aparte, en HU-31 |
+| P2 | Nombre de la categoría de cada grupo de código | HU-16. **Respondida:** lista confirmada en `docs/PREGUNTAS_CLIENTA.md`. La columna CATEGORIA de la planilla va al nombre (#18). Falta el reparto del 105-05 |
+| P3 | ¿Se importan las 208 prendas con stock 0? | HU-16. **Respondida:** no se importan (#21) |
+| P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16. Las que no tengan precio el día de la importación se omiten y se listan (#19). CB104-01 (ofertas) no lleva precio tarjeta: es "solo contado" (HU-29) |
+| P5 | Ofertas "solo contado": ¿además de efectivo y QR, también débito o transferencia? | HU-29 |
 
 ---
 
@@ -382,3 +394,76 @@ programarla (no hay que tocar configuración compartida sin preguntar).
 
 **RNF-03 · Celular.** Recorrer cada pantalla a 360 px y en Safari; arreglar lo que se corra. No cambiar colores,
 letra ni encabezado (decididos en los PR #4 a #13).
+
+---
+
+## 5. HU-29 · Proveedor y prendas "solo contado" (agregada el 21/12/2026)
+
+**RF:** RF-07, RF-11, RF-18. **Estimación:** 4 h. **Prioridad:** 1. **Conviene antes de HU-16**, para que la
+importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21/12 (Plan v0.6).
+
+> Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
+> volver a comprarle; y marcar ofertas como "solo contado", para que no se puedan cobrar con crédito ni a
+> cuenta.
+
+**Cambios al modelo (propuestos, a aprobar por jazmin):** ver `docs/modelo-de-datos.md`, sección
+"Propuesto el 21/12".
+
+**Criterios de aceptación (borrador):**
+
+- **CA-29.1** La jefa carga o cambia el proveedor al dar de alta o editar una prenda; es opcional.
+- **CA-29.2** En Stock se puede filtrar por proveedor (y "Sin proveedor"). La empleada también lo ve.
+- **CA-29.3** La jefa marca una prenda como "solo contado": no tiene precio tarjeta ni recargo.
+- **CA-29.4** Una venta con alguna prenda "solo contado" no acepta pagos con crédito (`CASH_ONLY_ITEM`, 400);
+  en etapa 2 tampoco se puede vender a cuenta.
+- **CA-29.5** El precio promo de una prenda "solo contado" funciona igual que en las demás (CB104-01: $3.500
+  cada una, 2 por $7.000).
+
+---
+
+## 6. HU-30 · Separar "Cargar mercadería" del "Historial de stock"
+
+**Como** jefa, **quiero** una pantalla solo para cargar mercadería y otra aparte para ver el historial,
+**para** no mezclar la carga con la consulta y que cada una vea solo lo que le corresponde.
+
+- Requisitos: RF-13 (cargar ingresos y ajustes, solo jefa) y RF-14 (historial de movimientos).
+- Estimación: 2 h.
+- Capas: frontend (el backend no cambia).
+
+### Cómo está hoy
+
+`/mercaderia` (`StockMovementsPage.tsx`) junta dos cosas en una sola pantalla:
+- **Historial** (filtros + `MovementsTable`): lo ven las dos.
+- **Formulario** `MovementForm`: la jefa lo ve; a la empleada le aparece un cartel "Solo la jefa carga ingresos y ajustes".
+
+El backend ya está bien para la carga: `POST /stock-movements` tiene `@Roles(OWNER)`. El `GET` no tiene `@Roles`, así que lo ven las dos.
+
+### Decisión (jazmin, 20/12)
+
+Opción A: **Cargar mercadería** solo la jefa; **Historial** lo ven la jefa y las empleadas, como dijo María el 10/12. RF-14 y la tabla 4.9 no cambian.
+
+### Qué hay que hacer
+
+#### Frontend
+1. Partir `StockMovementsPage` en dos páginas dentro de `features/stock-movements/`:
+   - `LoadStockPage.tsx` → ruta `/mercaderia`, título "Cargar mercadería". Solo `MovementForm` (ocupa el ancho normal de formulario, no el ancho grande).
+   - `StockHistoryPage.tsx` → ruta `/historial`, título "Historial de stock". Filtros + tabla + "Ver más" (lo que hoy está en la columna izquierda). Sin el cartel de "Solo la jefa…".
+2. `router.tsx`: `/mercaderia` envuelto en `<RequireSession roles={['OWNER']}>`. `/historial` sin `roles` (lo ven las dos).
+3. `AppLayout.tsx`, `MENU`:
+   - `{ to: '/mercaderia', label: 'Cargar mercadería', roles: ['OWNER'] }`
+   - `{ to: '/historial', label: 'Historial', roles: ['OWNER', 'EMPLOYEE'] }`
+   - En `wide`, cambiar `'/mercaderia'` por `'/historial'` (la tabla necesita ancho; el formulario no).
+4. Después de guardar una carga, el mensaje de éxito del formulario suma un link "Ver en el historial" que lleva a `/historial`.
+5. Borrar `StockMovementsPage.tsx` y el cartel de la empleada.
+
+### Criterios de aceptación
+
+- **CA-30.1** La jefa ve en el menú "Cargar mercadería" e "Historial", y cada una abre su pantalla.
+- **CA-30.2** La empleada no ve "Cargar mercadería" en el menú y, si entra a `/mercaderia` escribiendo la dirección, no puede cargar nada (la manda al inicio, como pasa hoy con `/usuarios`).
+- **CA-30.3** Al guardar una carga, el stock se actualiza igual que hoy y aparece "Ver en el historial".
+- **CA-30.4** La empleada ve "Historial" con los mismos filtros que la jefa.
+- **CA-30.5** En el celular, las dos pantallas se usan sin scroll horizontal (como HU-15).
+
+### Fuera de esta historia
+
+- Que la empleada vea solo sus propios movimientos o solo los del día o que el historial sea solo de la jefa: habría que acordarlo con María.

@@ -1,11 +1,11 @@
 # Product Backlog y sprints
 
-Copia de trabajo del **Seguimiento de proyecto v0.5** (Google Drive). Cada historia tiene su issue en Jira
+Copia de trabajo del **Seguimiento de proyecto v0.6** (Google Drive). Cada historia tiene su issue en Jira
 con el mismo ID y cada commit la menciona (por ejemplo `HU-07`).
 
 ## Product Backlog
 
-Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-19 a HU-24.
+Etapa 1 (stock y ventas): HU-01 a HU-18 y HU-27 (pedida por la clienta el 21/12/2026). Total: 149 h (145 de la propuesta más 4 h de HU-27). Etapa 2 (clientas, señas y caja): HU-19 a HU-24.
 
 | ID | Historia de usuario | RF | Prioridad | Estimación | Sprint |
 |---|---|---|---|---|---|
@@ -16,7 +16,7 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | HU-05 | Como empleada, quiero ver el stock por talle con filtros y búsqueda, para responderle rápido a una clienta. | RF-11 | 1 | 6 h | 2 |
 | HU-06 | Como jefa, quiero ver qué prendas tienen poco stock o están agotadas, para reponer a tiempo. | RF-12 | 2 | 2 h | 2 |
 | HU-07 | Como empleada, quiero cargar una venta eligiendo prendas y talles, y que el stock se descuente solo, sin poder vender lo que no hay. | RF-21, RF-22 | 1 | 10 h | 3 |
-| HU-08 | Como empleada, quiero elegir el medio de pago (efectivo, débito, crédito, transferencia, QR o vale) y que el precio se ajuste solo: efectivo, débito, transferencia y QR a precio efectivo; crédito a precio tarjeta. | RF-18, RF-23 | 1 | 4 h | 3 |
+| HU-08 | Como empleada, quiero elegir el medio de pago (efectivo, débito, crédito, transferencia o QR) y que el precio se ajuste solo: efectivo, débito, transferencia y QR a precio efectivo; crédito (1, 3 o 6 cuotas) a precio tarjeta. Sin vales ni gift cards. | RF-18, RF-23 | 1 | 4 h | 3 |
 | HU-09 | Como empleada, quiero dividir el pago de una venta en dos o más medios, para cobrar mitad y mitad. | RF-24 | 1 | 2 h | 3 |
 | HU-10 | Como jefa, quiero anular una venta y que las prendas vuelvan al stock, para corregir errores y hacer cambios. | RF-25 | 2 | 4 h | 3 |
 | HU-11 | Como empleada, quiero cargar las ventas de Córdoba cuando la jefa me avisa que están pagadas, y que descuenten del mismo stock. | RF-26 | 2 | 2 h | 3 |
@@ -26,6 +26,7 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | HU-15 | Como jefa, quiero que la app tenga el logo y los colores del local y se use bien en el celular. | RNF-03, RNF-11 | 1 | 10 h | 4 |
 | HU-16 | Como jefa, quiero que mis prendas y el stock actual de la planilla ya estén cargados al empezar (sin talle; los talles van con la mercadería nueva), para no cargar todo a mano. | RF-15 | 1 | 6 h | 4 |
 | HU-17 | Como jefa, quiero consultar la planilla vieja "ROPA STOCK", para no perder el historial. | RF-16 | 3 | 2 h | 4 |
+| HU-27 | Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién volver a comprarle; y marcar ofertas como "solo contado", para que no se puedan cobrar con crédito ni a cuenta. | RF-07, RF-11, RF-18 | 1 | 4 h | 4 |
 | HU-18 | Como jefa, quiero probar la app con ventas reales y aprender a usarla con mis empleadas antes de dejar la planilla. | — | 1 | 8 h | 5 |
 | HU-19 | Como empleada, quiero buscar o cargar una clienta con nombre y teléfono. | RF-28, RF-29 | 1 | 3 h | 6 |
 | HU-20 | Como empleada, quiero cargar una venta a cuenta, a precio tarjeta, que quede como deuda de la clienta. | RF-30 | 1 | 6 h | 6 |
@@ -41,7 +42,7 @@ Etapa 1 (stock y ventas): HU-01 a HU-18. Etapa 2 (clientas, señas y caja): HU-1
 | 1 | Base técnica, datos ordenados e inicio de sesión con roles | HU-01, HU-02 | 16 h + margen | — |
 | 2 | Catálogo de prendas con talles, precios y vista de stock | HU-03 a HU-06 | 20 h | — |
 | 3 | Ventas que descuentan stock, con todos los medios de pago | HU-07 a HU-11 | 22 h | — |
-| 4 | Historiales, diseño del local y carga del stock real (stock de "CB - BASE DATOS GENERAL" tal como está, sin conteo por talle) | HU-12 a HU-17 | 28 h | — |
+| 4 | Historiales, diseño del local y carga del stock real (stock de "CB - BASE DATOS GENERAL" tal como está, sin conteo por talle) | HU-12 a HU-17, HU-27 | 32 h | — |
 | 5 | Prueba con ventas reales y capacitación | HU-18 | 8 h + margen | Etapa 1 |
 | 6 | Clientas, ventas a cuenta y señas | HU-19 a HU-22 | 22 h | — |
 | 7 | Caja por turno, carga de deudas y entrega final | HU-23, HU-24 | 14 h + margen | Etapa 2 |

@@ -66,8 +66,16 @@ Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en
   `cash_only = (card_price IS NULL)`. Así una prenda común nunca queda sin precio tarjeta por error.
 - **Venta:** si alguna línea es `cash_only`, todos los pagos de la venta tienen que ser `CASH` (si no, 400
   `CASH_ONLY_ITEM`). La clienta respondió el 21/12 "solo efectivo": quedan afuera débito, crédito,
-  transferencia y QR. Es una regla del servicio, no de la base. Si la clienta lleva además otras prendas y
-  las paga con otro medio, se cargan dos ventas.
+  transferencia y QR (QR **a confirmar**: antes había dicho "efectivo/QR"). Es una regla del servicio, no de
+  la base. Si la clienta lleva además otras prendas y las paga con otro medio, se cargan dos ventas.
+- **Precios por cantidad:** tabla nueva `product_quantity_prices` (`product_id`, `quantity`, `total_price`),
+  única por prenda y cantidad, con CHECK `quantity >= 2` y `total_price > 0`. La jefa carga las que quiera
+  ("llevando 2, $7.000 en total"; "llevando 3, $…"). Se guarda el total y no el precio por unidad para que
+  cierre siempre exacto. El precio promo sigue igual y vale desde una unidad.
+- **Cobro por cantidad:** solo con lista `CASH`. Se suman los talles y colores de la misma prenda. Si la
+  cantidad vendida está cargada, se cobra ese total; si no, la combinación más barata de las cargadas más
+  unidades sueltas a precio promo o efectivo. El total se reparte entre las líneas en `line_total`, y la
+  última absorbe el redondeo; `unit_price` queda como `line_total` ÷ cantidad.
 - **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
   `product_price_history`.
 

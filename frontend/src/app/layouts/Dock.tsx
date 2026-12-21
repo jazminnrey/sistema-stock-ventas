@@ -120,7 +120,7 @@ export function Dock({ role }: { role: Role }) {
         if (Math.abs(vel[i]) > 1e-4 || Math.abs(tgt[i] - cur[i]) > 1e-3) moving = true
         tile.style.setProperty('--s', `${(BASE * cur[i]).toFixed(2)}px`)
         tile.style.setProperty('--lift', `${(-(cur[i] - 1) * 22).toFixed(2)}px`)
-        tile.parentElement?.toggleAttribute('data-near', cur[i] > MAX - 0.08)
+        tile.closest('li')?.toggleAttribute('data-near', cur[i] > MAX - 0.08)
       })
       if (moving) raf = requestAnimationFrame(frame)
     }
@@ -256,8 +256,8 @@ function DockLink({ item, current }: { item: Item; current: boolean }) {
           className="size-[calc(var(--s,50px)*0.44)]"
         />
       </span>
-      {/* Nombre: globito de vidrio arriba al pasar el mouse. */}
-      <span className="pointer-events-none absolute bottom-[calc(100%+14px-var(--lift,0px))] left-1/2 -translate-x-1/2 translate-y-1.5 scale-95 rounded-[10px] border border-white/85 bg-[rgb(255_252_247/0.85)] px-3 py-[5px] text-[13px] font-medium whitespace-nowrap text-brand-ink opacity-0 shadow-[0_10px_20px_-10px_rgb(60_45_32/0.45)] backdrop-blur-md transition group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100 group-data-near:translate-y-0 group-data-near:scale-100 group-data-near:opacity-100">
+      {/* Nombre: globito de vidrio arriba al pasar el mouse (o con el foco del teclado). */}
+      <span className="pointer-events-none absolute bottom-[calc(100%+14px-var(--lift,0px))] left-1/2 -translate-x-1/2 translate-y-1.5 scale-95 rounded-[10px] border border-white/85 bg-[rgb(255_252_247/0.85)] px-3 py-[5px] text-[13px] font-medium whitespace-nowrap text-brand-ink opacity-0 shadow-[0_10px_20px_-10px_rgb(60_45_32/0.45)] backdrop-blur-md transition group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100 group-data-near:translate-y-0 group-data-near:scale-100 group-data-near:opacity-100">
         {label}
       </span>
       <span

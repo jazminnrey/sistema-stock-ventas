@@ -2,8 +2,8 @@
 
 > **Actualización del 21/12/2026.** Ver [respuestas P1 a P4](../PREGUNTAS_CLIENTA.md) y el [backlog unificado](../backlog.md).
 > HU-16: categorías confirmadas (también 14 Pantalón bengalina y 16 Pantalón morley); no se importan las prendas
-> sin stock (208 con cero y 17 con la cantidad vacía); las que sigan sin precio se omiten y se listan. Del 105-05
-> falta decidir cómo se reparten sus 10 unidades entre pantalón y saco. Las ventas anteriores a la app son HU-31.
+> sin stock (208 con cero y 17 con la cantidad vacía); las que sigan sin precio se omiten y se listan. El 105-05
+> lo corrige la clienta en la planilla (pantalón y saco) y avisa cómo quedó. Las ventas anteriores a la app son HU-31.
 > Se suman al sprint HU-29 (proveedor y "solo contado", §5) y HU-30 (separar Mercadería e Historial, §6).
 
 **Objetivo del sprint:** historiales, diseño del local y carga del stock real. La jefa carga ingresos y ajustes
@@ -313,10 +313,10 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | # | Pregunta | Historia |
 |---|---|---|
 | P1 | ¿Ventas por mes con los meses de la planilla, o solo desde la app? | HU-14. **Respondida:** también quiere los meses anteriores; va aparte, en HU-31 |
-| P2 | Nombre de la categoría de cada grupo de código | HU-16. **Respondida:** lista confirmada en `docs/PREGUNTAS_CLIENTA.md`. La columna CATEGORIA de la planilla va al nombre (#18). Falta el reparto del 105-05 |
+| P2 | Nombre de la categoría de cada grupo de código | HU-16. **Respondida:** lista confirmada en `docs/PREGUNTAS_CLIENTA.md`. La columna CATEGORIA de la planilla va al nombre (#18). El 105-05 lo corrige la clienta en la planilla y avisa |
 | P3 | ¿Se importan las 208 prendas con stock 0? | HU-16. **Respondida:** no se importan (#21) |
 | P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16. Las que no tengan precio el día de la importación se omiten y se listan (#19). CB104-01 (ofertas) no lleva precio tarjeta: es "solo contado" (HU-29) |
-| P5 | Ofertas "solo contado": ¿se pueden pagar también con débito o transferencia? | HU-29. **Respondida (21/12):** no, solo efectivo. Falta confirmar QR |
+| P5 | Ofertas "solo contado": ¿se pueden pagar también con débito o transferencia? | HU-29. **Respondida (21/12):** no, solo efectivo o QR |
 | P6 | CB104-01: ¿por qué tiene promo $3.500? | HU-29. **Respondida (21/12):** es 2 por $7.000; una sola sale $4.000. Lo que salen 3 o más lo configura la jefa en la app |
 
 ---
@@ -405,7 +405,7 @@ letra ni encabezado (decididos en los PR #4 a #13).
 importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21/12 (Plan v0.6).
 
 > Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
-> volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo.
+> volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo o QR.
 
 **Cambios al modelo (propuestos, a aprobar por jazmin):** ver `docs/modelo-de-datos.md`, sección
 "Propuesto el 21/12".
@@ -415,9 +415,9 @@ importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21
 - **CA-29.1** La jefa carga o cambia el proveedor al dar de alta o editar una prenda; es opcional.
 - **CA-29.2** En Stock se puede filtrar por proveedor (y "Sin proveedor"). La empleada también lo ve.
 - **CA-29.3** La jefa marca una prenda como "solo contado": no tiene precio tarjeta ni recargo.
-- **CA-29.4** Una venta con alguna prenda "solo contado" se paga entera en efectivo. Débito, crédito,
-  transferencia, QR o un pago mixto con alguno de ellos se rechazan (`CASH_ONLY_ITEM`, 400), y la pantalla
-  ofrece solo efectivo. En etapa 2 tampoco se puede vender a cuenta. QR **a confirmar** con la clienta.
+- **CA-29.4** Una venta con alguna prenda "solo contado" se paga entera en efectivo, QR o una mezcla de
+  los dos. Débito, crédito, transferencia o un pago mixto con alguno de ellos se rechazan (`CASH_ONLY_ITEM`, 400), y la pantalla
+  ofrece solo efectivo y QR. En etapa 2 tampoco se puede vender a cuenta.
 - **CA-29.5** La jefa configura en cada prenda, si quiere, cuánto se cobra **en total** por llevar 2, 3 o más
   unidades, y puede agregar, cambiar o quitar cantidades. Sin nada cargado, todo sigue como hoy. Las
   empleadas no lo editan: la venta lo aplica sola y muestra el total antes de cobrar.

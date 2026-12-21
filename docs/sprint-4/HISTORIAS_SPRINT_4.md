@@ -227,8 +227,9 @@ P4 de la clienta.
 - **Copia de seguridad diaria de la base** (RNF-10): tarea programada en GitHub Actions; no es de ninguna
   historia del Sprint 4. Queda anotada como arrastre técnico.
 - **Lector de código de barras, tickets, posnet, ARCA:** fuera de alcance (plan 4.10).
-- **Proveedor de la planilla:** el modelo no tiene dónde guardarlo y compras a proveedores está fuera de
-  alcance; no se importa.
+- ~~Proveedor de la planilla~~: **cambió el 21/12/2026.** La clienta quiere guardar el proveedor de cada
+  prenda (ver §5, HU-27). HU-16 lo importa de la columna PROVEEDOR cuando la fila lo tiene. Lo que sigue fuera
+  de alcance son los pedidos, pagos y cuentas con proveedores.
 
 ---
 
@@ -301,9 +302,10 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | # | Pregunta | Historia |
 |---|---|---|
 | P1 | ¿Ventas por mes con los meses de la planilla, o solo desde la app? (propuesta: desde la app) | HU-14 |
-| P2 | Nombre de la categoría de cada grupo de código | HU-16 |
+| P2 | Nombre de la categoría de cada grupo de código | HU-16. **En parte (21/12):** el código es categoría + modelo (CB01-01: CB01 = remeras, 01 = modelo); la columna CATEGORIA de la planilla es una ayuda suya (por ejemplo "mangas princesas"), así que va al nombre (#18). Faltan los nombres de los demás grupos |
 | P3 | ¿Se importan las 208 prendas con stock 0? (propuesta: sí, sin talles) | HU-16 |
-| P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16 |
+| P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16. **Sí (21/12):** los completa ella con `prendas-sin-precio.xlsx`. CB104-01 (ofertas) no lleva precio tarjeta: es "solo contado" (HU-27) |
+| P5 | Ofertas "solo contado": ¿además de efectivo y QR, también débito o transferencia? | HU-27 |
 
 ---
 
@@ -382,3 +384,28 @@ programarla (no hay que tocar configuración compartida sin preguntar).
 
 **RNF-03 · Celular.** Recorrer cada pantalla a 360 px y en Safari; arreglar lo que se corra. No cambiar colores,
 letra ni encabezado (decididos en los PR #4 a #13).
+
+---
+
+## 5. HU-27 · Proveedor y prendas "solo contado" (agregada el 21/12/2026)
+
+**RF:** RF-07, RF-11, RF-18. **Estimación:** 4 h. **Prioridad:** 1. **Conviene antes de HU-16**, para que la
+importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21/12 (Plan v0.6).
+
+> Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
+> volver a comprarle; y marcar ofertas como "solo contado", para que no se puedan cobrar con crédito ni a
+> cuenta.
+
+**Cambios al modelo (propuestos, a aprobar por jazmin):** ver `docs/modelo-de-datos.md`, sección
+"Propuesto el 21/12".
+
+**Criterios de aceptación (borrador):**
+
+- **CA-27.1** La jefa carga o cambia el proveedor al dar de alta o editar una prenda; es opcional.
+- **CA-27.2** En Stock se puede filtrar por proveedor (y "Sin proveedor"). La empleada también lo ve.
+- **CA-27.3** La jefa marca una prenda como "solo contado": no tiene precio tarjeta ni recargo.
+- **CA-27.4** Una venta con alguna prenda "solo contado" no acepta pagos con crédito (`CASH_ONLY_ITEM`, 400);
+  en etapa 2 tampoco se puede vender a cuenta.
+- **CA-27.5** El precio promo de una prenda "solo contado" funciona igual que en las demás (CB104-01: $3.500
+  cada una, 2 por $7.000).
+

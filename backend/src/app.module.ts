@@ -12,6 +12,7 @@ import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { StockMovementsModule } from './stock-movements/stock-movements.module.js';
+import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -27,6 +28,7 @@ import { UsersModule } from './users/users.module.js';
     SalesModule,
     StockMovementsModule,
     ExportsModule,
+    SuppliersModule,
   ],
   providers: [
     // Registrados acá (y no en main.ts) para que la app y los e2e usen lo mismo.

@@ -11,7 +11,8 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
 | `store_settings` | Una sola fila: recargo de tarjeta por defecto (35%) y mínimo para avisar poco stock. | RF-12, RF-17 |
 | `categories` | Categorías de prendas. | RF-07, RF-11 |
 | `sizes` | Catálogo de talles con su orden: letras, números 34 a 60, talle único. | RF-10 |
-| `products` | Prenda: código (puede ser el de barras), nombre, categoría, costo, precio efectivo, tarjeta, promo y el % de recargo de su carga. | RF-07 a RF-09, RF-17, RF-19 |
+| `suppliers` | Proveedores de las prendas: solo el nombre (único sin importar mayúsculas). | RF-07, RF-11 |
+| `products` | Prenda: código (puede ser el de barras), nombre, categoría, proveedor (opcional), costo, precio efectivo, tarjeta, promo, el % de recargo de su carga y si es "solo contado". | RF-07 a RF-09, RF-17 a RF-19 |
 | `product_variants` | Prenda + talle + color, con su stock. Clave única (prenda, talle, color). | RF-10, RF-11 |
 | `product_price_history` | Cada cambio de precios, con quién y cuándo. | RNF-09 |
 | `stock_movements` | Cada cambio de stock con tipo, cantidad (+/-), stock resultante, motivo y usuaria. | RF-13, RF-14 |
@@ -27,6 +28,9 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
 - `stock_movements` y `product_price_history` no se pueden editar ni borrar (trigger), RNF-09.
 - El stock de una variante solo se cambia en la misma transacción que registra su movimiento.
 - La plata es `Decimal(12,2)`, nunca `Float`.
+- Una prenda "solo contado" no tiene precio tarjeta y una común siempre lo tiene
+  (`CHECK cash_only = (card_price IS NULL)`); el precio tarjeta y su % van juntos, también en el historial.
+- El nombre del proveedor no se repite sin importar mayúsculas (índice único en `lower(name)`).
 
 ## Decisiones
 
@@ -53,20 +57,24 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
   llegaron con la migración `cuotas_hasta_seis` (HU-08), que reemplaza el CHECK de `sale_payments`.
 - **Vales y gift cards**: no se usan. El valor `VOUCHER` de `payment_method` queda en la base sin usar.
 
-## Propuesto el 21/12 (HU-29, a aprobar por jazmin)
+## Proveedor y "solo contado" (HU-29, migración `proveedor_y_solo_contado`)
 
-Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en `schema.prisma`.
+Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Aprobado por jazmin el 21/12; API en el contrato
+S4 §3.10.
 
-- **Proveedor:** tabla nueva `suppliers` (`id`, `name` único sin distinguir mayúsculas, `active`) y
-  `products.supplier_id` opcional con índice. `NULL` = la prenda no tiene proveedor (las de antes de la app).
-  Tabla aparte, y no un texto en la prenda, para que el filtro no se parta por cómo se escribió el nombre
-  ("Mayorista X" y "mayorista x "). La pantalla ofrece los que ya existen y deja crear uno nuevo.
+- **Proveedor:** tabla `suppliers` (`id`, `name`, `active`, `created_at`) y `products.supplier_id`
+  opcional con índice (FK `RESTRICT`: nada se borra). `NULL` = la prenda no tiene proveedor (las de antes
+  de la app). Tabla aparte, y no un texto en la prenda, para que el filtro no se parta por cómo se escribió
+  el nombre ("Mayorista X" y "mayorista x "): el nombre se guarda sin espacios de más y su índice único es
+  sobre `lower(name)`. Del proveedor solo se guarda el nombre (pedidos, pagos y cuentas están fuera de
+  alcance). `active` queda siempre en `true`: editar y dar de baja no están en HU-29 (S4 §8 #26).
 - **Solo contado:** `products.cash_only boolean default false`. Con `true`, `card_price` y
-  `card_surcharge_pct` quedan en `NULL` (las dos columnas pasan a opcionales) y un CHECK lo asegura:
-  `cash_only = (card_price IS NULL)`. Así una prenda común nunca queda sin precio tarjeta por error.
+  `card_surcharge_pct` quedan en `NULL` (las dos columnas pasaron a opcionales, también en
+  `product_price_history`). CHECK: `cash_only = (card_price IS NULL)`, así una prenda común nunca queda
+  sin precio tarjeta por error, y `(card_price IS NULL) = (card_surcharge_pct IS NULL)` en las dos tablas.
 - **Venta:** si alguna línea es `cash_only`, la venta no acepta pagos `CREDIT` (400 `CASH_ONLY_ITEM`). Qué
-  otros medios se permiten (efectivo y QR seguro; débito y transferencia a confirmar con la clienta) queda
-  en la regla del servicio, no en la base.
+  otros medios se permiten queda en la regla del servicio, no en la base: por ahora todos menos crédito,
+  hasta que la clienta conteste P5 (S4 §8 #31).
 - **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
   `product_price_history`.
 

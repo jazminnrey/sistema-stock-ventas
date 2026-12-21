@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -20,7 +21,7 @@ import { MAX_INT } from './variant-input.dto.js';
 
 /**
  * Contrato S2 §3.3.4: todos opcionales, mismas reglas que el alta. No cambia variantes ni stock.
- * `cost: null` borra el costo y `promoPrice: null` saca la promo.
+ * `cost: null` borra el costo, `promoPrice: null` saca la promo y `supplierId: null` saca el proveedor.
  */
 export class UpdateProductDto {
   @NotNullIfPresent()
@@ -41,6 +42,18 @@ export class UpdateProductDto {
   @Min(1)
   @Max(MAX_INT)
   categoryId?: number;
+
+  /** Proveedor activo (contrato S4 §3.10.2). `null` le saca el proveedor. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_INT)
+  supplierId?: number | null;
+
+  /** "Solo contado" (S4 §3.10.2): sin precio tarjeta ni %. Por defecto `false`. */
+  @NotNullIfPresent()
+  @IsBoolean()
+  cashOnly?: boolean;
 
   @IsOptional()
   @IsNumber(MONEY)

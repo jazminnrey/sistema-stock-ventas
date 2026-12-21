@@ -25,6 +25,9 @@ const product = {
   name: 'Remera',
   categoryId: 1,
   category: { id: 1, name: 'Remeras' },
+  supplierId: null,
+  supplier: null,
+  cashOnly: false,
   cost: d(5000),
   cashPrice: d(12000),
   cardPrice: d(16200),
@@ -74,5 +77,43 @@ describe('toProductView (RF-19)', () => {
       2,
     );
     expect(view).toMatchObject({ cost: null, promoPrice: null });
+  });
+});
+
+describe('toProductView con proveedor y "solo contado" (contrato S4 §3.10.2)', () => {
+  const cashOnly = {
+    ...product,
+    supplierId: 4,
+    supplier: { id: 4, name: 'Mayorista X' },
+    cashOnly: true,
+    cardPrice: null,
+    cardSurchargePct: null,
+  } as unknown as ProductWithRelations;
+
+  it('a la jefa le manda el proveedor y el precio tarjeta y el % en null', () => {
+    expect(toProductView(cashOnly, UserRole.OWNER, 2)).toMatchObject({
+      supplier: { id: 4, name: 'Mayorista X' },
+      cashOnly: true,
+      cardPrice: null,
+      cardSurchargePct: null,
+    });
+  });
+
+  it('a la empleada le manda proveedor y solo contado, pero no la clave del %', () => {
+    const view = toProductView(cashOnly, UserRole.EMPLOYEE, 2);
+    expect(view).toMatchObject({
+      supplier: { id: 4, name: 'Mayorista X' },
+      cashOnly: true,
+      cardPrice: null,
+    });
+    expect('cardSurchargePct' in view).toBe(false);
+  });
+
+  it('una prenda sin proveedor lo manda en null', () => {
+    expect(toProductView(product, UserRole.EMPLOYEE, 2)).toMatchObject({
+      supplier: null,
+      cashOnly: false,
+      cardPrice: 16200,
+    });
   });
 });

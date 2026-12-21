@@ -161,6 +161,9 @@ describe('Prendas, talles y colores (HU-03)', () => {
       code: 'CB-01',
       name: 'Remera lisa',
       category: { id: remeras, name: 'Remeras' },
+      // HU-29 (contrato S4 §3.10.2): sin proveedor y común si no se mandan.
+      supplier: null,
+      cashOnly: false,
       cost: 5000,
       cashPrice: 12000,
       cardPrice: 15500,
@@ -409,7 +412,7 @@ describe('Prendas, talles y colores (HU-03)', () => {
       orderBy: { id: 'asc' },
     });
     expect(history).toHaveLength(6);
-    expect(history.map((h) => h.cardPrice.toNumber())).toEqual([
+    expect(history.map((h) => h.cardPrice?.toNumber())).toEqual([
       12800, 25600, 27000, 27000, 26990, 26990,
     ]);
     // Mandar los mismos precios no agrega fila.

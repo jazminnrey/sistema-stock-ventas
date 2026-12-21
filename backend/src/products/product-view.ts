@@ -17,8 +17,13 @@ export interface ProductPublic {
   code: string;
   name: string;
   category: { id: number; name: string };
+  /** `null` = sin proveedor (contrato S4 §3.10.2). */
+  supplier: { id: number; name: string } | null;
+  /** "Solo contado": sin precio tarjeta (S4 §3.10.2). */
+  cashOnly: boolean;
   cashPrice: number;
-  cardPrice: number;
+  /** `null` solo si `cashOnly`. */
+  cardPrice: number | null;
   promoPrice: number | null;
   active: boolean;
   totalStock: number;
@@ -27,12 +32,14 @@ export interface ProductPublic {
 
 export interface ProductOwner extends ProductPublic {
   cost: number | null;
-  cardSurchargePct: number;
+  /** `null` solo si `cashOnly`. */
+  cardSurchargePct: number | null;
 }
 
 /** Lo que hay que traer de la base para armar una prenda. */
 export const productInclude = {
   category: { select: { id: true, name: true } },
+  supplier: { select: { id: true, name: true } },
   variants: {
     include: { size: true },
     orderBy: [{ size: { sortOrder: 'asc' } }, { color: 'asc' }],
@@ -75,6 +82,8 @@ export function toVariantView(
 }
 
 const money = (value: Prisma.Decimal) => value.toNumber();
+const moneyOrNull = (value: Prisma.Decimal | null) =>
+  value === null ? null : value.toNumber();
 
 /**
  * Arma la prenda según el rol (RF-19). A una empleada le llega `ProductPublic`: las claves `cost`
@@ -99,9 +108,11 @@ export function toProductView(
     code: product.code,
     name: product.name,
     category: product.category,
+    supplier: product.supplier,
+    cashOnly: product.cashOnly,
     cashPrice: money(product.cashPrice),
-    cardPrice: money(product.cardPrice),
-    promoPrice: product.promoPrice === null ? null : money(product.promoPrice),
+    cardPrice: moneyOrNull(product.cardPrice),
+    promoPrice: moneyOrNull(product.promoPrice),
     active: product.active,
     totalStock:
       totalStock ??
@@ -113,7 +124,7 @@ export function toProductView(
   if (!isOwner) return view;
   return {
     ...view,
-    cost: product.cost === null ? null : money(product.cost),
-    cardSurchargePct: money(product.cardSurchargePct),
+    cost: moneyOrNull(product.cost),
+    cardSurchargePct: moneyOrNull(product.cardSurchargePct),
   };
 }

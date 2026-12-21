@@ -62,9 +62,10 @@ export interface ExportProduct {
   active: boolean;
   cost: Prisma.Decimal | null;
   cashPrice: Prisma.Decimal;
-  cardPrice: Prisma.Decimal;
+  /** `null` en las prendas "solo contado": la celda queda vacía (contrato S4 §3.10.4). */
+  cardPrice: Prisma.Decimal | null;
   promoPrice: Prisma.Decimal | null;
-  cardSurchargePct: Prisma.Decimal;
+  cardSurchargePct: Prisma.Decimal | null;
   category: { name: string };
   /** Ya ordenadas por talle y color. */
   variants: {
@@ -98,7 +99,13 @@ export function productRows(products: ExportProduct[]): Row[] {
       money(p.cashPrice),
       money(p.cardPrice),
       money(p.promoPrice),
-      { value: p.cardSurchargePct.toNumber(), type: Number, format: '0.00' },
+      p.cardSurchargePct === null
+        ? null
+        : {
+            value: p.cardSurchargePct.toNumber(),
+            type: Number,
+            format: '0.00',
+          },
       yesNo(p.active),
       variantActive,
     ];

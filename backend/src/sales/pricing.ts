@@ -1,9 +1,12 @@
+import { HttpStatus } from '@nestjs/common';
 import { PaymentMethod, Prisma, PriceList } from '@prisma/client';
+import { ApiException } from '../common/api-exception.js';
 
 /** Los precios de la prenda que se usan para cobrar (contrato S3 §3.2). */
 export interface ProductPrices {
   cashPrice: Prisma.Decimal;
-  cardPrice: Prisma.Decimal;
+  /** `null` en las prendas "solo contado" (contrato S4 §3.10.3): nunca llegan a `CARD`. */
+  cardPrice: Prisma.Decimal | null;
   promoPrice: Prisma.Decimal | null;
 }
 
@@ -20,6 +23,10 @@ export function unitPriceFor(
     case PriceList.CASH:
       return product.promoPrice ?? product.cashPrice;
     case PriceList.CARD:
+      // cashOnlyWithCard lo frena antes; si llega acá, es un error del sistema, no del pedido.
+      if (product.cardPrice === null) {
+        throw new Error('Prenda solo contado con precio tarjeta');
+      }
       return product.cardPrice;
     default:
       throw new Error(`Lista de precios sin uso: ${priceList}`);
@@ -52,4 +59,23 @@ export function installmentAmount(
   return amount
     .div(installments)
     .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP);
+}
+
+/**
+ * Contrato S4 §3.10.3 (CA-29.4): una venta o un preview a precio tarjeta (es decir, con crédito) no puede
+ * llevar prendas "solo contado". Devuelve el 400 CASH_ONLY_ITEM con la primera, en el orden de las líneas,
+ * o `null` si se puede seguir. Débito, transferencia, QR y efectivo se aceptan (§8 #31, P5 abierta).
+ */
+export function cashOnlyWithCard(
+  lines: { cashOnly: boolean; productName: string }[],
+  priceList: PriceList,
+): ApiException | null {
+  if (priceList !== PriceList.CARD) return null;
+  const line = lines.find((l) => l.cashOnly);
+  if (!line) return null;
+  return new ApiException(
+    HttpStatus.BAD_REQUEST,
+    'CASH_ONLY_ITEM',
+    `${line.productName} es solo contado: no se puede cobrar con crédito`,
+  );
 }

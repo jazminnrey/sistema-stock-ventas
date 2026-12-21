@@ -30,6 +30,8 @@
   /* Toda la app en Lora (se carga desde Google Fonts en index.html). El nombre del local va con la
      imagen del logo (shared/assets), no con una fuente. */
   --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+  /* Letra manuscrita, parecida a la del logo: solo para el nombre de la usuaria en el inicio. */
+  --font-script: 'Allura', 'Lora', cursive;
 }
 
 /*
@@ -49,6 +51,21 @@
   background:
     url('../shared/assets/papel-logo.webp') center / auto 100% repeat-x,
     var(--color-header);
+}
+
+/* Texto con el degradé dorado del logo (el nombre en el inicio). */
+@utility text-foil {
+  background-image: linear-gradient(
+    100deg,
+    #b8913b 0%,
+    #e9cf86 28%,
+    #c9a24a 46%,
+    #f3e1a6 60%,
+    #a8842f 85%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 @layer base {

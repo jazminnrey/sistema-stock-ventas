@@ -315,7 +315,7 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | P2 | Nombre de la categoría de cada grupo de código | HU-16. **Respondida:** lista confirmada en `docs/PREGUNTAS_CLIENTA.md`. La columna CATEGORIA de la planilla va al nombre (#18). Falta el reparto del 105-05 |
 | P3 | ¿Se importan las 208 prendas con stock 0? | HU-16. **Respondida:** no se importan (#21) |
 | P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16. Las que no tengan precio el día de la importación se omiten y se listan (#19). CB104-01 (ofertas) no lleva precio tarjeta: es "solo contado" (HU-29) |
-| P5 | Ofertas "solo contado": ¿además de efectivo y QR, también débito o transferencia? | HU-29 |
+| P5 | Ofertas "solo contado": ¿se pueden pagar también con débito o transferencia? | HU-29. **Respondida (21/12):** no, solo efectivo |
 
 ---
 
@@ -403,8 +403,7 @@ letra ni encabezado (decididos en los PR #4 a #13).
 importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21/12 (Plan v0.6).
 
 > Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
-> volver a comprarle; y marcar ofertas como "solo contado", para que no se puedan cobrar con crédito ni a
-> cuenta.
+> volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo.
 
 **Cambios al modelo (propuestos, a aprobar por jazmin):** ver `docs/modelo-de-datos.md`, sección
 "Propuesto el 21/12".
@@ -414,8 +413,9 @@ importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21
 - **CA-29.1** La jefa carga o cambia el proveedor al dar de alta o editar una prenda; es opcional.
 - **CA-29.2** En Stock se puede filtrar por proveedor (y "Sin proveedor"). La empleada también lo ve.
 - **CA-29.3** La jefa marca una prenda como "solo contado": no tiene precio tarjeta ni recargo.
-- **CA-29.4** Una venta con alguna prenda "solo contado" no acepta pagos con crédito (`CASH_ONLY_ITEM`, 400);
-  en etapa 2 tampoco se puede vender a cuenta.
+- **CA-29.4** Una venta con alguna prenda "solo contado" se paga entera en efectivo. Débito, crédito,
+  transferencia, QR o un pago mixto con alguno de ellos se rechazan (`CASH_ONLY_ITEM`, 400), y la pantalla
+  ofrece solo efectivo. En etapa 2 tampoco se puede vender a cuenta.
 - **CA-29.5** El precio promo de una prenda "solo contado" funciona igual que en las demás (CB104-01: $3.500
   cada una, 2 por $7.000).
 

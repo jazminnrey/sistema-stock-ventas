@@ -27,6 +27,7 @@ Respuestas comunicadas por jazmin, sin fecha informada. Las precisiones pendient
 | P2 | ¿Qué categoría corresponde a cada grupo de códigos de prendas? | Se recibió la lista de grupos al final de este documento. Lista confirmada. Incluye también 14 y 16 confirmados. |
 | P3 | ¿Incluimos las 208 prendas con stock cero o las dejamos afuera? | Excluir las 208 prendas con stock cero. |
 | P4 | ¿Van a completar los precios de las 23 prendas antes de importar? Si quedan precios faltantes, ¿cómo quieren proceder? | No se completan antes de importar. Según S4 §8 decisión 19, omitir y listar las 23 sin precio, incluidas 5 con stock. |
+| P5 | Las ofertas de contado, ¿se pueden pagar también con débito o transferencia? (HU-29) | No, solo efectivo. |
 
 P1 respondida (HU-14) — ¿Alcanza con ver las ventas mensuales desde el inicio de la app o también necesitan los meses anteriores de la planilla? La clienta necesita consultar también los meses anteriores. HU-14 cubre las ventas de la app. Planificar el histórico por separado según S4 §9.
 

@@ -1,6 +1,6 @@
 # Requerimientos del sistema
 
-Copia de trabajo del **Plan de proyecto v0.6** (Google Drive, carpeta del proyecto), más los RF-42 a RF-48 y los cambios del 21/12/2026 que todavía no están en el Drive. El plan en el Drive
+Copia de trabajo del **Plan de proyecto v0.7** (Google Drive, carpeta del proyecto), más los RF-42 a RF-48 y los ajustes por cambios de prendas, caja y chanchito, que todavía no están en el Drive. El plan en el Drive
 es el original: si cambia, se actualiza este archivo en el mismo commit que el código que lo usa.
 
 ## Requerimientos funcionales
@@ -13,7 +13,7 @@ es el original: si cambia, se actualiza este archivo en el mismo commit que el c
 | RF-04 | Iniciar sesión | El sistema debe permitir a una usuaria activa ingresar con su usuario y contraseña. |
 | RF-05 | Cerrar sesión | El sistema debe permitir a una usuaria cerrar su sesión. |
 | RF-06 | Restringir acceso por rol | El sistema debe restringir las operaciones según el rol de la usuaria, de acuerdo con la tabla de permisos (4.9). |
-| RF-07 | Registrar prenda | El sistema debe permitir a la jefa dar de alta una prenda con código (puede ser el código de barras que ya tienen las prendas), nombre, categoría, proveedor (opcional: las prendas de antes de la app pueden no tenerlo), costo, precio efectivo, precio tarjeta y precio promo (opcional). El código se arma con la categoría y el modelo (por ejemplo, en CB01-01, CB01 es remeras y 01 es el modelo). Las ofertas que se venden solo de contado se marcan como "solo contado" y no tienen precio tarjeta. El precio promo lo fija la jefa; las empleadas no aplican descuentos en el momento. |
+| RF-07 | Registrar prenda | El sistema debe permitir a la jefa dar de alta una prenda con código (puede ser el código de barras que ya tienen las prendas), nombre, categoría, proveedor (opcional: las prendas de antes de la app pueden no tenerlo), costo, precio efectivo, precio tarjeta y precio promo (opcional). El código se arma con la categoría y el modelo (por ejemplo, en CB01-01, CB01 es remeras y 01 es el modelo). Las ofertas que se venden solo de contado se marcan como "solo contado", se cobran solo en efectivo y no tienen precio tarjeta. El precio promo lo fija la jefa; las empleadas no aplican descuentos en el momento. |
 | RF-08 | Editar prenda | El sistema debe permitir a la jefa modificar los datos y precios de una prenda. |
 | RF-09 | Dar de baja prenda | El sistema debe permitir a la jefa dar de baja lógicamente una prenda, conservando su historial de ventas. |
 | RF-10 | Gestionar talles y colores | El sistema debe permitir a la jefa definir las variantes de cada prenda (talle y color) con su cantidad en stock. Los talles pueden ser letras (S, M, L), números hasta el 60 (incluye talles grandes) o talle único. |
@@ -24,7 +24,7 @@ es el original: si cambia, se actualiza este archivo en el mismo commit que el c
 | RF-15 | Importar datos iniciales | El sistema debe incorporar las prendas y el stock contado por talle desde el Drive (etapa 1; la planilla "CB - BASE DATOS GENERAL" tiene el stock total al día pero no por talle; se excluyen las prendas sin stock y se omiten y listan las que no tienen precio, con el proveedor cuando lo tiene y el stock actual en una variante "sin talle", y los talles se cargan con la mercadería nueva), y las deudas y señas vigentes (etapa 2). |
 | RF-16 | Consultar planilla histórica | El sistema debe permitir a la jefa consultar en modo lectura la planilla anterior "ROPA STOCK" (2022 a 2026). |
 | RF-17 | Configurar recargo de tarjeta | El sistema debe permitir a la jefa definir el porcentaje de recargo de tarjeta sobre el precio efectivo (35% por defecto) y aplicar otro porcentaje a una carga de prendas (por ejemplo, 28%). |
-| RF-18 | Calcular precio por medio de pago | El sistema debe usar el precio efectivo para efectivo, débito, transferencia y QR, y el precio tarjeta para crédito y ventas a cuenta. El crédito se ofrece en 1, 3 o 6 cuotas, todas al precio tarjeta. Si una venta lleva algún pago con crédito, toda la venta va a precio tarjeta, y una prenda en promo pagada con crédito va al precio tarjeta normal. Las prendas "solo contado" (ofertas de liquidación, por ejemplo CB104-01 a $3.500 cada una, 2 por $7.000) no se pueden pagar con crédito ni vender a cuenta. |
+| RF-18 | Calcular precio por medio de pago | El sistema debe usar el precio efectivo para efectivo, débito, transferencia y QR, y el precio tarjeta para crédito y ventas a cuenta. El crédito se ofrece en 1, 3 o 6 cuotas, todas al precio tarjeta. Si una venta lleva algún pago con crédito, toda la venta va a precio tarjeta, y una prenda en promo pagada con crédito va al precio tarjeta normal. Las prendas "solo contado" (ofertas de liquidación, por ejemplo CB104-01 a $3.500 cada una, 2 por $7.000) se pagan solo en efectivo: ni débito, ni crédito, ni transferencia, ni QR, ni a cuenta. |
 | RF-19 | Restringir costos | El sistema debe mostrar el costo y el porcentaje de recargo solo a la jefa. |
 | RF-20 | Conservar precios históricos | El sistema debe guardar el precio cobrado en cada venta, de modo que un cambio de precio no altere las ventas ya registradas. |
 | RF-21 | Registrar venta | El sistema debe permitir registrar una venta eligiendo prendas, talles y cantidades; la fecha, la hora y la usuaria las registra el sistema. Al guardarla, descuenta el stock. |
@@ -46,7 +46,7 @@ es el original: si cambia, se actualiza este archivo en el mismo commit que el c
 | RF-37 | Registrar retiros y gastos | El sistema debe permitir registrar retiros y gastos indicando caja o chanchito como origen, importe, fecha, hora, usuaria y motivo. |
 | RF-38 | Cerrar caja | El sistema debe permitir cerrar la caja ingresando el efectivo contado y mostrar la diferencia con el esperado del turno, considerando el saldo inicial, la parte en efectivo de los cobros y las entradas y salidas de caja. Se cuenta solo la caja. Ante diferencias se requiere alerta en la app, motivo y autorización de la jefa para cerrar. Las señas y pagos de cuentas en efectivo ingresan al turno. Córdoba se cobra por transferencia. |
 | RF-39 | Consultar resumen del día | El sistema debe mostrar el total vendido en el día y lo cobrado por cada medio de pago. |
-| RF-40 | Consultar ventas por mes | El sistema debe mostrar a la jefa las ventas por mes con totales por medio de pago. |
+| RF-40 | Consultar ventas por mes | El sistema debe mostrar a la jefa las ventas por mes con totales por medio de pago, también las de los meses anteriores a la app que estén en la planilla (HU-31). |
 | RF-41 | Exportar datos | El sistema debe permitir a la jefa exportar prendas, stock y ventas a una planilla. |
 
 ## Ampliaciones planificadas
@@ -123,7 +123,7 @@ Estas funciones no entran en el alcance y no se hacen salvo que se acuerden apar
 | Precio efectivo | Precio base de la prenda. Se cobra en efectivo, débito, transferencia y QR. |
 | Precio tarjeta | Precio efectivo más el recargo de tarjeta. Se cobra con crédito y en ventas a cuenta. |
 | Precio promo | Precio especial que la jefa le asigna a una prenda. No hay descuentos en el momento. |
-| Prenda | Artículo del local (por ejemplo, "remera modal negra"), con código, categoría, proveedor y precios. El código se arma con la categoría y el modelo (CB01-01). Una prenda "solo contado" no tiene precio tarjeta y se cobra solo de contado. |
+| Prenda | Artículo del local (por ejemplo, "remera modal negra"), con código, categoría, proveedor y precios. El código se arma con la categoría y el modelo (CB01-01). Una prenda "solo contado" no tiene precio tarjeta y se cobra solo en efectivo. |
 | Recargo de tarjeta | Porcentaje que se suma al precio efectivo para obtener el precio tarjeta: 35% por defecto, ajustable (por ejemplo, 28%). |
 | Seña | Pago parcial que aparta una o más prendas para una clienta hasta completar el pago o cancelarla. |
 | Stock | Cantidad disponible de cada variante. |
@@ -136,7 +136,7 @@ Estas funciones no entran en el alcance y no se hacen salvo que se acuerden apar
 
 ## Pendientes de confirmar con la clienta
 
-- Ofertas solo contado: si además de efectivo y QR se pueden pagar con débito o transferencia (RF-18).
+- Conjunto 105-05: cómo se reparten sus 10 unidades entre pantalón y saco (RF-15).
 - Lo que falta de cambios, saldo a favor, caja y chanchito está en [Preguntas para la clienta](PREGUNTAS_CLIENTA.md).
 
-Ya respondido: cuotas y pago mixto (Sprint 3), categorías por grupo, prendas con stock 0 y ventas de meses anteriores (HU-31). Se conserva la identidad visual aprobada de HU-15.
+Ya respondido: ofertas solo contado (solo efectivo, RF-18), cuotas y pago mixto (Sprint 3), categorías por grupo, prendas con stock 0 y ventas de meses anteriores (HU-31). Se conserva la identidad visual aprobada de HU-15.

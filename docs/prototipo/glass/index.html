@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chicas Bonitas: apartados en vidrio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Lora:ital,wght@0,400..700;1,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="s.css">
+</head>
+<body>
+<header class="tools" aria-label="Controles del prototipo">
+  <div class="t-title"><b>Apartados en vidrio</b><span>Dirección 10. Prototipo aislado: no es la app, los datos son ficticios y el fondo es la imagen conceptual. Navegá con el Dock.</span></div>
+  <label class="t-pick">Pantalla <select id="screen-pick">
+    <option value="ingresar">Ingresar</option><option value="inicio">Inicio (aprobado)</option><option value="stock">Stock</option><option value="venta">Nueva venta</option><option value="ventas">Ventas</option><option value="detalle">Detalle de una venta</option><option value="mercaderia">Mercadería</option><option value="prenda">Editar prenda</option><option value="prenda-nueva">Prenda nueva</option><option value="mes">Ventas por mes</option><option value="usuarias">Usuarios</option><option value="config">Configuración</option>
+  </select></label>
+  <div class="t-group" role="group" aria-label="Dispositivo"><button data-set="device:pc">Compu</button><button data-set="device:celu">Celular</button></div>
+  <div class="t-group" role="group" aria-label="Rol"><button data-set="role:EMPLOYEE">Empleada</button><button data-set="role:OWNER">Jefa</button></div>
+  <div class="t-group" role="group" aria-label="Estado de la pantalla"><button data-set="view:ok">Con datos</button><button data-set="view:loading">Cargando</button><button data-set="view:error">Error</button><button data-set="view:empty">Sin resultados</button></div>
+  <div class="t-group"><button id="specbtn">Qué cambió</button></div>
+</header>
+
+<main class="stage"><div id="device" class="device"><div id="app" class="app"></div></div></main>
+
+<aside id="spec" class="drawer" aria-label="Qué cambió">
+  <button class="x" data-close aria-label="Cerrar">×</button>
+  <h2>Todos los apartados en vidrio (dirección 10)</h2>
+  <p>Cambia solo el estilo. Cada pantalla muestra los mismos datos, en el mismo orden y con los mismos textos y permisos que tiene hoy la app.</p>
+  <h3>El sistema, igual en todas</h3>
+  <ul>
+    <li><b>Fondo</b>: la foto conceptual del local desenfocada parejo, sin tinte. Se mueve apenas con el mouse en la compu.</li>
+    <li><b>Panel principal de vidrio</b> con el título de la pantalla; adentro, los bloques de datos y formularios en vidrio más opaco (80%), para que nada se lea borroso. En el celular el vidrio sube a 88%.</li>
+    <li><b>Controles</b>: filtros y campos en vidrio claro; opciones elegidas (medio de pago, cuotas, local o Córdoba) en ámbar mate; botón principal ámbar; avisos en champagne y errores en rojo suave.</li>
+    <li><b>Dock</b>: el de Inicio, con la lupa y el apartado activo en ámbar mate. En el celular, la barra con Vender al centro y "Más" para la jefa.</li>
+    <li><b>Movimiento</b>: una sola entrada suave del panel y las filas al abrir cada pantalla, filas que se levantan apenas al pasar el mouse. Nada en bucle. Con movimiento reducido no se anima nada.</li>
+  </ul>
+  <h3>Por pantalla</h3>
+  <ul>
+    <li><b>Ingresar</b>: tarjeta de vidrio con el logo real, Usuario, Contraseña con "Mostrar contraseña" e Ingresar.</li>
+    <li><b>Inicio</b>: el aprobado, sin cambios (con la etiqueta).</li>
+    <li><b>Stock</b>: el que aprobaste.</li>
+    <li><b>Nueva venta</b>: dos paneles. Izquierda: ¿Dónde se vendió?, buscar prenda, talle y cantidad, carrito. Derecha: forma de pago (cuotas 1, 3 y 6 si es crédito, otro medio), total y Confirmar venta.</li>
+    <li><b>Ventas</b>: filtros de fechas, vendedora (solo jefa), medio, origen y estado; "Por forma de pago" con barras; tabla Hora, Vendedora, Detalle, Pago, Total. Exportar ventas solo para la jefa. Tocá una hora para ver el detalle; ahí la jefa puede anular.</li>
+    <li><b>Mercadería</b>: historial con filtros a la izquierda y el formulario de la jefa a la derecha (en el celu arriba). La empleada ve el aviso "Solo la jefa carga ingresos y ajustes".</li>
+    <li><b>Editar prenda y Prenda nueva</b> (solo jefa): los mismos campos, talles, historial de precios y dar de baja.</li>
+    <li><b>Ventas por mes, Usuarios y Configuración</b> (solo jefa): las mismas barras, indicadores y formularios que ya existen, sin métricas nuevas. Usuarios y Configuración van sobre vidrio más opaco.</li>
+  </ul>
+  <p class="small">Sin dependencias nuevas: HTML y CSS. Sin backdrop-filter, el vidrio pasa a crema opaco. Los títulos son los de la app ("Usuarios" en la pantalla, "Usuarias" en el menú).</p>
+</aside>
+
+<script src="app.js"></script>
+</body>
+</html>

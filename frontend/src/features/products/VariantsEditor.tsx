@@ -36,7 +36,7 @@ export function VariantsEditor({ control, register, errors, serverError }: Props
         return (
           <div
             key={field.id}
-            className="flex flex-wrap items-start gap-2 rounded-xl border border-brand-soft p-3"
+            className="flex flex-wrap items-start gap-2 rounded-xl border border-brand-line bg-white/50 p-3"
           >
             <Field id={id('size')} label="Talle" error={e?.sizeId?.message} className="w-28">
               <select
@@ -93,7 +93,7 @@ export function VariantsEditor({ control, register, errors, serverError }: Props
       )}
       <button
         type="button"
-        className="self-start rounded-xl border border-brand px-4 py-2 font-semibold text-brand-dark hover:bg-brand-soft"
+        className="self-start min-h-11 rounded-full border border-brand-line bg-white/70 px-4.5 py-2 font-semibold text-brand-ink hover:bg-white/95 disabled:opacity-60"
         onClick={() => append(emptyVariant)}
       >
         + Agregar talle

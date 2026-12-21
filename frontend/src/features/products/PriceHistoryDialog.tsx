@@ -59,7 +59,7 @@ export function PriceHistoryDialog({ productId, name, onClose }: Props) {
 
 function HistoryCard({ row }: { row: PriceHistoryRow }) {
   return (
-    <li className="rounded-xl border border-brand-soft p-3">
+    <li className="rounded-xl border border-brand-line bg-white/50 p-3">
       <p className="text-sm text-muted">
         {formatDateTime(row.changedAt)} · {row.changedBy.name}
       </p>

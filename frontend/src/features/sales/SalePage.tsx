@@ -41,7 +41,7 @@ export function SalePage() {
     <section className="flex flex-col gap-5">
       <BackLink day={dayInArgentina(s.createdAt)} />
       <div>
-        <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">Venta #{s.id}</h1>
+        <h1 className="page-title">Venta #{s.id}</h1>
         <p className="mt-2 text-muted">
           {formatDateTime(s.createdAt)} · Vendió {s.seller.name}
         </p>
@@ -52,7 +52,7 @@ export function SalePage() {
       </div>
 
       {s.status === 'VOIDED' && (
-        <div className="rounded-xl border border-brand-soft bg-white p-4 text-brand-ink">
+        <div className="surface rounded-xl p-4 text-brand-ink">
           <p className="font-bold">Venta anulada</p>
           <p className="mt-1 text-sm">
             {s.voidedAt && formatDateTime(s.voidedAt)}
@@ -63,8 +63,8 @@ export function SalePage() {
       )}
 
       <div className={cn(card, 'flex flex-col gap-4')}>
-        <h2 className="text-lg font-bold text-brand-ink">Prendas</h2>
-        <ul className="divide-y divide-brand-soft">
+        <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Prendas</h2>
+        <ul className="divide-y divide-brand-line/60">
           {s.items.map((item) => (
             <li key={item.id} className="flex justify-between gap-3 py-3">
               <div>
@@ -81,7 +81,7 @@ export function SalePage() {
           ))}
         </ul>
 
-        <h2 className="text-lg font-bold text-brand-ink">Pago</h2>
+        <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Pago</h2>
         {/* Con varios medios, cada fila lleva su monto y la cuota va en el texto. */}
         <ul className="flex flex-col gap-1">
           {s.payments.map((p) => (
@@ -98,7 +98,7 @@ export function SalePage() {
             </li>
           ))}
         </ul>
-        <p className="flex justify-between gap-3 border-t border-brand-soft pt-3 text-xl font-bold text-brand-ink">
+        <p className="flex justify-between gap-3 border-t border-brand-line/70 pt-3 text-xl font-bold text-brand-ink">
           <span>Total</span>
           <span className={cn('whitespace-nowrap', s.status === 'VOIDED' && 'line-through')}>
             {money(s.total)}

@@ -133,10 +133,11 @@ export function useDaySummary(date: string, enabled: boolean) {
 }
 
 /** GET /sales/monthly (S4 §3.5, solo jefa): los 12 meses del año, sin anuladas. */
-export function useMonthlySales(year: number) {
+export function useMonthlySales(year: number, enabled = true) {
   return useQuery({
     queryKey: ['sales', 'monthly', year],
     queryFn: async () => (await api.get<MonthlySales>('/sales/monthly', { params: { year } })).data,
+    enabled,
     placeholderData: keepPreviousData,
     retry: false,
   })

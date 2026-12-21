@@ -26,7 +26,8 @@ const schema = z.object({
 type FormInput = z.input<typeof schema>
 type FormValues = z.output<typeof schema>
 
-const input = 'rounded-lg border border-brand-soft px-3 py-2 text-base'
+const input =
+  'min-h-11 w-full rounded-xl border border-brand-line bg-white/80 px-3.5 text-base text-brand-ink outline-none placeholder:text-[#8a7463] focus:border-brand focus:ring-3 focus:ring-brand/20'
 const fieldError = 'text-sm text-red-700'
 
 interface Props {
@@ -83,7 +84,7 @@ export function CreateUserForm({ onCreated, onError, onSubmitStart }: Props) {
         onSubmitStart()
         create.mutate(values)
       })}
-      className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm"
+      className="flex flex-col gap-3 surface rounded-2xl p-4 sm:p-5"
     >
       <h2 className="font-semibold text-brand-ink">Nuevo usuario</h2>
 
@@ -152,7 +153,7 @@ export function CreateUserForm({ onCreated, onError, onSubmitStart }: Props) {
       <button
         type="submit"
         disabled={create.isPending}
-        className="rounded-xl bg-gold px-4 py-3 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
+        className="bg-gold min-h-11 rounded-full px-5 py-2.5 font-semibold text-white hover:brightness-105 disabled:opacity-50"
       >
         Crear usuario
       </button>

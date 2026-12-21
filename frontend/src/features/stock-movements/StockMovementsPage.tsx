@@ -25,7 +25,7 @@ export function StockMovementsPage() {
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">Mercadería</h1>
+        <h1 className="page-title">Mercadería</h1>
         <p className="mt-2 text-muted">
           Cada vez que el stock cambia queda anotado: ingresos de mercadería, ventas, señas,
           devoluciones y ajustes, con fecha, quién lo hizo y por qué. Así se sabe siempre por qué
@@ -76,8 +76,10 @@ export function StockMovementsPage() {
             <MovementForm />
           ) : (
             <div className="flex flex-col gap-3">
-              <h2 className="text-xl font-bold text-brand-dark">Cargar mercadería</h2>
-              <p className="rounded-lg bg-brand-soft p-3 text-brand-ink">
+              <h2 className="font-serif text-[19px] font-semibold text-brand-ink">
+                Cargar mercadería
+              </h2>
+              <p className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink">
                 <b>Solo la jefa</b> carga ingresos y ajustes. Las empleadas ven el historial; sus
                 ventas y señas se anotan solas.
               </p>

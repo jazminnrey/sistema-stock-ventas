@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
 import { PasswordInput } from '@/shared/components/PasswordInput'
-import logo from '@/shared/assets/logo.webp'
+import { Backdrop } from '@/app/layouts/Backdrop'
+import logoName from '@/shared/assets/logo-nombre.webp'
 import { useSession } from './session-context'
 
 /** RF-04: inicio de sesión con usuario y contraseña. */
@@ -27,45 +28,55 @@ export function LoginPage() {
     }
   }
 
+  const field =
+    'min-h-11 w-full rounded-xl border border-brand-line bg-white/80 px-3.5 text-base text-brand-ink outline-none focus:border-brand focus:ring-3 focus:ring-brand/20'
   return (
-    <main className="flex min-h-dvh flex-col">
-      {/* Arriba, el logo sobre el papel del logo, como en la franja de la app. */}
-      <h1 className="bg-paper flex flex-col items-center gap-3 border-b border-nav-line px-6 py-10 text-center shadow-sm">
-        <img src={logo} alt="Chicas Bonitas" className="w-full max-w-72" />
-        <span className="text-lg text-muted">Stock y ventas</span>
-      </h1>
+    <main className="relative isolate flex min-h-dvh flex-col items-center justify-center px-4 py-8">
+      <Backdrop sharp={false} />
       <form
-        className="my-10 flex w-[min(24rem,calc(100%-2rem))] flex-col gap-4 self-center rounded-2xl bg-white p-6 shadow-sm"
+        className="glass enter flex w-full max-w-[400px] flex-col gap-4 rounded-3xl bg-[rgb(255_248_240/0.72)] px-6 pt-7.5 pb-7 sm:px-7"
         onSubmit={onSubmit}
       >
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-muted">Usuario</span>
+        {/* El nombre con la letra real del logo, en chocolate. */}
+        <h1 className="mb-1.5 flex flex-col items-center gap-1.5">
+          <span
+            role="img"
+            aria-label="Chicas Bonitas"
+            className="block aspect-[518/108] w-[260px] max-w-full bg-[#4f3526] [mask:var(--logo)_center/contain_no-repeat]"
+            style={{ '--logo': `url(${logoName})` } as CSSProperties}
+          />
+          <span className="text-xs font-medium tracking-[0.2em] text-muted uppercase">
+            Stock y ventas
+          </span>
+        </h1>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13.5px] font-semibold text-brand-ink">Usuario</span>
           <input
             name="username"
             required
             autoComplete="username"
             autoCapitalize="none"
-            className="rounded-lg border border-brand-soft px-3 py-3 text-base"
+            className={field}
           />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm text-muted">Contraseña</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13.5px] font-semibold text-brand-ink">Contraseña</span>
           <PasswordInput
             name="password"
             required
             autoComplete="current-password"
-            className="rounded-lg border border-brand-soft px-3 py-3 text-base"
+            className={field}
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm font-semibold text-[#8a2f1f]">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={sending}
-          className="rounded-xl bg-gold px-4 py-3 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
+          className="bg-gold min-h-11 rounded-full px-4 font-semibold text-white hover:brightness-105 disabled:opacity-60"
         >
           {sending ? 'Ingresando…' : 'Ingresar'}
         </button>

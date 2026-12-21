@@ -22,7 +22,7 @@ export function MovementsTable({ items, dimmed }: Props) {
     <div className={cn(dimmed && 'opacity-60')}>
       {/* Computadora: tabla. */}
       <table className="hidden w-full md:table">
-        <thead className="border-b border-brand-soft">
+        <thead className="border-b border-brand-line/70">
           <tr className="text-left text-sm font-bold text-brand-ink">
             <th scope="col" className="px-4 py-3">
               Fecha
@@ -46,7 +46,7 @@ export function MovementsTable({ items, dimmed }: Props) {
         </thead>
         <tbody>
           {items.map((m) => (
-            <tr key={m.id} className="border-b border-brand-soft align-top last:border-0">
+            <tr key={m.id} className="border-b border-brand-line/70 align-top last:border-0">
               <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(m.createdAt)}</td>
               <td className="px-4 py-3">
                 <Garment m={m} />
@@ -65,7 +65,7 @@ export function MovementsTable({ items, dimmed }: Props) {
       </table>
 
       {/* Celular: lista. */}
-      <ul className="divide-y divide-brand-soft md:hidden">
+      <ul className="divide-y divide-brand-line/60 md:hidden">
         {items.map((m) => (
           <li key={m.id} className="flex justify-between gap-3 px-4 py-3">
             <div className="min-w-0">

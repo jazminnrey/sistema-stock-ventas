@@ -75,7 +75,7 @@ export function MonthlySalesPage() {
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">Ventas por mes</h1>
+          <h1 className="page-title">Ventas por mes</h1>
           <p className="mt-1 text-muted">
             Lo vendido desde la app, sin las anuladas. Tocá un mes para ver el detalle.
           </p>
@@ -229,7 +229,9 @@ function ByMethod({ month, name }: { month: MonthSummary; name: string }) {
   const max = Math.max(1, ...month.byMethod.map((m) => m.amount))
   return (
     <div className={card}>
-      <h2 className="text-lg font-bold text-brand-dark">{name} por forma de pago</h2>
+      <h2 className="font-serif text-[19px] font-semibold text-brand-ink">
+        {name} por forma de pago
+      </h2>
       {/* Una sola grilla, como en la tarjeta del día: las barras quedan alineadas. */}
       <ul className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5">
         {METHODS.map((method) => {
@@ -248,7 +250,7 @@ function ByMethod({ month, name }: { month: MonthSummary; name: string }) {
           )
         })}
       </ul>
-      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-brand-soft pt-3 text-brand-ink">
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
         <p>
           Ventas de Córdoba <span className="text-muted">({salesText(month.cordoba.count)})</span>
           <span className="block text-sm text-muted">también suman en el total</span>

@@ -131,10 +131,15 @@ export function MovementForm() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold text-brand-dark">Cargar mercadería o ajustar</h2>
+      <h2 className="font-serif text-[19px] font-semibold text-brand-ink">
+        Cargar mercadería o ajustar
+      </h2>
 
       {saved && (
-        <p role="status" className="rounded-lg bg-brand-soft p-3 text-brand-ink">
+        <p
+          role="status"
+          className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink"
+        >
           {saved}
         </p>
       )}
@@ -206,7 +211,7 @@ export function MovementForm() {
       )}
 
       {lines.length > 0 && (
-        <ul className="divide-y divide-brand-soft rounded-xl border border-brand-soft">
+        <ul className="divide-y divide-brand-line/60 rounded-xl border border-brand-line bg-white/55">
           {lines.map((l) => (
             <li key={l.variantId} className="flex items-center justify-between gap-3 px-3.5 py-2">
               <span className="text-brand-ink">

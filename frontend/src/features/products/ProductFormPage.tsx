@@ -126,25 +126,28 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-brand-dark">{product.name}</h1>
+        <h1 className="page-title">{product.name}</h1>
         <p className="text-sm text-muted">
           {product.code} · {product.category.name}
         </p>
       </div>
 
       {notice && (
-        <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-ink">
+        <p
+          role="status"
+          className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink text-sm"
+        >
           {notice}
         </p>
       )}
       {error && <Alert>{error}</Alert>}
 
       {!product.active && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-soft bg-white p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 surface rounded-xl p-3">
           <p className="font-medium text-brand-ink">Esta prenda está dada de baja</p>
           <button
             type="button"
-            className="rounded-xl bg-gold px-4 py-2 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
+            className="bg-gold min-h-11 rounded-full px-5 py-2.5 font-semibold text-white hover:brightness-105 disabled:opacity-50"
             disabled={reactivate.isPending}
             onClick={() => {
               onActionStart()
@@ -170,7 +173,7 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
 
       <button
         type="button"
-        className="self-start rounded-xl border border-brand px-4 py-2 font-semibold text-brand-dark hover:bg-brand-soft"
+        className="self-start min-h-11 rounded-full border border-brand-line bg-white/70 px-4.5 py-2 font-semibold text-brand-ink hover:bg-white/95 disabled:opacity-60"
         onClick={() => setShowingHistory(true)}
       >
         Ver historial de precios
@@ -211,7 +214,10 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
 
 function Alert({ children }: { children: string }) {
   return (
-    <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+    <p
+      role="alert"
+      className="rounded-xl border border-[rgb(190_90_70/0.35)] bg-[rgb(253_236_232/0.92)] p-3 text-sm font-semibold text-[#8a2f1f]"
+    >
       {children}
     </p>
   )

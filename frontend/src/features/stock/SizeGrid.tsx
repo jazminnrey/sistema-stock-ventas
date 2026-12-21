@@ -24,25 +24,25 @@ export function SizeGrid({ variants }: { variants: Variant[] }) {
       )
     : ['']
 
-  const cell = 'border-r border-b border-brand-soft px-1 py-1.5 text-center'
-  const head = cn(cell, 'bg-bg text-sm font-bold')
+  const cell = 'border-r border-b border-brand-line px-1 py-1.5 text-center text-brand-ink'
+  const head = cn(cell, 'bg-brand-soft/85 text-[13px] font-bold')
 
   return (
     <div className="overflow-x-auto">
-      <table className="border-separate border-spacing-0 overflow-hidden rounded-lg border-t border-l border-brand-soft">
+      <table className="border-separate border-spacing-0 overflow-hidden rounded-[9px] border-t border-l border-brand-line bg-white/55">
         <thead>
           <tr>
             {withColor && (
-              <th scope="col" className={cn(head, 'min-w-19 pl-2.5 text-left')}>
+              <th scope="col" className={cn(head, 'min-w-16 pl-2 text-left sm:min-w-20 sm:pl-2.5')}>
                 Color
               </th>
             )}
             {sizes.map((s) => (
-              <th key={s.id} scope="col" className={cn(head, 'min-w-12')}>
+              <th key={s.id} scope="col" className={cn(head, 'min-w-9 sm:min-w-12')}>
                 {s.label}
               </th>
             ))}
-            <th scope="col" className={cn(head, 'min-w-14')}>
+            <th scope="col" className={cn(head, 'min-w-11 bg-brand-soft/85 sm:min-w-14')}>
               Total
             </th>
           </tr>
@@ -54,7 +54,10 @@ export function SizeGrid({ variants }: { variants: Variant[] }) {
             return (
               <tr key={color}>
                 {withColor && (
-                  <th scope="row" className={cn(cell, 'pl-2.5 text-left text-sm font-normal')}>
+                  <th
+                    scope="row"
+                    className={cn(cell, 'pl-2 text-left text-[13.5px] font-normal sm:pl-2.5')}
+                  >
                     {color || 'Sin color'}
                   </th>
                 )}
@@ -83,7 +86,7 @@ export function SizeGrid({ variants }: { variants: Variant[] }) {
                     </td>
                   )
                 })}
-                <td className={cn(cell, 'bg-bg/50 font-bold tabular-nums')}>{total}</td>
+                <td className={cn(cell, 'bg-brand-soft/50 font-bold tabular-nums')}>{total}</td>
               </tr>
             )
           })}

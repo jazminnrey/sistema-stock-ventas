@@ -64,9 +64,10 @@ Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en
 - **Solo contado:** `products.cash_only boolean default false`. Con `true`, `card_price` y
   `card_surcharge_pct` quedan en `NULL` (las dos columnas pasan a opcionales) y un CHECK lo asegura:
   `cash_only = (card_price IS NULL)`. Así una prenda común nunca queda sin precio tarjeta por error.
-- **Venta:** si alguna línea es `cash_only`, la venta no acepta pagos `CREDIT` (400 `CASH_ONLY_ITEM`). Qué
-  otros medios se permiten (efectivo y QR seguro; débito y transferencia a confirmar con la clienta) queda
-  en la regla del servicio, no en la base.
+- **Venta:** si alguna línea es `cash_only`, todos los pagos de la venta tienen que ser `CASH` (si no, 400
+  `CASH_ONLY_ITEM`). La clienta respondió el 21/12 "solo efectivo": quedan afuera débito, crédito,
+  transferencia y QR. Es una regla del servicio, no de la base. Si la clienta lleva además otras prendas y
+  las paga con otro medio, se cargan dos ventas.
 - **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
   `product_price_history`.
 

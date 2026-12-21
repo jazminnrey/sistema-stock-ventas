@@ -11,7 +11,7 @@ con el mismo ID y cada commit la menciona (por ejemplo `HU-07`).
 
 **Numeración unificada el 21/12/2026.** Este backlog une el Seguimiento v0.6 con la ampliación de cambios, caja y chanchito. HU-26, HU-27 y HU-28 son cambios de prendas, chanchito e historial de efectivo. "Proveedor y solo contado" (HU-27 en el v0.6 del Drive) pasa a ser **HU-29** y "Separar Cargar mercadería del Historial" (antes HU-26) pasa a ser **HU-30**. HU-31 son las ventas anteriores a la app. HU-25 no se usa: es la rama vieja de importación.
 
-**Total estimado:** 206 a 250 h, sin HU-31 ni la revisión de HU-10. La propuesta original eran 145 h.
+**Total estimado:** 206 a 250 h, sin HU-31 ni la revisión de HU-10. Las historias suman 182 a 218 h; el resto son 9 a 17 h de integración y pruebas (Sprint 10) y las 15 h de margen de la propuesta original, que eran 130 h de historias más ese margen (145 h).
 
 | ID | Historia de usuario | RF | Prioridad | Estimación | Sprint |
 |---|---|---|---|---|---|

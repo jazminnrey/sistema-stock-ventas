@@ -408,7 +408,8 @@ importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21
 > volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo o QR.
 
 **Cambios al modelo (propuestos, a aprobar por jazmin):** ver `docs/modelo-de-datos.md`, sección
-"Propuesto el 21/12".
+"Propuesto el 21/12". **Contrato (propuesto):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
+decisiones #23 a #31. Primero backend y después frontend, en la misma rama y un solo PR.
 
 **Criterios de aceptación (borrador):**
 

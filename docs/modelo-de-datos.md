@@ -63,7 +63,11 @@ Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en
   ("Mayorista X" y "mayorista x "). La pantalla ofrece los que ya existen y deja crear uno nuevo.
 - **Solo contado:** `products.cash_only boolean default false`. Con `true`, `card_price` y
   `card_surcharge_pct` quedan en `NULL` (las dos columnas pasan a opcionales) y un CHECK lo asegura:
-  `cash_only = (card_price IS NULL)`. Así una prenda común nunca queda sin precio tarjeta por error.
+  `cash_only = (card_price IS NULL) AND cash_only = (card_surcharge_pct IS NULL)`. Así una prenda común nunca
+  queda sin precio tarjeta por error.
+- **Historial de precios:** en `product_price_history`, `card_price` y `card_surcharge_pct` también pasan a
+  opcionales (`NULL` = la prenda era solo contado) y se suma `quantity_prices jsonb not null default '[]'`, con
+  los precios por cantidad que quedaron vigentes. No hace falta una columna `cash_only`: se deduce del `NULL`.
 - **Venta:** si alguna línea es `cash_only`, todos los pagos de la venta tienen que ser `CASH` o `QR`, solos o
   combinados (si no, 400 `CASH_ONLY_ITEM`). Lo confirmó la clienta el 21/12: quedan afuera débito, crédito y
   transferencia. Es una regla del servicio, no de
@@ -75,7 +79,9 @@ Sale de las respuestas de la clienta del 21/12 (Plan v0.6). Todavía no está en
 - **Cobro por cantidad:** solo con lista `CASH`. Se suman los talles y colores de la misma prenda. Si la
   cantidad vendida está cargada, se cobra ese total; si no, la combinación más barata de las cargadas más
   unidades sueltas a precio promo o efectivo. El total se reparte entre las líneas en `line_total`, y la
-  última absorbe el redondeo; `unit_price` queda como `line_total` ÷ cantidad.
+  última absorbe el redondeo; `unit_price` queda como `line_total` ÷ cantidad, con 2 decimales. Por eso el total
+  de la venta se calcula sumando `line_total`.
+- **API:** endpoints, campos y errores en el contrato del Sprint 4, §3.10.
 - **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
   `product_price_history`.
 

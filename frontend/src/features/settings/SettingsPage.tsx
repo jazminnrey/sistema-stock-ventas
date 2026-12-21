@@ -26,7 +26,8 @@ const schema = z.object({
 })
 type FormValues = z.infer<typeof schema>
 
-const input = 'w-full rounded-lg border border-brand-soft bg-white px-3 py-2 text-base'
+const input =
+  'min-h-11 w-full rounded-xl border border-brand-line bg-white/80 px-3.5 text-base text-brand-ink outline-none placeholder:text-[#8a7463] focus:border-brand focus:ring-3 focus:ring-brand/20'
 
 /** Configuración del local, solo la jefa: recargo por defecto (RF-17) y mínimo de stock (RF-12.1). */
 export function SettingsPage() {
@@ -34,10 +35,13 @@ export function SettingsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-brand-dark">Configuración</h1>
+      <h1 className="page-title">Configuración</h1>
       {settings.isPending && <p className="text-muted">Cargando…</p>}
       {settings.isError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-xl border border-[rgb(190_90_70/0.35)] bg-[rgb(253_236_232/0.92)] p-3 text-sm font-semibold text-[#8a2f1f]"
+        >
           {apiErrorMessage(settings.error)}
         </p>
       )}
@@ -80,14 +84,17 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm"
+      className="flex flex-col gap-3 surface rounded-2xl p-4 sm:p-5"
       onSubmit={form.handleSubmit((values) => {
         setNotice(null)
         save.mutate(values)
       })}
     >
       {notice && (
-        <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-ink">
+        <p
+          role="status"
+          className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink text-sm"
+        >
           {notice}
         </p>
       )}
@@ -148,7 +155,7 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
       <button
         type="submit"
         disabled={save.isPending}
-        className="self-start rounded-xl bg-gold px-4 py-3 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
+        className="self-start bg-gold min-h-11 rounded-full px-5 py-2.5 font-semibold text-white hover:brightness-105 disabled:opacity-50"
       >
         {save.isPending ? 'Guardando…' : 'Guardar'}
       </button>

@@ -24,7 +24,8 @@ const schema = z.object({
 })
 type FormValues = z.infer<typeof schema>
 
-const input = 'rounded-lg border border-brand-soft px-3 py-3 text-base'
+const input =
+  'min-h-11 w-full rounded-xl border border-brand-line bg-white/80 px-3.5 text-base text-brand-ink outline-none placeholder:text-[#8a7463] focus:border-brand focus:ring-3 focus:ring-brand/20'
 
 interface Props {
   user: UserRow
@@ -94,7 +95,10 @@ export function ChangePasswordDialog({ user, onClose, onChanged, onUserGone }: P
             </p>
           )}
           {errors.root && (
-            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            <p
+              role="alert"
+              className="rounded-xl border border-[rgb(190_90_70/0.35)] bg-[rgb(253_236_232/0.92)] p-3 text-sm font-semibold text-[#8a2f1f]"
+            >
               {errors.root.message}
             </p>
           )}
@@ -111,7 +115,7 @@ export function ChangePasswordDialog({ user, onClose, onChanged, onUserGone }: P
             <button
               type="submit"
               disabled={change.isPending}
-              className="rounded-xl bg-gold px-4 py-3 font-semibold text-brand-ink shadow-sm hover:brightness-95 disabled:opacity-60"
+              className="bg-gold min-h-11 rounded-full px-5 py-2.5 font-semibold text-white hover:brightness-105 disabled:opacity-50"
             >
               {change.isPending ? 'Guardando…' : 'Guardar'}
             </button>

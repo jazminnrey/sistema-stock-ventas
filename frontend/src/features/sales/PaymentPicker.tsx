@@ -105,7 +105,10 @@ export function PaymentPicker({ rows, onChange, installmentAmount, totalCents }:
       {rows.map((row, index) => {
         const error = amountError(row.amount)
         return (
-          <div key={index} className="flex flex-col gap-3 rounded-xl border border-brand-soft p-3">
+          <div
+            key={index}
+            className="flex flex-col gap-3 rounded-xl border border-brand-line bg-white/50 p-3"
+          >
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex flex-[1_1_140px] flex-col gap-1">
                 <span className="text-sm font-semibold text-brand-ink">Medio</span>

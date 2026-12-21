@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chicas Bonitas: Inicio con etiqueta suspendida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Lora:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="i5.css">
+</head>
+<body>
+<header class="tools" aria-label="Controles del prototipo">
+  <div class="t-title"><b>Inicio: etiqueta suspendida</b><span>Dirección 08. Prototipo aislado: no es la app, los datos son ficticios y el fondo es una imagen conceptual.</span></div>
+  <div class="t-group" role="group" aria-label="Dispositivo"><button data-set="device:pc">Compu</button><button data-set="device:celu">Celular</button></div>
+  <div class="t-group" role="group" aria-label="Rol"><button data-set="role:EMPLOYEE">Empleada</button><button data-set="role:OWNER">Jefa</button></div>
+    <div class="t-group"><button id="replay">Repetir entrada</button><button id="specbtn">Qué cambió</button></div>
+</header>
+
+<main class="stage"><div id="device" class="device"><div id="app" class="app"></div></div></main>
+
+<aside id="spec" class="drawer" aria-label="Qué cambió">
+  <button class="x" data-close aria-label="Cerrar">×</button>
+  <h2>Qué cambió (dirección 08)</h2>
+  <ul>
+    <li><b>Etiqueta en lugar de letras 3D</b>: una etiqueta de ropa de cartón champagne mate, con esquinas suaves y agujero troquelado, colgada de un cordón doble de algodón tostado que pasa por el agujero.</li>
+    <li><b>Marca</b>: el logo real de Chicas Bonitas (la letra manuscrita del logo, no una fuente parecida) estampado en chocolate con bajo relieve, y "Indumentaria femenina" debajo. Se lee igual en las dos caras: el reverso no está espejado.</li>
+    <li><b>Cuerpo</b>: anverso, reverso y un canto de cartón de 7 px hecho con capas, perforadas en el mismo lugar. Textura de papel fina, sombra de contacto que se angosta cuando la etiqueta queda de canto, y una luz difusa que oscurece apenas cada cara al girar. Sin brillos dorados ni halos.</li>
+    <li><b>Giro</b>: 360° continuos sobre el eje vertical, 14 s por vuelta, lineal. Botón "Pausar giro"; con movimiento reducido arranca quieta; se detiene fuera de la vista. En el celular cambia el tamaño, no la velocidad.</li>
+    <li><b>Separación del fondo</b>: detrás de la etiqueta el fondo se desenfoca apenas y se aclara con una luz marfil, el resto de la escena queda nítido.</li>
+    <li><b>Se conserva</b>: fondo cálido, saludo, fecha, Nueva venta, métricas por rol, Dock con lupa y permisos, ventas de hoy al bajar.</li>
+  </ul>
+  <h3>Tecnología</h3>
+  <p>Solo CSS 3D, sin Three.js ni ninguna dependencia, como pide la dirección. Si después querés la etiqueta con geometría real (malla con caras, canto y agujero, en WebGL), te pido permiso antes de usar Three.js.</p>
+  <p class="small">El fondo sigue siendo la imagen conceptual. Datos ficticios.</p>
+</aside>
+
+<script src="i5.js"></script>
+</body>
+</html>

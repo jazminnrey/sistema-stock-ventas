@@ -117,12 +117,15 @@ export function NewSalePage() {
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">Nueva venta</h1>
+        <h1 className="page-title">Nueva venta</h1>
         <p className="mt-2 text-muted">Elegí la prenda y el talle, sumala al carrito y cobrá.</p>
       </div>
 
       {notice && (
-        <p role="status" className="rounded-lg bg-brand-soft p-3 text-brand-ink">
+        <p
+          role="status"
+          className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink"
+        >
           {notice}
         </p>
       )}
@@ -179,13 +182,13 @@ export function NewSalePage() {
           <ProductPicker cart={cart} onAdd={add} />
 
           <div>
-            <h2 className="text-lg font-bold text-brand-ink">Carrito</h2>
+            <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Carrito</h2>
             {cart.length === 0 ? (
               <p className="mt-2 rounded-xl bg-bg p-4 text-center text-muted">
                 Todavía no agregaste prendas.
               </p>
             ) : (
-              <ul className="mt-2 divide-y divide-brand-soft">
+              <ul className="mt-2 divide-y divide-brand-line/60">
                 {cart.map((line) => {
                   const price = priceOf(line.variantId)
                   return (
@@ -221,7 +224,7 @@ export function NewSalePage() {
         </div>
 
         <div className={cn(card, 'flex flex-col gap-4')}>
-          <h2 className="text-lg font-bold text-brand-ink">Forma de pago</h2>
+          <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Forma de pago</h2>
           <PaymentPicker
             rows={rows}
             onChange={(next) => {
@@ -232,7 +235,10 @@ export function NewSalePage() {
             totalCents={totalCents}
           />
 
-          <div aria-live="polite" className="flex flex-col gap-2 border-t border-brand-soft pt-4">
+          <div
+            aria-live="polite"
+            className="flex flex-col gap-2 border-t border-brand-line/70 pt-4"
+          >
             {cart.length === 0 ? (
               <p className="text-muted">El total aparece cuando agregás prendas.</p>
             ) : preview.isError ? (

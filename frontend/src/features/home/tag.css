@@ -1,0 +1,265 @@
+/*
+ * Etiqueta de ropa que gira (dirección 08, aprobada por jazmin el 21/12/2026). Solo CSS 3D, sin three.js:
+ * cartón champagne mate con canto de capas, agujero, cordón doble de algodón y el logo real estampado en
+ * chocolate en las dos caras (el reverso no está espejado). 360° en 14 s; se pausa con el botón, fuera de
+ * la vista y con movimiento reducido arranca quieta.
+ */
+/* ===== Etiqueta suspendida (dirección 08): CSS 3D, sin dependencias ===== */
+.tagstage {
+  --w: 400px;
+  --spin: 14s;
+  position: relative;
+  width: 100%;
+  height: clamp(230px, 34vh, 300px);
+  display: grid;
+  place-items: end center;
+  padding-bottom: 26px;
+  perspective: 1150px;
+}
+.tag-spinner {
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 2.1;
+  transform-style: preserve-3d;
+  animation: tag-turn var(--spin) linear infinite;
+  animation-delay: var(--angle-delay, 0s);
+  will-change: transform;
+  z-index: 1;
+}
+@keyframes tag-turn {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+/* cartón: capas perforadas forman el canto (7 px) */
+.tag-ply,
+.tag-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px 13px 8px 8px;
+  -webkit-mask: radial-gradient(circle 7px at 50% 19px, transparent 97%, #000 100%);
+  mask: radial-gradient(circle 7px at 50% 19px, transparent 97%, #000 100%);
+}
+.tag-ply {
+  transform: translateZ(var(--z));
+  background: #b69c79;
+  border: 1px solid #a88d68;
+}
+.tag-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-top: 18px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid #c6aa82;
+  background-color: #f0e1cc;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(120deg, #f5dfbf, #e9cfa8 80%);
+  box-shadow:
+    inset 0 0 22px rgba(161, 124, 59, 0.09),
+    inset 0 1px 0 rgba(255, 250, 240, 0.8);
+}
+.tag-face.front {
+  transform: translateZ(4px);
+}
+.tag-face.back {
+  transform: rotateY(180deg) translateZ(4px);
+}
+.tag-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #4b3121;
+  opacity: 0;
+  pointer-events: none;
+  animation: var(--shade) var(--spin) linear infinite;
+  animation-delay: var(--angle-delay, 0s);
+}
+.tag-face.front {
+  --shade: shade-front;
+}
+.tag-face.back {
+  --shade: shade-back;
+}
+@keyframes shade-front {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.2;
+  }
+  75% {
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes shade-back {
+  0% {
+    opacity: 0.2;
+  }
+  25% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+.tag-hole {
+  position: absolute;
+  left: calc(50% - 10px);
+  top: 9px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #a98b62;
+  box-shadow: inset 1px 2px 2px rgba(56, 41, 27, 0.35);
+}
+/* logo real de la clienta, estampado en chocolate con bajo relieve */
+.tag-logo {
+  display: block;
+  width: 78%;
+  aspect-ratio: 518 / 108;
+  filter: drop-shadow(0 1px 0 rgba(255, 244, 224, 0.9)) drop-shadow(0 -1px 0 rgba(57, 39, 27, 0.35));
+}
+.tag-logo::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #563a29;
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+}
+.tag-sub {
+  font: 500 10px/1 var(--font-sans);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #755843;
+  margin-top: 6px;
+}
+/* lazo del cordón que pasa por el agujero: dos planos cruzados para que se vea desde cualquier ángulo */
+.tag-loop {
+  position: absolute;
+  left: calc(50% - 1.5px);
+  top: -2px;
+  width: 3px;
+  height: 24px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(140deg, #ab9576 0 2px, #e5d4b9 2px 4px, #84694a 4px 5px);
+}
+.tag-loop.a {
+  transform: translateZ(0);
+}
+.tag-loop.b {
+  transform: rotateY(90deg);
+}
+/* cordón doble de algodón tostado que baja desde arriba */
+.tag-cord {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 18px;
+  margin-left: -9px;
+  height: calc(100% - 26px - var(--w) / 2.1 + 12px);
+  z-index: 2;
+  pointer-events: none;
+}
+.tag-cord i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(140deg, #ab9576 0 2px, #e5d4b9 2px 4px, #84694a 4px 5px);
+  box-shadow: 1px 0 1px rgba(77, 52, 40, 0.33);
+}
+.tag-cord i:first-child {
+  left: 4px;
+  transform: rotate(2.4deg);
+  transform-origin: bottom;
+}
+.tag-cord i:last-child {
+  right: 4px;
+  transform: rotate(-2.4deg);
+  transform-origin: bottom;
+}
+/* sombra de contacto que se angosta cuando la etiqueta queda de canto */
+.tag-ground {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: calc(var(--w) * 0.9);
+  height: 18px;
+  margin-left: calc(var(--w) * -0.45);
+  border-radius: 50%;
+  background: rgba(75, 49, 33, 0.2);
+  filter: blur(10px);
+  animation: ground var(--spin) linear infinite;
+  animation-delay: var(--angle-delay, 0s);
+}
+@keyframes ground {
+  0%,
+  50%,
+  100% {
+    transform: scaleX(1);
+  }
+  25%,
+  75% {
+    transform: scaleX(0.22);
+  }
+}
+.spin-toggle {
+  position: absolute;
+  left: calc(50% + var(--w) / 2 + 16px);
+  bottom: 26px;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 182, 154, 0.9);
+  background: rgba(255, 248, 237, 0.8);
+  color: var(--color-brand-ink);
+}
+.spin-paused .tag-spinner,
+.spin-paused .tag-face::after,
+.spin-paused .tag-ground,
+.offscreen .tag-spinner,
+.offscreen .tag-face::after,
+.offscreen .tag-ground {
+  animation-play-state: paused;
+}
+@media (max-width: 767px) {
+  .tagstage {
+    --w: 290px;
+    height: 210px;
+    padding-bottom: 20px;
+  }
+  .tag-cord {
+    height: calc(100% - 20px - var(--w) / 2.1 + 12px);
+  }
+  .tag-sub {
+    font-size: 8.5px;
+  }
+  .spin-toggle {
+    left: auto;
+    right: 0;
+    bottom: 0;
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+}

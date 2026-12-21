@@ -16,7 +16,7 @@ export function DaySummaryCard({ date, isToday }: { date: string; isToday: boole
 
   return (
     <div className={cn(card, summary.isPlaceholderData && 'opacity-60')}>
-      <h2 className="text-lg font-bold text-brand-dark">Por forma de pago</h2>
+      <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Por forma de pago</h2>
       {summary.isPending && <p className="mt-3 text-muted">Cargando…</p>}
       {summary.isError && (
         <p role="alert" className={cn(alertClass, 'mt-3')}>
@@ -64,7 +64,7 @@ function Body({ data, isToday }: { data: DaySummary; isToday: boolean }) {
           )
         })}
       </ul>
-      <div className="mt-3 flex flex-col gap-1 border-t border-dashed border-brand-soft pt-3 text-brand-ink">
+      <div className="mt-3 flex flex-col gap-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
         <p>
           Córdoba: {money(cordoba.amount)} ({salesText(cordoba.count)})
         </p>

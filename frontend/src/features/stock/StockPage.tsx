@@ -91,9 +91,11 @@ export function StockPage() {
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">Stock</h1>
+          <h1 className="page-title">Stock</h1>
           {stock.data && (
-            <p className="mt-2 text-muted">{total === 1 ? '1 prenda' : `${total} prendas`}</p>
+            <p className="mt-2 text-[14.5px] text-muted">
+              {total === 1 ? '1 prenda' : `${total} prendas`}
+            </p>
           )}
         </div>
         {isOwner && (
@@ -104,19 +106,22 @@ export function StockPage() {
                 type="button"
                 onClick={() => download.mutate({ url: '/exports/products.xlsx' })}
                 disabled={download.isPending}
-                className="rounded-xl border border-brand bg-white px-4 py-3 font-semibold text-brand-ink shadow-sm hover:bg-brand-soft disabled:opacity-60"
+                className="min-h-11 rounded-full border border-brand-line bg-white/70 px-4.5 py-2 font-semibold text-brand-ink hover:bg-white/95 disabled:opacity-60"
               >
                 {download.isPending ? 'Exportando…' : 'Exportar prendas y stock'}
               </button>
               <Link
                 to="/prendas/nueva"
-                className="rounded-xl border border-brand bg-white px-4 py-3 font-semibold text-brand-ink shadow-sm hover:bg-brand-soft"
+                className="bg-gold inline-flex min-h-11 items-center rounded-full px-5 font-semibold text-white hover:brightness-105"
               >
                 + Cargar prenda nueva
               </Link>
             </div>
             {download.isError && (
-              <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              <p
+                role="alert"
+                className="rounded-xl border border-[rgb(190_90_70/0.35)] bg-[rgb(253_236_232/0.92)] p-3 text-sm font-semibold text-[#8a2f1f]"
+              >
                 {apiErrorMessage(download.error)}
               </p>
             )}
@@ -125,7 +130,7 @@ export function StockPage() {
       </div>
 
       <div className="flex flex-wrap gap-2.5">
-        <label className="flex-[2_1_280px]">
+        <label className="flex-[2_1_100%] sm:flex-[2_1_280px]">
           <span className="sr-only">Buscar</span>
           <input
             type="search"
@@ -137,7 +142,7 @@ export function StockPage() {
         </label>
         <select
           aria-label="Categoría"
-          className={cn(field, 'flex-[1_1_150px]')}
+          className={cn(field, filters.categoryId && fieldOn, 'flex-[1_1_40%] sm:flex-[1_1_170px]')}
           value={filters.categoryId ?? ''}
           onChange={(e) => setParam('categoryId', e.target.value)}
         >
@@ -150,7 +155,7 @@ export function StockPage() {
         </select>
         <select
           aria-label="Talle"
-          className={cn(field, 'flex-[1_1_130px]')}
+          className={cn(field, filters.sizeId && fieldOn, 'flex-[1_1_40%] sm:flex-[1_1_150px]')}
           value={filters.sizeId ?? ''}
           onChange={(e) => setParam('sizeId', e.target.value)}
         >
@@ -163,7 +168,11 @@ export function StockPage() {
         </select>
         <select
           aria-label="Color"
-          className={cn(field, 'flex-[1_1_130px]')}
+          className={cn(
+            field,
+            (filters.noColor || filters.color) && fieldOn,
+            'flex-[1_1_40%] sm:flex-[1_1_150px]',
+          )}
           value={filters.noColor ? NO_COLOR : filters.color ? `c:${filters.color}` : ''}
           onChange={(e) => setColor(e.target.value)}
         >
@@ -177,7 +186,11 @@ export function StockPage() {
         </select>
         <select
           aria-label="Estado"
-          className={cn(field, 'flex-[1_1_150px]')}
+          className={cn(
+            field,
+            filters.stockStatus && fieldOn,
+            'flex-[1_1_40%] sm:flex-[1_1_150px]',
+          )}
           value={filters.stockStatus ?? ''}
           onChange={(e) => setParam('stockStatus', e.target.value)}
         >
@@ -186,7 +199,13 @@ export function StockPage() {
           <option value="OUT">Agotado</option>
         </select>
         {isOwner && (
-          <label className="flex min-h-11 items-center gap-2 px-1 text-brand-ink">
+          <label
+            className={cn(
+              field,
+              'flex flex-[1_1_100%] cursor-pointer items-center gap-2.5 sm:flex-none',
+              filters.includeInactive && fieldOn,
+            )}
+          >
             <input
               type="checkbox"
               className="size-5 accent-brand-dark"
@@ -200,38 +219,36 @@ export function StockPage() {
 
       {stock.isPending && <p className="text-muted">Cargando…</p>}
       {stock.isError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-xl border border-[rgb(190_90_70/0.35)] bg-[rgb(253_236_232/0.92)] p-3 text-sm font-semibold text-[#8a2f1f]"
+        >
           {apiErrorMessage(stock.error)}
         </p>
       )}
 
       {stock.data &&
         (items.length === 0 ? (
-          <p className="rounded-2xl bg-white p-6 text-center text-muted shadow-sm">
+          <p className="surface rounded-2xl p-6 text-center text-muted">
             No hay productos con esos filtros.
           </p>
         ) : (
-          <div
-            className={cn(
-              'overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(74_59_42/0.06),0_8px_24px_rgb(74_59_42/0.05)]',
-              stock.isPlaceholderData && 'opacity-60',
-            )}
-          >
-            {/* Computadora: tabla. */}
-            <table className="hidden w-full md:table">
+          <div className={cn('transition-opacity', stock.isPlaceholderData && 'opacity-60')}>
+            {/* Computadora: tabla de vidrio con una fila separada por prenda. */}
+            <table className="-mt-2 hidden w-full border-separate border-spacing-y-2 md:table">
               <thead>
                 <tr className="text-left text-sm font-bold text-brand-ink">
-                  <th scope="col" className="w-[28%] px-5 py-3.5">
+                  <th scope="col" className="w-[28%] px-5 pt-1.5">
                     Prenda
                   </th>
-                  <th scope="col" className="px-5 py-3.5">
+                  <th scope="col" className="px-5 pt-1.5">
                     Stock por talle
                   </th>
-                  <th scope="col" className="w-[15%] px-5 py-3.5 text-right">
+                  <th scope="col" className="w-[15%] px-5 pt-1.5 text-right">
                     Precio
                   </th>
                   {isOwner && (
-                    <th scope="col" className="w-[9%] px-5 py-3.5">
+                    <th scope="col" className="w-[9%] px-5 pt-1.5">
                       <span className="sr-only">Acciones</span>
                     </th>
                   )}
@@ -242,21 +259,26 @@ export function StockPage() {
                   <tr
                     key={p.id}
                     className={cn(
-                      'border-t border-brand-soft/70 align-top hover:bg-bg/30',
+                      'group align-top shadow-[0_6px_16px_-12px_rgb(71_44_25/0.45)] transition-[translate,box-shadow] duration-200 hover:-translate-y-px hover:shadow-[0_12px_22px_-14px_rgb(71_44_25/0.5)] motion-reduce:transition-none',
                       !p.active && 'text-muted',
                     )}
                   >
-                    <th scope="row" className="px-5 py-4 text-left font-normal">
+                    <th
+                      scope="row"
+                      className={cn(rowCell, 'rounded-l-[14px] border-l text-left font-normal')}
+                    >
                       <ProductName product={p} />
                     </th>
-                    <td className="px-5 py-4">
+                    <td className={rowCell}>
                       <SizeGrid variants={p.variants} />
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td
+                      className={cn(rowCell, 'text-right', !isOwner && 'rounded-r-[14px] border-r')}
+                    >
                       <Price product={p} />
                     </td>
                     {isOwner && (
-                      <td className="px-5 py-4 text-right">
+                      <td className={cn(rowCell, 'rounded-r-[14px] border-r text-right')}>
                         <EditLink id={p.id} />
                       </td>
                     )}
@@ -266,12 +288,12 @@ export function StockPage() {
             </table>
 
             {/* Celular: filas compactas. */}
-            <ul className="md:hidden">
+            <ul className="flex flex-col gap-2 md:hidden">
               {items.map((p) => (
                 <li
                   key={p.id}
                   className={cn(
-                    'flex flex-col gap-2.5 border-b border-brand-soft/70 px-4 py-4 last:border-b-0',
+                    'surface flex flex-col gap-2.5 rounded-2xl bg-[rgb(255_250_245/0.9)] px-3.5 py-3.5',
                     !p.active && 'text-muted',
                   )}
                 >
@@ -302,7 +324,7 @@ export function StockPage() {
           {stock.hasNextPage && (
             <button
               type="button"
-              className="rounded-xl border border-brand bg-white px-4 py-3 font-semibold text-brand-ink shadow-sm hover:bg-brand-soft disabled:opacity-60"
+              className="min-h-11 rounded-full border border-brand-line bg-white/70 px-4.5 py-2 font-semibold text-brand-ink hover:bg-white/95 disabled:opacity-60"
               disabled={stock.isFetchingNextPage}
               onClick={() => void stock.fetchNextPage()}
             >
@@ -347,8 +369,14 @@ const OUT = { active: true, status: 'OUT' } as const
 /** Valor de "Sin color" en el desplegable; los colores van como `c:<color>`, así no se confunden. */
 const NO_COLOR = 'none'
 
+/** Filtros en cápsulas de vidrio; el que está en uso se marca en ámbar. */
 const field =
-  'min-h-11 rounded-xl border border-brand-soft bg-white px-3.5 text-base text-brand-ink'
+  'min-h-11 rounded-full border border-white/90 bg-[rgb(255_250_245/0.75)] px-4 text-base text-brand-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_4px_12px_-8px_rgb(71_44_25/0.35)] outline-none placeholder:text-[#7d6656] hover:bg-[rgb(255_252_249/0.92)] focus:border-brand'
+const fieldOn = 'border-brand/70 bg-[rgb(240_226_209/0.92)] font-semibold'
+
+/** Celda de una fila de la tabla: vidrio más opaco para que los números se lean siempre nítidos. */
+const rowCell =
+  'border-y border-t-white/90 border-b-brand-line/35 border-x-white/90 bg-[rgb(255_250_245/0.82)] px-5 py-3.5 transition-colors group-hover:bg-[rgb(255_253_250/0.95)]'
 
 /** Lee los filtros de la URL; lo que no es válido se ignora. */
 function readFilters(params: URLSearchParams, isOwner: boolean): StockFilters {
@@ -390,7 +418,7 @@ function Price({ product, compact }: { product: StockProduct; compact?: boolean 
     <>
       <div className="whitespace-nowrap text-brand-ink">
         {promo !== null && (
-          <span className="mr-1.5 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-dark">
+          <span className="mr-1.5 rounded-full border border-brand-line bg-brand-soft px-2 py-0.5 text-xs font-bold text-[#6e4424]">
             Promo
           </span>
         )}
@@ -412,7 +440,7 @@ function EditLink({ id }: { id: number }) {
   return (
     <Link
       to={`/prendas/${id}`}
-      className="inline-block rounded-full bg-gold px-4 py-2 text-sm font-semibold text-brand-ink shadow-sm hover:brightness-95"
+      className="inline-flex min-h-9 items-center rounded-full bg-brand-dark px-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgb(255_225_190/0.35),0_6px_14px_-8px_rgb(110_64_30/0.8)] hover:bg-[#7d4e2b]"
     >
       Editar
     </Link>

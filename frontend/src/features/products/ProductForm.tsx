@@ -128,14 +128,16 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
   return (
     <form
       noValidate
-      className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm"
+      className="flex flex-col gap-4 surface rounded-2xl p-4 sm:p-5"
       onSubmit={form.handleSubmit((values) => {
         onSubmitStart()
         setVariantsError(null)
         save.mutate(values)
       })}
     >
-      {!editing && <h2 className="text-lg font-semibold text-brand-ink">Prenda nueva</h2>}
+      {!editing && (
+        <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Prenda nueva</h2>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <Field

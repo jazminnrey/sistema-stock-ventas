@@ -69,8 +69,8 @@ export function ProductVariants({ product, onNotice, onActionStart }: Props) {
   })
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="text-lg font-semibold text-brand-ink">Talles</h2>
+    <section className="flex flex-col gap-3 surface rounded-2xl p-4 sm:p-5">
+      <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Talles</h2>
 
       {product.variants.length === 0 ? (
         <p className="text-muted">Todavía no tiene talles.</p>
@@ -82,7 +82,7 @@ export function ProductVariants({ product, onNotice, onActionStart }: Props) {
               <li
                 key={v.id}
                 className={cn(
-                  'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-soft p-3',
+                  'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-line bg-white/50 p-3',
                   !v.active && 'opacity-60',
                 )}
               >
@@ -129,7 +129,7 @@ export function ProductVariants({ product, onNotice, onActionStart }: Props) {
 
       <form
         noValidate
-        className="flex flex-col gap-2 border-t border-brand-soft pt-3"
+        className="flex flex-col gap-2 border-t border-brand-line/70 pt-3"
         onSubmit={form.handleSubmit((values) => {
           onActionStart()
           setListError(null)

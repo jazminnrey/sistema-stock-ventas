@@ -7,70 +7,119 @@
  * Ojo con el contraste: el dorado (brand y bg-gold) es claro, así que sobre él va texto marrón
  * (text-brand-ink), nunca blanco. Para texto dorado sobre blanco o crema se usa brand-dark.
  */
+/*
+ * Glass & Motion (dirección 10, aprobada por jazmin el 21/12/2026). Se cambian solo acá y toda la app los
+ * toma: bg-brand, text-brand-dark, text-brand-ink, bg-surface, etc. Prototipo de referencia en
+ * docs/prototipo/glass/.
+ *
+ * Paleta: marfil #FCF8F2, champagne #F0E2D1, arena #D9BE9E, ámbar #A86D40, chocolate #39281F.
+ * Sobre el ámbar va texto BLANCO (el chocolate no se lee); sobre el champagne, chocolate.
+ */
 @theme {
-  --color-brand: #c9a24a; /* dorado del logo: botones y acentos */
-  --color-brand-dark: #9c7a2e; /* dorado oscuro: títulos, hover y texto dorado */
-  --color-brand-soft: #efe3cb; /* dorado muy claro: bordes y fondos suaves */
-  --color-brand-ink: #4a3b2a; /* marrón: texto sobre dorado y texto destacado */
-  /* Tres bloques de la pantalla, en la gama champán del logo (elegidos por jazmin el 16/12/2026). */
-  --color-header: #fcebd7; /* franja de arriba: el color del fondo de la foto del logo, medido */
-  --color-nav: #f3ddb6; /* franja del menú: champán un escalón más dorado */
-  --color-nav-line: #e3c796; /* línea que separa el menú de lo demás */
-  --color-bg: #fff8ef; /* fondo de la pantalla: champán casi blanco */
-  --color-text: #4a3b2a;
-  --color-muted: #7a6650;
+  --color-brand: #a86d40; /* ámbar: acentos, opción elegida, barras, apartado activo */
+  --color-brand-dark: #8e5a33; /* ámbar oscuro: links, botón Editar, hover */
+  --color-brand-soft: #f0e2d1; /* champagne: avisos, cabeceras de tablitas, fondos suaves */
+  --color-brand-line: #d9be9e; /* arena: bordes de campos y tablitas */
+  --color-brand-ink: #39281f; /* chocolate: texto destacado y títulos */
+  --color-bg: #fcf8f2; /* marfil: fondo si la foto tarda en cargar */
+  --color-text: #39281f;
+  --color-muted: #6b5545;
+  /* Vidrio: el panel principal deja ver el local; los datos van en vidrio más opaco para leerse nítidos. */
+  --color-glass: rgb(255 248 240 / 0.6);
+  --color-surface: rgb(255 250 245 / 0.82);
   /* Marcas de stock (HU-06, docs/prototipo/STOCK_TABLA.md): poco stock con fondo dorado claro, agotado
      en terracota. */
   --color-stock-low-bg: #f2dda8;
   --color-stock-low-ink: #5e4712;
   --color-stock-out: #a0522d;
-  /* Subió o bajó contra el mes anterior (Ventas por mes, HU-14): el verde y el rojo de la demo. */
-  --color-up: #2f7d55;
-  --color-down: #c0262d;
-  /* Toda la app en Lora (se carga desde Google Fonts en index.html). El nombre del local va con la
-     imagen del logo (shared/assets), no con una fuente. */
+  /* Subió o bajó contra el mes anterior (Ventas por mes, HU-14). */
+  --color-up: #2f6b3a;
+  --color-down: #a3341f;
+  /* Textos en Hanken Grotesk; títulos en Lora (Google Fonts, index.html). El nombre del local en la
+     etiqueta del inicio y en el ingreso es la imagen del logo (shared/assets), no una fuente. */
+  --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
   --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
-  /* Letra manuscrita, parecida a la del logo: solo para el nombre de la usuaria en el inicio. */
-  --font-script: 'Allura', 'Lora', cursive;
+  --ease-glass: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/*
- * Dorado como el del logo (efecto de lámina dorada), para botones y la pestaña activa del menú.
- * Siempre con letra marrón (text-brand-ink): la blanca no se lee sobre el dorado.
- */
+/* Botón principal: ámbar con texto blanco. */
 @utility bg-gold {
   background-color: var(--color-brand);
-  background-image: linear-gradient(135deg, #ead595 0%, #d4b05a 45%, #c9a24a 60%, #b8913b 100%);
+  background-image: linear-gradient(180deg, #a86d40, #8e5a33);
+  box-shadow:
+    inset 0 1px 0 rgb(255 225 190 / 0.45),
+    0 8px 18px -10px rgb(110 64 30 / 0.8);
 }
 
-/*
- * Franja de arriba con la textura de papel de la foto del logo (shared/assets/papel-logo.webp). El color
- * de abajo es el mismo tono, por si la imagen tarda en cargar.
- */
-@utility bg-paper {
-  background:
-    url('../shared/assets/papel-logo.webp') center / auto 100% repeat-x,
-    var(--color-header);
+/* Panel principal de vidrio de cada apartado. Sin backdrop-filter, crema casi opaco. */
+@utility glass {
+  background-color: var(--color-glass);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 12px 30px rgb(71 44 25 / 0.1),
+    0 30px 60px -30px rgb(71 44 25 / 0.18);
+  -webkit-backdrop-filter: blur(20px) saturate(1.05);
+  backdrop-filter: blur(20px) saturate(1.05);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: rgb(252 246 238 / 0.96);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: #fcf6ee;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
-/* Texto con el degradé dorado del logo (el nombre en el inicio). */
-@utility text-foil {
-  background-image: linear-gradient(
-    100deg,
-    #b8913b 0%,
-    #e9cf86 28%,
-    #c9a24a 46%,
-    #f3e1a6 60%,
-    #a8842f 85%
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+/* Bloques de datos y formularios sobre el panel: vidrio más opaco, nunca borroso. */
+@utility surface {
+  background-color: var(--color-surface);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 8px 20px -14px rgb(71 44 25 / 0.45);
+}
+
+/* Título de cada apartado. */
+@utility page-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 2rem;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  color: var(--color-brand-ink);
+  @media (width >= 40rem) {
+    font-size: 2.5rem;
+  }
+}
+
+/* Entrada suave al abrir un apartado (una sola, nada en bucle). */
+@utility enter {
+  animation: glass-enter 0.6s var(--ease-glass) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes glass-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 @layer base {
   body {
-    @apply bg-bg font-serif text-text antialiased;
+    @apply bg-bg font-sans text-text antialiased;
+  }
+  /* Desplegables con la misma flechita fina en toda la app (la del sistema no combina con el vidrio). */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b5545' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem !important;
   }
   /* Tailwind 4 deja la flechita en los botones: la manito avisa que se puede tocar. */
   button:not(:disabled),

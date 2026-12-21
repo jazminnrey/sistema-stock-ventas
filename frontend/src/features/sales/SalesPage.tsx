@@ -54,7 +54,10 @@ export function SalesPage() {
   return (
     <section className="flex flex-col gap-5">
       {voided && (
-        <p role="status" className="rounded-lg bg-brand-soft p-3 text-brand-ink">
+        <p
+          role="status"
+          className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink"
+        >
           Venta #{voided} anulada. Las prendas volvieron al stock.{' '}
           <Link
             to="/ventas/nueva"
@@ -65,7 +68,7 @@ export function SalesPage() {
         </p>
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-3xl font-bold text-brand-dark sm:text-4xl">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {isOwner && (
           <div className="flex flex-col items-start gap-1 sm:items-end">
             <button
@@ -108,12 +111,12 @@ export function SalesPage() {
 
       {sales.data &&
         (items.length === 0 ? (
-          <p className="rounded-2xl bg-white p-6 text-center text-muted shadow-sm">{empty}</p>
+          <p className="surface rounded-2xl p-6 text-center text-muted">{empty}</p>
         ) : (
           <div className={cn(card, 'p-0 sm:p-0', sales.isPlaceholderData && 'opacity-60')}>
             {/* Computadora: tabla. */}
             <table className="hidden w-full md:table">
-              <thead className="border-b border-brand-soft">
+              <thead className="border-b border-brand-line/70">
                 <tr className="text-left text-sm font-bold text-brand-ink">
                   <th scope="col" className="px-5 py-3.5">
                     {singleDay ? 'Hora' : 'Fecha'}
@@ -134,7 +137,7 @@ export function SalesPage() {
               </thead>
               <tbody>
                 {items.map((sale) => (
-                  <tr key={sale.id} className="border-b border-brand-soft last:border-0">
+                  <tr key={sale.id} className="border-b border-brand-line/70 last:border-0">
                     <td className="px-5 py-3.5">
                       <Link
                         to={`/ventas/${sale.id}`}
@@ -158,7 +161,7 @@ export function SalesPage() {
             </table>
 
             {/* Celular: lista; toda la fila lleva al detalle. */}
-            <ul className="divide-y divide-brand-soft md:hidden">
+            <ul className="divide-y divide-brand-line/60 md:hidden">
               {items.map((sale) => (
                 <li key={sale.id}>
                   <Link

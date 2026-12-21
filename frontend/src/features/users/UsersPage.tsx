@@ -52,15 +52,21 @@ export function UsersPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-brand-dark">Usuarios</h1>
+      <h1 className="page-title">Usuarios</h1>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-xl border border-[rgb(190_90_70/0.35)] bg-[rgb(253_236_232/0.92)] p-3 text-sm font-semibold text-[#8a2f1f]"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-ink">
+        <p
+          role="status"
+          className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink text-sm"
+        >
           {notice}
         </p>
       )}
@@ -70,7 +76,7 @@ export function UsersPage() {
         {users.data?.map((u) => (
           <li
             key={u.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-4 shadow-sm"
+            className="flex flex-wrap items-center justify-between gap-2 surface rounded-xl p-4"
           >
             <div className={u.active ? '' : 'opacity-50'}>
               <p className="font-semibold">{u.name}</p>

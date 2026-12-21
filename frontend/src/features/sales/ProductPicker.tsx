@@ -117,7 +117,7 @@ export function ProductPicker({ cart, onAdd }: Props) {
             ) : (
               <ul
                 className={cn(
-                  'divide-y divide-brand-soft overflow-hidden rounded-xl border border-brand-soft',
+                  'divide-y divide-brand-line/60 overflow-hidden rounded-xl border border-brand-line',
                   results.isPlaceholderData && 'opacity-60',
                 )}
               >
@@ -126,7 +126,7 @@ export function ProductPicker({ cart, onAdd }: Props) {
                     <button
                       type="button"
                       onClick={() => choose(p.id)}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 bg-white px-3.5 py-2.5 text-left hover:bg-brand-soft/60"
+                      className="flex min-h-11 w-full items-center justify-between gap-3 bg-white/80 px-3.5 py-2.5 text-left hover:bg-brand-soft/70"
                     >
                       <span>
                         <span className="font-semibold text-brand-ink">{p.name}</span>
@@ -153,7 +153,7 @@ export function ProductPicker({ cart, onAdd }: Props) {
       )}
 
       {productId !== null && (
-        <div className="flex flex-col gap-3 rounded-xl border border-brand-soft p-3">
+        <div className="flex flex-col gap-3 rounded-xl border border-brand-line bg-white/50 p-3">
           {product.isPending && <p className="text-sm text-muted">Cargando…</p>}
           {product.isError && (
             <p role="alert" className="text-sm text-red-700">

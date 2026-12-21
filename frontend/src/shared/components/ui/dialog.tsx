@@ -30,7 +30,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn('fixed inset-0 z-50 bg-black/50', className)}
+      className={cn('fixed inset-0 z-50 bg-[rgb(57_40_31/0.28)] backdrop-blur-[3px]', className)}
       {...props}
     />
   )
@@ -50,7 +50,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl bg-white p-6 text-text shadow-lg outline-none sm:max-w-lg',
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[20px] border border-white/90 bg-[rgb(255_250_245/0.95)] p-6 text-text shadow-[0_30px_60px_-20px_rgb(57_40_31/0.5)] backdrop-blur-xl outline-none sm:max-w-lg',
           className,
         )}
         {...props}
@@ -94,7 +94,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg leading-none font-semibold text-brand-ink', className)}
+      className={cn('font-serif text-[21px] leading-tight font-semibold text-brand-ink', className)}
       {...props}
     />
   )

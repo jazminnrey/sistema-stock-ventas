@@ -1,16 +1,13 @@
-import { Plus } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { Bell, ChartColumn, Layers, ShoppingBag, ShoppingCart, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
-import { useDaySummary, useSales } from '@/features/sales/api'
+import { useDaySummary, useMonthlySales, useSales } from '@/features/sales/api'
 import { METHOD_LABEL } from '@/features/sales/labels'
 import type { SaleSummary } from '@/features/sales/types'
+import { useStock } from '@/features/stock/api'
 import { formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { HealthStatus } from './HealthStatus'
-import { SignFallback } from './SignFallback'
-
-// three.js pesa: se baja solo al abrir el inicio, no con el resto de la app.
-const StoreSign3D = lazy(() => import('./StoreSign3D'))
+import { SpinningTag } from './SpinningTag'
 
 const TZ = 'America/Argentina/Buenos_Aires'
 
@@ -24,27 +21,30 @@ function greeting() {
   return hour < 13 ? 'Buen día' : hour < 20 ? 'Buenas tardes' : 'Buenas noches'
 }
 
-/** "domingo, 20 de diciembre". */
-const longDate = () =>
-  new Intl.DateTimeFormat('es-AR', {
+/** "Domingo 21 de diciembre". */
+function longDate() {
+  const text = new Intl.DateTimeFormat('es-AR', {
     timeZone: TZ,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  }).format(new Date())
+  })
+    .format(new Date())
+    .replace(',', '')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
-const salesText = (n: number) => (n === 1 ? '1 venta' : `${n} ventas`)
 const garmentsText = (n: number) => (n === 1 ? '1 prenda' : `${n} prendas`)
-const methodsText = (s: SaleSummary) =>
-  s.methods.map((m) => METHOD_LABEL[m].toLowerCase()).join(' + ')
+const methodsText = (s: SaleSummary) => s.methods.map((m) => METHOD_LABEL[m]).join(' + ')
 
 /**
- * Inicio a pantalla completa (diseño aprobado por jazmin el 21/12, look claro): a la izquierda el saludo con
- * el nombre en dorado y "Cargar nueva venta", que es lo primero que hacen las chicas; al medio el cartel del
- * local en 3D; a la derecha cómo va el día. Más abajo, las ventas de hoy.
+ * Inicio (devolución 06 + dirección 08, aprobado por jazmin el 21/12/2026): la foto del local de fondo,
+ * la etiqueta de ropa girando, el saludo sobre vidrio, "Nueva venta" y cómo va el día. Al bajar, las ventas
+ * de hoy. Los números salen de la API que ya existe; no hay métricas nuevas.
  */
 export function HomePage() {
   const { user } = useSession()
+  const isOwner = user?.role === 'OWNER'
   const today = todayInArgentina()
   const summary = useDaySummary(today, true)
   const sales = useSales({
@@ -56,127 +56,134 @@ export function HomePage() {
     status: 'COMPLETED',
   })
   const list = sales.data?.pages.flatMap((page) => page.items) ?? []
-  const last = list[0]
+  // Las mismas consultas que la pantalla de Stock: el total de prendas y las que tienen alguna marca.
+  const stock = useStock({})
+  const alerts = useStock({ stockStatus: 'LOW_OR_OUT' })
+  const year = Number(today.slice(0, 4))
+  const monthly = useMonthlySales(year, isOwner)
+  const thisMonth = monthly.data?.months.find((m) => m.month === today.slice(0, 7))
+
+  const pending = '…'
+  const stats: { icon: LucideIcon; label: string; value: string; sub: string }[] = [
+    {
+      icon: ShoppingBag,
+      label: 'Ventas de hoy',
+      value: summary.data ? String(summary.data.salesCount) : pending,
+      sub: summary.data ? money(summary.data.total) : '',
+    },
+    {
+      icon: Layers,
+      label: 'Stock',
+      value: stock.data ? String(stock.data.pages[0].total) : pending,
+      sub: 'prendas',
+    },
+    {
+      icon: Bell,
+      label: 'Alertas',
+      value: alerts.data ? String(alerts.data.pages[0].total) : pending,
+      sub: 'con poco stock o agotadas',
+    },
+  ]
+  if (isOwner)
+    stats.push({
+      icon: ChartColumn,
+      label: 'Mes',
+      value: thisMonth ? money(thisMonth.total) : pending,
+      sub: 'vendido',
+    })
 
   return (
     <>
-      <section className="relative grid min-h-[calc(100dvh-64px)] items-center gap-2 px-4 pt-6 pb-8 sm:px-8 md:grid-cols-[1fr_1.25fr_1fr] md:gap-6 md:pt-2">
-        <div>
-          <p className="text-sm text-muted first-letter:uppercase">{longDate()}</p>
-          <h1 className="mt-3 text-5xl leading-[0.95] font-medium text-brand-ink lg:text-7xl">
-            {greeting()},
-            <span className="text-foil block py-1 pr-3 font-script text-[1.7em] leading-[0.9] font-normal">
-              {user?.name}
-            </span>
-          </h1>
-          <hr className="my-6 max-w-sm border-t border-dashed border-brand" />
+      <section className="flex min-h-[calc(100dvh-56px)] flex-col items-center px-3.5 pt-1 pb-28 sm:px-6">
+        <SpinningTag />
+
+        <div className="enter mt-2 flex flex-col items-center text-center [animation-delay:.5s]">
+          <div className="glass mb-4 flex flex-col items-center rounded-[18px] bg-[rgb(255_246_235/0.74)] px-4 pt-2 pb-2.5 sm:px-7.5 sm:pt-2.5 sm:pb-3">
+            <h1 className="flex items-center gap-2.5 font-serif text-2xl font-medium text-[#2e1f14] italic sm:gap-4.5 sm:text-[30px]">
+              <span
+                aria-hidden="true"
+                className="h-px w-4.5 bg-linear-to-r from-transparent to-brand-ink/55 sm:w-22"
+              />
+              {greeting()}, {user?.name}
+              <span
+                aria-hidden="true"
+                className="h-px w-4.5 bg-linear-to-l from-transparent to-brand-ink/55 sm:w-22"
+              />
+            </h1>
+            <p className="mt-0.5 text-[14.5px] font-semibold text-brand-ink">{longDate()}</p>
+          </div>
           <Link
             to="/ventas/nueva"
-            className="bg-gold inline-flex items-center gap-3 rounded-full py-3 pr-7 pl-3 text-lg font-medium text-brand-ink shadow-[0_0_0_4px_var(--color-bg),0_0_0_5px_rgb(201_162_74/0.5)] transition-transform active:scale-[0.97]"
+            className="bg-gold inline-flex items-center gap-2.5 rounded-full border border-[rgb(255_220_170/0.6)] px-7.5 py-[11px] text-base font-semibold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
           >
-            <span className="grid size-8 place-items-center rounded-full border border-current">
-              <Plus aria-hidden="true" strokeWidth={1.5} className="size-4" />
-            </span>
-            Cargar nueva venta
+            <ShoppingCart aria-hidden="true" strokeWidth={1.6} className="size-5" />
+            Nueva venta
           </Link>
         </div>
 
-        <Suspense fallback={<SignFallback />}>
-          <StoreSign3D />
-        </Suspense>
+        <ul className="enter mt-5.5 grid w-full grid-cols-2 gap-2.5 [animation-delay:.65s] sm:flex sm:w-auto sm:flex-wrap sm:justify-center sm:gap-4">
+          {stats.map(({ icon: Icon, label, value, sub }) => (
+            <li
+              key={label}
+              className="glass flex flex-col items-center gap-0.5 rounded-[14px] bg-[rgb(255_246_235/0.6)] px-3 py-2.5 text-center sm:min-w-[200px] sm:px-5.5 sm:py-3"
+            >
+              <span className="flex items-center gap-2 text-[13px] text-brand-ink">
+                <Icon aria-hidden="true" strokeWidth={1.5} className="size-4.5 text-[#8a5a32]" />
+                {label}
+              </span>
+              <b className="text-[22px] leading-tight font-semibold tracking-tight tabular-nums sm:text-2xl">
+                {value}
+              </b>
+              <small className="text-xs text-muted">{sub}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <div>
-          <p className="text-2xl leading-snug text-brand-ink lg:text-[1.7rem]">
-            {summary.data ? (
-              <DayText count={summary.data.salesCount} total={summary.data.total} last={last} />
-            ) : (
-              '…'
-            )}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-brand-ink">
-            <a
-              href="#hoy"
-              className="underline decoration-brand decoration-dashed underline-offset-4"
-            >
-              Ventas de hoy
-            </a>
+      <section id="hoy" className="flex justify-center px-3.5 pb-36 sm:px-6">
+        <div className="glass w-full max-w-[720px] rounded-[14px] bg-[rgb(255_246_235/0.78)] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-serif text-[21px] font-medium text-brand-ink">Ventas de hoy</h2>
             <Link
-              to="/stock"
-              className="underline decoration-brand decoration-dashed underline-offset-4"
+              to="/ventas"
+              className="text-sm text-brand-ink underline decoration-brand underline-offset-4"
             >
-              Ver stock
+              Ver todas
             </Link>
           </div>
-          {user?.role === 'OWNER' && (
-            <div className="mt-6 text-xs">
+          {sales.isSuccess && list.length === 0 && (
+            <p className="mt-3 text-muted">
+              Todavía no hay ventas hoy. La primera la podés cargar vos.
+            </p>
+          )}
+          <ol className="mt-2.5">
+            {list.slice(0, 8).map((sale) => (
+              <li key={sale.id} className="border-t border-brand-ink/15">
+                <Link
+                  to={`/ventas/${sale.id}`}
+                  className="grid grid-cols-[3.4rem_1fr_auto] items-baseline gap-3 py-2.5 hover:bg-white/40"
+                >
+                  <time className="text-[13px] text-muted">{formatTime(sale.createdAt)}</time>
+                  <span>
+                    {garmentsText(sale.itemCount)}
+                    {sale.channel === 'CORDOBA' && ' · Córdoba'}
+                    <small className="block text-[12.5px] text-muted">
+                      {methodsText(sale)}
+                      {isOwner && `, ${sale.seller.name}`}
+                    </small>
+                  </span>
+                  <b className="font-semibold tabular-nums">{money(sale.total)}</b>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          {isOwner && (
+            <div className="mt-3 border-t border-brand-ink/15 pt-3 text-xs">
               <HealthStatus />
             </div>
           )}
         </div>
       </section>
-
-      <section
-        id="hoy"
-        className="scroll-mt-20 border-t border-dashed border-nav-line px-4 py-14 sm:px-8"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-5xl leading-[0.95] font-medium text-brand-ink lg:text-6xl">
-            Ventas
-            <br />
-            de hoy
-          </h2>
-          <p className="text-6xl leading-none font-medium text-brand-dark tabular-nums lg:text-8xl">
-            {summary.data ? money(summary.data.total) : ''}
-          </p>
-        </div>
-        {sales.isSuccess && list.length === 0 && (
-          <p className="mt-10 text-lg text-muted">Todavía no hay ventas hoy.</p>
-        )}
-        <ul className="mt-10">
-          {list.slice(0, 8).map((sale) => (
-            <li key={sale.id} className="border-t border-dashed border-nav-line">
-              <Link
-                to={`/ventas/${sale.id}`}
-                className="grid grid-cols-[3.5rem_1fr_auto] gap-4 py-4 text-lg hover:bg-white/50 sm:grid-cols-[5rem_1fr_1fr_auto]"
-              >
-                <span className="text-muted">{formatTime(sale.createdAt)}</span>
-                <span className="text-brand-ink">
-                  {garmentsText(sale.itemCount)}
-                  {sale.channel === 'CORDOBA' && ' · Córdoba'}
-                </span>
-                <span className="hidden text-muted sm:block">
-                  {sale.seller.name} · {methodsText(sale)}
-                </span>
-                <b className="text-right font-medium text-brand-ink">{money(sale.total)}</b>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {list.length > 8 && (
-          <Link
-            to="/ventas"
-            className="mt-4 inline-block text-brand-ink underline decoration-brand underline-offset-4"
-          >
-            Ver todas las de hoy
-          </Link>
-        )}
-      </section>
-    </>
-  )
-}
-
-function DayText({ count, total, last }: { count: number; total: number; last?: SaleSummary }) {
-  if (count === 0) return <>Todavía no hay ventas hoy. La primera la podés cargar vos.</>
-  return (
-    <>
-      Hoy llevan <b className="font-semibold">{salesText(count)}</b> y{' '}
-      <b className="font-semibold">{money(total)}</b> cobrados.
-      {last && (
-        <>
-          {' '}
-          La última la cargó {last.seller.name} a las {formatTime(last.createdAt)}.
-        </>
-      )}
     </>
   )
 }

@@ -100,6 +100,7 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
           break
         case 'DUPLICATE_VARIANT':
         case 'SIZE_NOT_FOUND':
+        case 'UNASSIGNED_SIZE_NOT_ALLOWED':
           setVariantsError(message)
           break
         case 'VALIDATION_ERROR':

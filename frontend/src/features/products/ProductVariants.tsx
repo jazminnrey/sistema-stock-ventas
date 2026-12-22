@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { type ProductOwner, useSizes, type Variant } from '@/shared/api/catalog'
+import { type ProductOwner, selectableSizes, useSizes, type Variant } from '@/shared/api/catalog'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { stockMarkClass } from '@/shared/lib/stock-status'
 import { cn } from '@/shared/lib/utils'
@@ -49,6 +49,7 @@ export function ProductVariants({ product, onNotice, onActionStart }: Props) {
       const message = apiErrorMessage(e)
       switch (apiErrorCode(e)) {
         case 'SIZE_NOT_FOUND':
+        case 'UNASSIGNED_SIZE_NOT_ALLOWED':
           form.setError('sizeId', { message })
           break
         default:
@@ -150,7 +151,7 @@ export function ProductVariants({ product, onNotice, onActionStart }: Props) {
               {...form.register('sizeId')}
             >
               <option value="">{sizes.isPending ? 'Cargando…' : 'Elegí'}</option>
-              {sizes.data?.map((s) => (
+              {selectableSizes(sizes.data).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
                 </option>

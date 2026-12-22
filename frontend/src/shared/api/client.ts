@@ -83,10 +83,11 @@ export type ErrorCode =
   | 'INSUFFICIENT_STOCK'
   | 'PAYMENTS_TOTAL_MISMATCH'
   | 'SALE_NOT_FOUND'
-  // Sprint 4 (HU-29, contrato S4 §5)
+  // Sprint 4 (HU-29 y HU-16, contrato S4 §5)
   | 'SUPPLIER_NAME_TAKEN'
   | 'SUPPLIER_NOT_FOUND'
   | 'CASH_ONLY_ITEM'
+  | 'UNASSIGNED_SIZE_NOT_ALLOWED'
 
 /** Cuerpo de todo error de la API (contrato S1 §5). */
 export interface ApiErrorBody {

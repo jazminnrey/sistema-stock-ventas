@@ -168,6 +168,7 @@ describe('Prendas, talles y colores (HU-03)', () => {
       // HU-29 (contrato S4 §3.10.2): sin proveedor y común si no se mandan.
       supplier: null,
       cashOnly: false,
+      quantityPrices: [],
       cost: 5000,
       cashPrice: 12000,
       cardPrice: 15500,
@@ -688,6 +689,7 @@ describe('Prendas, talles y colores (HU-03)', () => {
         cardPrice: 16200,
         promoPrice: 9000,
         cardSurchargePct: 35,
+        quantityPrices: [],
         changedBy: { id: ownerId, name: 'jefa' },
         changedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
       },

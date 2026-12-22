@@ -513,7 +513,7 @@ describe('Proveedor y prendas "solo contado" (HU-29)', () => {
 
     it('con crédito, solo o en pago mixto: 400 CASH_ONLY_ITEM y no se guarda nada', async () => {
       const message =
-        'Oferta liquidación es solo contado: no se puede cobrar con crédito';
+        'Oferta liquidación es solo contado: se paga con efectivo o QR';
       for (const token of [owner, employee]) {
         expectError(
           await sale(token, [
@@ -536,6 +536,34 @@ describe('Proveedor y prendas "solo contado" (HU-29)', () => {
       await nothingSaved();
     });
 
+    it('con débito o transferencia, solos o en pago mixto: 400 y no se guarda nada (S4 §3.11.1)', async () => {
+      for (const method of ['DEBIT', 'TRANSFER']) {
+        for (const payments of [
+          [{ method, amount: 17000 }],
+          [
+            { method: 'CASH', amount: 7000 },
+            { method, amount: 10000 },
+          ],
+        ]) {
+          expectError(
+            await sale(employee, payments),
+            400,
+            'CASH_ONLY_ITEM',
+            'Oferta liquidación es solo contado: se paga con efectivo o QR',
+          );
+        }
+      }
+      await nothingSaved();
+    });
+
+    it('con efectivo y QR juntos se vende', async () => {
+      const res = await sale(employee, [
+        { method: 'CASH', amount: 7000 },
+        { method: 'QR', amount: 10000 },
+      ]).expect(201);
+      expect(res.body.total).toBe(17000);
+    });
+
     it('va antes que el control de stock (S4 §3.10.3)', async () => {
       expectError(
         await sale(
@@ -548,7 +576,7 @@ describe('Proveedor y prendas "solo contado" (HU-29)', () => {
       );
     });
 
-    it.each(['CASH', 'DEBIT', 'TRANSFER', 'QR'])(
+    it.each(['CASH', 'QR'])(
       'con %s se vende, a precio efectivo y con la promo (CA-29.5)',
       async (method) => {
         const res = await sale(employee, [
@@ -564,6 +592,17 @@ describe('Proveedor y prendas "solo contado" (HU-29)', () => {
           quantity: 2,
           lineTotal: 7000,
         });
+      },
+    );
+
+    it.each(['DEBIT', 'TRANSFER'])(
+      'la prenda común sigue aceptando %s',
+      async (method) => {
+        await sale(
+          owner,
+          [{ method, amount: 10000 }],
+          [{ variantId: remera.variants[0].id, quantity: 1 }],
+        ).expect(201);
       },
     );
 
@@ -585,7 +624,7 @@ describe('Proveedor y prendas "solo contado" (HU-29)', () => {
         }),
         400,
         'CASH_ONLY_ITEM',
-        'Oferta liquidación es solo contado: no se puede cobrar con crédito',
+        'Oferta liquidación es solo contado: se paga con efectivo o QR',
       );
       const res = await post(employee, '/api/sales/preview', {
         items,

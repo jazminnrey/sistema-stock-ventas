@@ -39,12 +39,12 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-13 | frontend | jazmin | `feature/HU-13-historial-ventas` | `frontend/src/features/sales/`, `frontend/src/features/stock/` (botón exportar) | Hecho (PR #23) |
 | HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho (PR #24) |
 | HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
-| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer (P2 a P4 respondidas; conviene después de HU-29) |
+| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer (contrato §3.8, decisiones #34 a #40) |
 | HU-17 | frontend (opción A) | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer (espera J4) |
-| HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | En curso (contrato y modelo aprobados el 21/12) |
+| HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Primera parte hecha (PR #35). Falta: solo efectivo o QR, y precios por cantidad (contrato §3.11) |
 | HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Por hacer |
 
-Orden de lo que falta (21/12): HU-29 → HU-16 → HU-17 → HU-30.
+Orden de lo que falta (21/12): HU-16 → segunda parte de HU-29 → carga real de la planilla → HU-17 → HU-30.
 
 Orden sugerido: HU-12 → HU-13 → HU-14 → HU-16 → HU-17 → HU-15. HU-12 primero porque sin ingresos no se puede
 reponer lo que se vende; HU-16 cuando la clienta conteste P2 a P4; HU-15 al final, para revisar en el celular
@@ -195,7 +195,8 @@ P4 de la clienta.
   precios y costo (#16 a #20).
 - Las prendas del grupo 12 (campera de paño) no se importan, aunque tengan stock; la prueba las lista.
 - **CA-16.2** (RF-15) El stock de cada prenda queda en una variante "Sin talle", con su movimiento
-  `INITIAL_LOAD` "Importado de la planilla" (#21). El stock total importado coincide con el de la planilla.
+  `INITIAL_LOAD` "Importado de la planilla" (#21). El stock total importado coincide con el de las
+  filas que entraron.
 - **CA-16.3** (#14) "Sin talle" se vende, se ajusta y se ve en Stock como cualquier talle, pero no se puede
   elegir al cargar una prenda o un talle nuevo.
 - **CA-16.4** (#15) La prueba sin `--apply` no guarda nada y lista lo que se saltea y por qué.
@@ -408,8 +409,8 @@ importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21
 > volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo o QR.
 
 **Cambios al modelo (aprobados por jazmin el 21/12/2026):** ver `docs/modelo-de-datos.md`, sección
-"Aprobado el 21/12". **Contrato (aprobado):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
-decisiones #23 a #31. Primero backend y después frontend, en la misma rama y un solo PR.
+"Proveedor y solo contado (HU-29)". **Contrato (aprobado):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
+decisiones #23 a #30 (hecho, PR #35), y **§3.11, #32 y #33 (falta)**: solo efectivo o QR, y precios por cantidad.
 
 **Criterios de aceptación:**
 
@@ -426,8 +427,8 @@ decisiones #23 a #31. Primero backend y después frontend, en la misma rama y un
   distinto talle o color; 3, lo que la jefa haya cargado para 3. Si no cargó 3, se cobra 2 por $7.000 más
   una a $4.000 ($11.000).
 - **CA-29.7** Con crédito no se aplican los precios por cantidad: va el precio tarjeta, como con la promo.
-- Al importar (HU-16), CB104-01 trae promo $3.500 de la planilla: va sin promo y con 2 por $7.000, para que
-  una sola no se cobre $3.500.
+- Al importar (HU-16), CB104-01 trae promo $3.500 de la planilla: entra sin promo, para que una sola no se cobre
+  $3.500. El 2 por $7.000 lo carga la jefa en la app.
 - La estimación de 4 h es anterior a los precios por cantidad: reestimar antes de empezar.
 
 ---

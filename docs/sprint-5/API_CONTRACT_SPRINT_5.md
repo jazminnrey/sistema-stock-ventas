@@ -286,6 +286,13 @@ diferencia.
 | 404 | `STORE_CREDIT_NOT_FOUND` | "No existe ese saldo a favor" |
 | 409 | `SALE_HAS_EXCHANGE` | "Esa venta tiene un cambio y no se puede anular" |
 
+Otros textos (aprobados por jazmin el 22/12):
+
+- Repetidos en un cambio, con los `code` de la venta: `DUPLICATE_ITEM` "Esa prenda y talle ya están en el cambio" y
+  `DUPLICATE_PAYMENT_METHOD` "Ese medio de pago ya está en el cambio".
+- 400 `VALIDATION_ERROR`: "Escribí el código de la prenda" (§3.2), "Elegí qué se lleva" y "Elegí una venta válida" (§3.3) y "El
+  filtro sin venta tiene que ser true o false" (§3.5).
+
 ## 6. Cambios al esquema (parte 1)
 
 Dos migraciones, porque PostgreSQL no deja usar un valor nuevo de un enum en la transacción que lo agrega:

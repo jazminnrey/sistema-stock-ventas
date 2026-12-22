@@ -278,7 +278,7 @@ function checkDuplicates(dto: ExchangeInputDto) {
     throw new ApiException(
       HttpStatus.BAD_REQUEST,
       'DUPLICATE_ITEM',
-      'Esa prenda y talle ya están en la venta',
+      'Esa prenda y talle ya están en el cambio',
     );
   }
 }
@@ -530,7 +530,7 @@ async function save(
     throw new ApiException(
       HttpStatus.BAD_REQUEST,
       'DUPLICATE_PAYMENT_METHOD',
-      'Ese medio de pago ya está en la venta',
+      'Ese medio de pago ya está en el cambio',
     );
   }
   const { returns, quote } = await prepare(

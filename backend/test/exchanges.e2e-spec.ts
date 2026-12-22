@@ -666,7 +666,9 @@ describe('Cambios y devoluciones (HU-26)', () => {
         [v.topM, 1],
         [v.topM, 1],
       ];
-      await rejects(swap(sale, two), 400, 'DUPLICATE_ITEM');
+      expect(await rejects(swap(sale, two), 400, 'DUPLICATE_ITEM')).toBe(
+        'Esa prenda y talle ya están en el cambio',
+      );
       await rejects(swap(sale, [[v.remeraM, 1]]), 400, 'SAME_VARIANT');
       await rejects(swap(sale, [[99999, 1]]), 400, 'VARIANT_NOT_AVAILABLE');
       await rejects(swap(sale, [[v.topM, 11]]), 409, 'INSUFFICIENT_STOCK');
@@ -755,7 +757,10 @@ describe('Cambios y devoluciones (HU-26)', () => {
           { method: 'CASH', amount: 5000 },
           { method: 'CASH', amount: 5000 },
         ]),
-      ).toMatchObject({ code: 'DUPLICATE_PAYMENT_METHOD' });
+      ).toMatchObject({
+        code: 'DUPLICATE_PAYMENT_METHOD',
+        message: 'Ese medio de pago ya está en el cambio',
+      });
       const mismatch = ['Los pagos no coinciden con la lista de precios'];
       expect(
         (await pay([{ method: 'CREDIT', amount: 10000, installments: 1 }]))

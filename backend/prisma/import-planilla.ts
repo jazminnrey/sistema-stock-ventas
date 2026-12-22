@@ -211,7 +211,11 @@ export function surchargePct(
  * Lee un CSV en UTF-8 (con o sin BOM). El separador (`,` o `;`) sale de la fila de encabezados, la
  * primera que empieza con `firstHeader`. Devuelve una fila por cada fila de la planilla.
  */
-function readCsv(path: string, firstHeader: string, label: string): string[][] {
+export function readCsv(
+  path: string,
+  firstHeader: string,
+  label: string,
+): string[][] {
   let text: string;
   try {
     text = readFileSync(path, 'utf8');

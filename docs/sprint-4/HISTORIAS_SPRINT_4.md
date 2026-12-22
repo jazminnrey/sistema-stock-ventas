@@ -41,7 +41,8 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho (PR #24) |
 | HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
 | HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer. Contrato aprobado el 21/12: §3.7, §3.8, decisiones #14 a #21 y #34 a #40 |
-| HU-17 | frontend (opción A) | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer (espera J4) |
+| HU-17 | backend | jazmin | `feature/HU-17-planilla-vieja` | `backend/src/legacy-stock/` (módulo nuevo), `backend/prisma/` (migración e `import-legacy-stock.ts`) | Hecho en la rama; falta el PR y la carga real |
+| HU-17 | frontend | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer |
 | HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Primera parte hecha (PR #35). Falta: solo efectivo o QR, y precios por cantidad (contrato §3.11) |
 | HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Por hacer |
 
@@ -210,15 +211,16 @@ P4 de la clienta.
 
 > Como jefa, quiero consultar la planilla vieja "ROPA STOCK", para no perder el historial.
 
-**RF:** RF-16. **RNF:** RNF-13. **Estimación:** 2 h. **Depende de:** la decisión #22 (§3 J4).
+**RF:** RF-16. **RNF:** RNF-13. **Estimación:** 2 h (era para la opción A; falta reestimar la B). **Depende de:** —
 
-### Tareas (opción A, propuesta)
+### Tareas (opción B, elegida por jazmin el 22/12)
 
 | Tarea | Estimación | Estado |
 |---|---|---|
-| Copia de solo lectura de "ROPA STOCK" en el Drive del local y su enlace | 0,5 h | Por hacer |
-| Frontend: tarjeta "Archivo de la planilla vieja" en Historial, solo jefa, con el texto de la demo y el enlace | 1 h | Por hacer |
-| Revisar que la empleada no la ve | 0,5 h | Por hacer |
+| Backend: tabla `legacy_stock`, `GET /legacy-stock` y script `db:import-legacy`, con pruebas | — | Hecho |
+| Frontend: tarjeta "Archivo de la planilla vieja" en Historial, solo jefa, con el texto, la búsqueda, el filtro de temporada y la tabla de la demo | — | Por hacer |
+| Revisar que la empleada no la ve en la pantalla | — | Por hacer |
+| Carga real de las dos hojas: primero sin `--apply`, después con `--apply` | — | Por hacer |
 
 ### Criterios de aceptación
 
@@ -275,7 +277,7 @@ contrato. El detalle y el porqué están en el contrato, §8.
 | 19 | Sin precio | No se importan; se listan | HU-16 |
 | 20 | Precios | Tal cual; % calculado; tarjeta faltante con 35% | HU-16 |
 | 21 | Stock | Variante "Sin talle" con `INITIAL_LOAD`; con 0 o vacío, la prenda no se importa (P3) | HU-16 |
-| 22 | Planilla vieja | A: enlace de solo lectura (propuesta). B: tabla en la app | HU-17 |
+| 22 | Planilla vieja | B: tabla en la app (elegida por jazmin el 22/12) | HU-17 |
 
 ### 2.1 Pantallas (propuestas)
 
@@ -307,7 +309,7 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | J1 | ¿Aprobás las decisiones #1 a #21 y las pantallas de 2.1? | — |
 | J2 | El Sprint 3 terminó el 17/12. ¿El Sprint 4 arranca ya o el 25/12? | Arrancar ya |
 | J3 | ¿La empleada ve el historial de ventas con filtros? | Sí, como hoy ve cualquier día |
-| J4 | Planilla vieja: ¿A (enlace) o B (tabla en la app)? | A |
+| J4 | Planilla vieja: ¿A (enlace) o B (tabla en la app)? | A. **Respondida por jazmin (22/12/2026): B** |
 | J5 | Con 8 pestañas, ¿el menú del celular sigue siendo la barra que se desliza? | Sí. **Respondida por jazmin (20/12/2026): se deja la barra que se desliza** |
 | J6 | ¿Se borra la rama `feature/HU-25-importar-planilla`? | Sí, al terminar HU-16 |
 
@@ -347,7 +349,7 @@ cuando un RF tiene más de una. Se pide de a una:
 | RF-40 | Ventas por mes | HU-14 | `GET /sales/monthly` | Jefa | §3.5 | CA-14.1 a 14.4 | #11, #12, P1 |
 | RF-15.1 | Talle "Sin talle" | HU-16 | migración, `GET /sizes`, alta de variantes | Jefa | §3.7, §6 | CA-16.3 | #14 |
 | RF-15 | Importar la planilla | HU-16 | script `db:import` | jazmin | §3.8 | CA-16.1, 16.2, 16.4 a 16.6 | #15 a #21, P2 a P4 |
-| RF-16 | Planilla vieja | HU-17 | — (opción A) | Jefa | §3.9 | CA-17.1 a 17.3 | #22, J4 |
+| RF-16 | Planilla vieja | HU-17 | `GET /legacy-stock`, script `db:import-legacy` | Jefa | §3.9 | CA-17.1 a 17.3 | #22 |
 | RNF-03 | Uso en el celular | HU-15 | — | Todas | — | CA-15.2 a 15.4 | J5 |
 
 ### 4.2 Detalle
@@ -393,9 +395,9 @@ el formulario no lo muestra.
 Los CSV reales quedan fuera del repo; las pruebas usan uno ficticio en `backend/test/`. Antes de `--apply` en
 producción, jazmin revisa la salida de la prueba con la jefa.
 
-**RF-16 · Planilla vieja.** Opción A: tarjeta "Archivo de la planilla vieja" de la demo con su texto y un botón
-que abre el enlace de solo lectura en otra pestaña; solo jefa. Dónde se guarda el enlace se pregunta al
-programarla (no hay que tocar configuración compartida sin preguntar).
+**RF-16 · Planilla vieja.** Opción B: tarjeta "Archivo de la planilla vieja" de la demo, con su texto, la búsqueda
+por artículo, el filtro de temporada y la tabla; solo jefa. Los datos salen de `GET /legacy-stock` y se cargan una
+vez con `db:import-legacy` (contrato §3.9).
 
 **RNF-03 · Celular.** Recorrer cada pantalla a 360 px y en Safari; arreglar lo que se corra. No cambiar colores,
 letra ni encabezado (decididos en los PR #4 a #13).

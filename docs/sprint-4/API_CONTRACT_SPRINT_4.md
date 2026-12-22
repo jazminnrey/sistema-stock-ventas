@@ -7,7 +7,8 @@ planilla y la planilla vieja.
 > **Borrador.** Todo lo que el plan no define está en la §8 como *propuesta*: **no está aprobado** hasta que
 > jazmin lo apruebe. Lo que depende de la clienta está en la §9. Una regla
 > *propuesta* no se programa sin preguntar. **Excepción:** están aprobadas por jazmin desde el
-> 21/12/2026 HU-29 (§3.10, §3.11 y decisiones #23 a #33) y HU-16 (§3.7, §3.8 y decisiones #14 a #21 y #34 a #40).
+> 21/12/2026 HU-29 (§3.10, §3.11 y decisiones #23 a #33) y HU-16 (§3.7, §3.8 y decisiones #14 a #21 y #34 a #40), y desde el
+> 22/12/2026, HU-17 (§3.9 y decisión #22).
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo anterior sigue vigente:
 
@@ -31,6 +32,7 @@ Todas las rutas llevan el prefijo `/api` y piden sesión.
 | GET | `/sales/monthly` | Jefa | HU-14 | §3.5 |
 | GET | `/exports/products.xlsx` | Jefa | HU-13 | §3.6 |
 | GET | `/exports/sales.xlsx` | Jefa | HU-13 | §3.6 |
+| GET | `/legacy-stock` | Jefa | HU-17 | §3.9 |
 | GET | `/sizes` (cambia: suma "Sin talle") | Todas | HU-16 | §3.7 |
 | POST | `/products/:id/variants` (cambia: no acepta "Sin talle") | Jefa | HU-16 | §3.7 |
 | GET | `/suppliers` | Todas | HU-29 | §3.10.1 |
@@ -40,7 +42,7 @@ Todas las rutas llevan el prefijo `/api` y piden sesión.
 | POST | `/sales/preview`, `/sales` (cambian: "solo contado" no acepta crédito) | Todas | HU-29 | §3.10.3 |
 | GET | `/exports/products.xlsx` (cambia: celdas vacías en "solo contado") | Jefa | HU-29 | §3.10.4 |
 
-HU-16 no tiene endpoint: es un script que se corre una vez (§3.8). HU-17 depende de la decisión #22 (§3.9).
+HU-16 no tiene endpoint: es un script que se corre una vez (§3.8). HU-17 también se carga con un script (§3.9).
 HU-15 no tiene API.
 
 ---
@@ -329,9 +331,53 @@ van a cambiar con la planilla del día.
 
 ### 3.9 Planilla vieja "ROPA STOCK" (HU-17; RF-16) — §8 #22
 
-Depende de la decisión #22 (opción A o B). Con la **opción A** (propuesta) no hay endpoint nuevo: la pantalla
-de la jefa abre un enlace de solo lectura a la planilla en Google Drive. Con la **opción B** se agrega
-`GET /legacy-stock` (jefa) y una tabla nueva; se detalla en la v2 de este contrato si se elige B.
+Opción B, elegida y aprobada por jazmin (22/12/2026): la planilla se carga una vez a una tabla propia y la jefa la
+consulta en la app. Es de solo lectura y no se mezcla con prendas ni stock.
+
+#### 3.9.1 `GET /legacy-stock` (jefa)
+
+Query, todo opcional:
+
+| Campo | Regla | Mensaje (400 `VALIDATION_ERROR`) |
+|---|---|---|
+| `q` | Contiene el texto en el artículo, sin importar mayúsculas ni espacios (`cb1-7` encuentra "CB1 -7"). Vacío: no filtra | — |
+| `season` | `SHEET_2023_2026` o `SUMMER_2022_2023` | "Elegí una temporada válida" |
+| `page` | Entero desde 1; por defecto 1 | "La página tiene que ser un entero desde 1" |
+| `pageSize` | Entero de 1 a 100; por defecto 50 | "El tamaño de página tiene que ser un entero de 1 a 100" |
+
+Respuesta 200: `Page<LegacyStock>`, en el orden de la planilla (primero `SHEET_2023_2026`, después
+`SUMMER_2022_2023`).
+
+```ts
+interface LegacyStock {
+  id: number;
+  season: 'SHEET_2023_2026' | 'SUMMER_2022_2023';
+  article: string;          // como está escrito en la planilla, con los espacios de a uno
+  received: number | null;  // Ingresaron
+  sold: number | null;      // Vendidas
+  price: number | null;
+  remaining: number | null; // Quedaron
+}
+```
+
+Los números van como están en la planilla: "quedaron" puede no coincidir con ingresaron menos vendidas, o ser
+negativo. `null` = la celda está vacía. Errores: 401 sin sesión y 403 `FORBIDDEN` para la empleada. No hay alta,
+edición ni borrado.
+
+#### 3.9.2 Carga: `npm run db:import-legacy`
+
+```bash
+npm run db:import-legacy -- --file <CSV de la hoja> --season <temporada> [--apply]
+```
+
+- Se corre una vez por hoja: "Hoja1" es `SHEET_2023_2026` y "Copia de Hoja1", `SUMMER_2022_2023`. Si los
+  encabezados no son los de esa hoja, corta.
+- Sin `--apply` no guarda nada. Con `--apply` entra todo o nada, y se niega si esa temporada ya está cargada.
+- Entran las filas con código CB y algún dato (ingresaron, vendidas o precio). Las demás se listan por número de
+  fila. Un código repetido entra las veces que aparece.
+- El precio se lee como en §3.8. Un número que no se entiende queda vacío y se avisa.
+- Solo lee artículo, cantidades y precio. Los nombres de clientas no se guardan ni aparecen en la salida (RNF-13).
+- Los CSV reales no van al repo.
 
 ### 3.10 Proveedor y prendas "solo contado" (HU-29; RF-07, RF-11, RF-18) — §8 #23 a #31
 
@@ -469,7 +515,7 @@ $11.000, salvo que la jefa cargue un precio para 3; 4, $14.000.
 | `GET /sales/summary` | Sí | Sí (4.9: "Ver resumen del día") |
 | `GET /sales/monthly` | Sí | No (4.9: "Ver ventas por mes") |
 | `GET /exports/*` | Sí | No (4.9: "Gestionar usuarias y exportar datos") |
-| Planilla vieja (HU-17) | Sí | No (RF-16: "a la jefa") |
+| `GET /legacy-stock` (HU-17) | Sí | No (403 `FORBIDDEN`; RF-16: "a la jefa") |
 | `GET /suppliers` y filtros por proveedor | Sí | Sí (CA-29.2) |
 | `POST /suppliers` | Sí | No (403 `FORBIDDEN`) |
 
@@ -502,7 +548,8 @@ Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAIL
   programar los filtros hace falta un índice, va en una migración nueva de esa historia y se avisa.
 - **HU-29, segunda parte, migración nueva** (`precios_por_cantidad`): tabla `product_quantity_prices` y
   `product_price_history.quantity_prices jsonb not null default '[]'`. Ver `docs/modelo-de-datos.md`.
-- HU-17 con la opción B sumaría una tabla (a definir).
+- **HU-17, migración nueva** (`planilla_vieja`): enum `LegacySeason` y tabla `legacy_stock` (`id`, `season`,
+  `sheet_row`, `article`, `received`, `sold`, `price`, `remaining`), única por temporada y fila.
 - **HU-29, migración nueva** (`proveedor_y_solo_contado`), como `docs/modelo-de-datos.md` "Propuesto el
   21/12" (aprobado por jazmin el 21/12):
   - tabla `suppliers` (`id`, `name`, `active` por defecto `true`, `created_at`) con índice único en
@@ -549,7 +596,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, 
 | 19 | Sin precio | Las prendas sin precio efectivo ni tarjeta (23, 5 con stock) **no se importan**: la prueba las lista para que la jefa complete la planilla o las cargue a mano. Los precios siguen obligatorios | Hacerlos opcionales (como la rama vieja) obliga a cambiar ventas, stock y precios |
 | 20 | Precios | Salvo el grupo 104 (#36). Efectivo y tarjeta tal cual. `cardSurchargePct` = (tarjeta ÷ efectivo − 1) × 100, con 2 decimales. Sin precio tarjeta (10 prendas): efectivo × 1,35 redondeado a $10, con 35% (S2 #8). Promo vacía o 0: sin promo. Costo vacío o 0: sin costo (S2 #7). Avisa las promos mayores o iguales al efectivo | En la planilla el % varía (35, 33,3, 28…); así la prenda guarda el suyo |
 | 21 | Stock | CANTIDAD vacía = 0. Con stock > 0: una variante "Sin talle", sin color, con ese stock y su movimiento `INITIAL_LOAD` ("Importado de la planilla"). Con stock 0 o vacío: la prenda no se importa y se lista (§9 P3, respondida por la clienta) | RF-15. Cuando vuelva a entrar una de esas prendas, la jefa la da de alta con sus talles |
-| 22 | Planilla vieja | **Opción A (propuesta):** en la pantalla Historial, solo la jefa ve un enlace "Planilla vieja (ROPA STOCK)" que abre una copia de solo lectura en Google Drive. **Opción B:** importar temporada, artículo, cantidades y precio a una tabla y mostrarla con búsqueda, como la demo | RF-16 pide solo lectura. La planilla tiene nombres de clientas (RNF-13) y sus columnas no dicen claro qué es "ingresaron" y "quedaron"; A entra en las 2 h estimadas, B no. **Decide jazmin** (§9 J4) |
+| 22 | Planilla vieja | **Opción B, elegida por jazmin (22/12/2026):** se importan temporada, artículo, cantidades y precio a una tabla y se muestran con búsqueda, como la demo (§3.9). Los números van como están; entran solo las filas con código CB y algún dato. La opción A (enlace de solo lectura en Google Drive) quedó descartada | RF-16 pide solo lectura; los nombres de clientas de la planilla no se copian (RNF-13). Aprobada |
 | 23 | Proveedor como tabla | **Aprobada por jazmin (21/12).** Tabla `suppliers` y `products.supplier_id` opcional | Para que el filtro no se parta por cómo se escribió el nombre. "Fuera de alcance" sigue igual: del proveedor solo se guarda el nombre (sin pedidos, pagos ni cuentas) |
 | 24 | Alta de proveedores | **Aprobada por jazmin (21/12).** `POST /suppliers` aparte, solo jefa. La pantalla de la prenda ofrece los que existen y deja crear uno nuevo | `docs/modelo-de-datos.md`: "La pantalla ofrece los que ya existen y deja crear uno nuevo". Un endpoint aparte evita que un error en la prenda deje un proveedor creado a medias |
 | 25 | Nombre del proveedor | **Aprobada por jazmin (21/12).** De 1 a 60, sin espacios en los bordes y con los del medio de a uno, único sin importar mayúsculas. Se guarda como se escribió la primera vez | Así "Mayorista X" y "mayorista  x " son el mismo |
@@ -580,7 +627,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, 
 | J1 | ¿Aprobás las decisiones #1 a #21? | — |
 | J2 | Fechas del sprint: el Sprint 3 terminó el 17/12, antes de tiempo. ¿El Sprint 4 arranca ya o el 25/12? | Arrancar ya |
 | J3 | ¿La empleada ve el historial de ventas con filtros, o solo el día como hoy? (#9) | Todas, como hoy |
-| J4 | Planilla vieja: ¿opción A (enlace de solo lectura) o B (tabla en la app)? (#22) | A |
+| J4 | Planilla vieja: ¿opción A (enlace de solo lectura) o B (tabla en la app)? (#22) | A. **Respondida por jazmin (22/12/2026): B, tabla en la app** |
 | J5 | El menú pasa a 8 pestañas. En el celular, ¿se deja la barra que se desliza o va un menú desplegable? (HU-15) | Dejar la barra. **Respondida por jazmin (20/12/2026): se deja la barra que se desliza** |
 | J6 | ¿Se borra la rama `feature/HU-25-importar-planilla`? (§6) | Sí, al terminar HU-16 |
 | J7 | ¿Aprobás las decisiones #24 a #30 de HU-29? ¿El Excel de prendas suma la columna "Proveedor"? (#30) | Aprobarlas; la columna, después. **Respondida por jazmin (21/12/2026): aprobadas, sin columna nueva** |

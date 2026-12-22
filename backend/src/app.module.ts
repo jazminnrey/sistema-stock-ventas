@@ -7,6 +7,7 @@ import { ExportsModule } from './exports/exports.module.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { createValidationPipe } from './common/validation.js';
 import { HealthModule } from './health/health.module.js';
+import { LegacyStockModule } from './legacy-stock/legacy-stock.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
@@ -29,6 +30,7 @@ import { UsersModule } from './users/users.module.js';
     StockMovementsModule,
     ExportsModule,
     SuppliersModule,
+    LegacyStockModule,
   ],
   providers: [
     // Registrados acá (y no en main.ts) para que la app y los e2e usen lo mismo.

@@ -21,6 +21,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:import": "node --experimental-strip-types prisma/import-planilla.ts",
+    "db:import-legacy": "node --experimental-strip-types prisma/import-legacy-stock.ts",
     "postinstall": "prisma generate",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json --runInBand"
   },

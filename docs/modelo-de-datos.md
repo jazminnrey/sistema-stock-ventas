@@ -19,6 +19,7 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
 | `sales` | Venta: canal (local o Córdoba), lista de precios usada, total, vendedora, anulación. | RF-21, RF-25 a RF-27 |
 | `sale_items` | Línea: variante, cantidad y precio cobrado en ese momento. | RF-20, RF-21 |
 | `sale_payments` | Pagos de la venta; varios = pago mixto. Crédito en 1, 3 o 6 cuotas. | RF-23, RF-24 |
+| `legacy_stock` | Archivo de la planilla vieja "ROPA STOCK", solo para consultar. No se relaciona con ninguna otra. | RF-16 |
 
 ## Reglas que cuida la base (no solo el código)
 
@@ -94,6 +95,17 @@ variante "Sin talle", sin color.
 - **Regla del servicio, no de la base:** el alta de prendas y la de talles no lo aceptan
   (400 `UNASSIGNED_SIZE_NOT_ALLOWED`). La importación (`prisma/import-planilla.ts`) escribe directo en la
   base. Una variante "Sin talle" se vende, se ajusta, se anula y se da de baja como cualquier otra.
+
+## Planilla vieja (HU-17, migración `planilla_vieja`)
+
+API y carga en el contrato S4 §3.9.
+
+- **Tabla suelta:** `legacy_stock` no tiene FK a prendas ni variantes, así lo viejo no se mezcla con el stock nuevo.
+- **Datos como están:** `received`, `sold`, `price` y `remaining` son opcionales (celda vacía = `NULL`) y no
+  tienen CHECK, porque la planilla tiene cantidades que no cierran y algunas negativas.
+- **`season` + `sheet_row` únicos:** la fila de la planilla da el orden y evita cargar dos veces lo mismo. El
+  artículo no es único: hay códigos repetidos.
+- **Sin datos de clientas** (RNF-13): la planilla los tiene, pero la carga no los lee.
 
 ## Sprint 5 · Ampliación propuesta de la etapa 1
 

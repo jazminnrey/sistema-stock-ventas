@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import type { ProductOwner, ProductPublic } from '@/shared/api/catalog'
 import { api } from '@/shared/api/client'
 
-/** Filtros de GET /products (contrato S2 §3.3.1). Los vacíos no se mandan. */
+/** Filtros de GET /products (contrato S2 §3.3.1 y S4 §3.10.2). Los vacíos no se mandan. */
 export interface StockFilters {
   q?: string
   categoryId?: number
@@ -10,6 +10,10 @@ export interface StockFilters {
   color?: string
   /** Solo las variantes sin color. */
   noColor?: boolean
+  /** Solo las prendas de ese proveedor (HU-29, contrato S4 §3.10.2). */
+  supplierId?: number
+  /** Solo las prendas sin proveedor. */
+  noSupplier?: boolean
   /** Solo las variantes con poco stock o agotadas (HU-06). */
   stockStatus?: StockStatusFilter
   /** Solo la jefa (el backend se lo ignora a la empleada). */
@@ -46,6 +50,7 @@ export function useStock(filters: StockFilters) {
             ...filters,
             includeInactive: filters.includeInactive ? 'true' : undefined,
             noColor: filters.noColor ? 'true' : undefined,
+            noSupplier: filters.noSupplier ? 'true' : undefined,
             page: pageParam,
             pageSize: PAGE_SIZE,
           },

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
-import type { Category, ProductOwner, Variant } from '@/shared/api/catalog'
+import type { Category, ProductOwner, Supplier, Variant } from '@/shared/api/catalog'
 import type { CreateProductBody, PriceHistoryRow, UpdateProductBody, VariantBody } from './types'
 
 /** Llamadas de la gestión de prendas (contrato S2 §3.2 a §3.5). Talles y categorías: shared/api/catalog. */
@@ -34,6 +34,11 @@ export function useSetProduct() {
 
 export async function createCategory(name: string) {
   return (await api.post<Category>('/categories', { name })).data
+}
+
+/** POST /suppliers (contrato S4 §3.10.1): solo la jefa. */
+export async function createSupplier(name: string) {
+  return (await api.post<Supplier>('/suppliers', { name })).data
 }
 
 export async function createProduct(body: CreateProductBody) {

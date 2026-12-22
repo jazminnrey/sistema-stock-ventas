@@ -35,7 +35,11 @@ export function NewProductPage() {
           setProduct(product)
           navigate(`/prendas/${product.id}`, {
             state: {
-              notice: `${product.name} cargada con ${pct.format(product.cardSurchargePct)}% de recargo.`,
+              // "Solo contado" no tiene recargo (HU-29, decisión de jazmin).
+              notice:
+                product.cardSurchargePct === null
+                  ? `${product.name} cargada como solo contado.`
+                  : `${product.name} cargada con ${pct.format(product.cardSurchargePct)}% de recargo.`,
             },
           })
         }}

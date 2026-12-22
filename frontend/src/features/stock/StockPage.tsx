@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
-import { useCategories, useSizes } from '@/shared/api/catalog'
+import { useCategories, useSizes, useSuppliers } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
 import { useDownload } from '@/shared/api/download'
 import { money } from '@/shared/lib/format'
@@ -79,8 +79,24 @@ export function StockPage() {
     )
   }
 
+  /** El desplegable de proveedor manda `supplierId` o `noSupplier` (contrato S4 §3.10.2), nunca los dos. */
+  function setSupplier(value: string) {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('supplierId')
+        next.delete('noSupplier')
+        if (value === NO_SUPPLIER) next.set('noSupplier', 'true')
+        else if (value) next.set('supplierId', value)
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   const stock = useStock(filters)
   const categories = useCategories()
+  const suppliers = useSuppliers()
   const sizes = useSizes()
   const colors = useColors()
 
@@ -183,6 +199,25 @@ export function StockPage() {
             </option>
           ))}
           <option value={NO_COLOR}>Sin color</option>
+        </select>
+        {/* Proveedor (HU-29, RF-11): lo ven las dos. */}
+        <select
+          aria-label="Proveedor"
+          className={cn(
+            field,
+            (filters.noSupplier || filters.supplierId) && fieldOn,
+            'flex-[1_1_40%] sm:flex-[1_1_170px]',
+          )}
+          value={filters.noSupplier ? NO_SUPPLIER : (filters.supplierId ?? '')}
+          onChange={(e) => setSupplier(e.target.value)}
+        >
+          <option value="">Todos los proveedores</option>
+          <option value={NO_SUPPLIER}>Sin proveedor</option>
+          {suppliers.data?.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
         </select>
         <select
           aria-label="Estado"
@@ -369,6 +404,9 @@ const OUT = { active: true, status: 'OUT' } as const
 /** Valor de "Sin color" en el desplegable; los colores van como `c:<color>`, así no se confunden. */
 const NO_COLOR = 'none'
 
+/** Valor de "Sin proveedor" en el desplegable; los proveedores van por id (números). */
+const NO_SUPPLIER = 'none'
+
 /** Filtros en cápsulas de vidrio; el que está en uso se marca en ámbar. */
 const field =
   'min-h-11 rounded-full border border-white/90 bg-[rgb(255_250_245/0.75)] px-4 text-base text-brand-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_4px_12px_-8px_rgb(71_44_25/0.35)] outline-none placeholder:text-[#7d6656] hover:bg-[rgb(255_252_249/0.92)] focus:border-brand'
@@ -390,6 +428,8 @@ function readFilters(params: URLSearchParams, isOwner: boolean): StockFilters {
     sizeId: id('sizeId'),
     color: params.get('color')?.trim() || undefined,
     noColor: params.get('noColor') === 'true' ? true : undefined,
+    supplierId: id('supplierId'),
+    noSupplier: params.get('noSupplier') === 'true' ? true : undefined,
     stockStatus: STOCK_STATUS.find((s) => s === params.get('stockStatus')),
     includeInactive: isOwner && params.get('includeInactive') === 'true' ? true : undefined,
   }
@@ -401,6 +441,8 @@ function ProductName({ product }: { product: StockProduct }) {
       <div className="font-bold text-brand-ink">{product.name}</div>
       <div className="mt-0.5 text-sm text-muted">
         {product.code} · {product.category.name}
+        {/* El proveedor se muestra en la fila (HU-29, decisión de jazmin). */}
+        {product.supplier && <> · {product.supplier.name}</>}
       </div>
       {!product.active && (
         <span className="mt-1.5 inline-block rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
@@ -430,7 +472,8 @@ function Price({ product, compact }: { product: StockProduct; compact?: boolean 
             <s>{money(product.cashPrice)}</s> ·{' '}
           </>
         )}
-        Tarjeta {money(product.cardPrice)}
+        {/* "Solo contado" no tiene precio tarjeta (HU-29, decisión de jazmin). */}
+        {product.cardPrice === null ? 'Solo contado' : <>Tarjeta {money(product.cardPrice)}</>}
       </div>
     </>
   )

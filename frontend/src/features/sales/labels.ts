@@ -29,7 +29,7 @@ export const sizeAndColor = (size: string, color: string) => (color ? `${size} �
 
 export const garments = (n: number) => (n === 1 ? '1 prenda' : `${n} prendas`)
 
-/** Opciones del filtro Origen (como en Mercadería). */
+/** Opciones del filtro Origen (como en el historial de stock). */
 export const CHANNEL_OPTIONS = [
   { value: 'STORE', label: 'Local' },
   { value: 'CORDOBA', label: 'Córdoba' },

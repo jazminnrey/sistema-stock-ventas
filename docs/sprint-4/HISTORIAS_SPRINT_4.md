@@ -44,7 +44,7 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-17 | backend | jazmin | `feature/HU-17-planilla-vieja` | `backend/src/legacy-stock/` (módulo nuevo), `backend/prisma/` (migración e `import-legacy-stock.ts`) | Hecho (rama `feature/HU-17-planilla-vieja`); falta la carga real |
 | HU-17 | frontend | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Hecho (rama `feature/HU-17-planilla-vieja`) |
 | HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Primera parte hecha (PR #35). Falta: solo efectivo o QR, y precios por cantidad (contrato §3.11) |
-| HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Por hacer |
+| HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Hecho (rama `feature/HU-30-separar-mercaderia`) |
 
 Orden de lo que falta (21/12): HU-16 → segunda parte de HU-29 → carga real de la planilla → HU-17 → HU-30.
 

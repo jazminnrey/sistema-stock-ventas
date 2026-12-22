@@ -1,6 +1,7 @@
 import {
   ChartColumn,
   Ellipsis,
+  History,
   House,
   PackageOpen,
   ReceiptText,
@@ -40,11 +41,12 @@ const MENU: Item[] = [
   { to: '/stock', label: 'Stock', icon: Shirt, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
   {
     to: '/mercaderia',
-    label: 'Mercadería',
+    label: 'Cargar mercadería',
     icon: PackageOpen,
-    roles: ['OWNER', 'EMPLOYEE'],
+    roles: ['OWNER'],
     group: 1,
   },
+  { to: '/historial', label: 'Historial', icon: History, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
   { to: '/ventas', label: 'Ventas', icon: ReceiptText, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
   { to: '/ventas-por-mes', label: 'Ventas por mes', icon: ChartColumn, roles: ['OWNER'], group: 2 },
   { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['OWNER'], group: 2 },
@@ -54,7 +56,7 @@ const MENU: Item[] = [
 /** Barra del celular: cinco lugares, Vender al medio. La jefa tiene lo demás en "Más". */
 const MOBILE: Record<Role, string[]> = {
   OWNER: ['/', '/stock', '/ventas/nueva', '/ventas'],
-  EMPLOYEE: ['/', '/stock', '/ventas/nueva', '/mercaderia', '/ventas'],
+  EMPLOYEE: ['/', '/stock', '/ventas/nueva', '/historial', '/ventas'],
 }
 const MOBILE_LABEL: Record<string, string> = { '/ventas/nueva': 'Vender' }
 

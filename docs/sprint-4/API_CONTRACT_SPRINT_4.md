@@ -1,12 +1,13 @@
 # Contrato de API — Sprint 4
 
-**Versión:** v1 BORRADOR (17/12/2026). Describe la API de HU-12 a HU-17: ingresos y ajustes de stock con su
+**Versión:** v1 BORRADOR (17/12/2026). Ampliado el 21/12/2026 con HU-29 (§3.10). Describe la API de HU-12 a HU-17: ingresos y ajustes de stock con su
 historial, historial de ventas con filtros, resumen del día, exportar, ventas por mes, importación de la
 planilla y la planilla vieja.
 
 > **Borrador.** Todo lo que el plan no define está en la §8 como *propuesta*: **no está aprobado** hasta que
 > jazmin lo apruebe. Lo que depende de la clienta está en la §9. Una regla
-> *propuesta* no se programa sin preguntar.
+> *propuesta* no se programa sin preguntar. **Excepción:** HU-29 (§3.10 y decisiones #23 a #31) está aprobada
+> por jazmin desde el 21/12/2026.
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo anterior sigue vigente:
 
@@ -301,6 +302,136 @@ Depende de la decisión #22 (opción A o B). Con la **opción A** (propuesta) no
 de la jefa abre un enlace de solo lectura a la planilla en Google Drive. Con la **opción B** se agrega
 `GET /legacy-stock` (jefa) y una tabla nueva; se detalla en la v2 de este contrato si se elige B.
 
+### 3.10 Proveedor, solo contado y precios por cantidad (HU-29; RF-07, RF-11, RF-18) — §8 #23 a #31
+
+**Aprobado por jazmin el 21/12/2026: se puede programar.** Amplía los contratos S2 y S3; lo que no se nombra acá no cambia.
+
+#### 3.10.1 Tipos que cambian
+
+```ts
+interface Supplier { id: number; name: string }
+interface QuantityPrice { quantity: number; totalPrice: number }   // "llevando 2, $7.000 en total"
+
+interface ProductPublic {          // S2 §2, para las dos
+  // ...lo de siempre, más:
+  supplier: Supplier | null        // null = sin proveedor
+  cashOnly: boolean                // solo contado
+  cardPrice: number | null         // CAMBIA: null solo si cashOnly
+  quantityPrices: QuantityPrice[]  // por cantidad, de menor a mayor; [] si no tiene
+}
+interface ProductOwner {           // S2 §2
+  cardSurchargePct: number | null  // CAMBIA: null solo si cashOnly
+}
+interface PriceHistoryRow {        // S2 §2
+  cardPrice: number | null         // CAMBIA: null = era solo contado
+  cardSurchargePct: number | null  // CAMBIA: igual
+  quantityPrices: QuantityPrice[]  // los que quedaron con ese cambio
+}
+interface SalePreview {            // S3 §2
+  cashOnly: boolean                // true si alguna línea es solo contado: ofrecer solo efectivo y QR
+}
+```
+
+`supplier`, `cashOnly` y `quantityPrices` los ve también la empleada (CA-29.2). El costo y el % siguen siendo
+solo de la jefa (RF-19).
+
+#### 3.10.2 `GET /suppliers` (todas) y `POST /suppliers` (jefa)
+
+`GET`: **200** `Supplier[]` activos, por nombre. Lo usan el formulario y el filtro de Stock.
+
+`POST`: `name`, string obligatorio, de 1 a 80, sin espacios en los bordes, único sin importar mayúsculas.
+Editar o dar de baja un proveedor queda para después, como las categorías (S2 §8 #2).
+
+| Caso | Status | `code` | Mensaje |
+|---|---|---|---|
+| Creado | 201 | — | `Supplier` |
+| Ya existe | 409 | `SUPPLIER_NAME_TAKEN` | "Ya existe ese proveedor" |
+| Validación | 400 | `VALIDATION_ERROR` | `string[]` |
+| Empleada en el `POST` | 403 | `FORBIDDEN` | El de siempre |
+
+#### 3.10.3 `POST /products` y `PATCH /products/:id` (jefa; amplía S2 §3.3.3 y §3.3.4)
+
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `supplierId` | number \| null | opcional. Proveedor activo. `null` o ausente en el alta = sin proveedor; en el `PATCH`, `null` lo quita |
+| `cashOnly` | boolean | opcional. En el alta, por defecto `false`. No acepta `null` |
+| `quantityPrices` | `QuantityPrice[]` | opcional, hasta 10. `quantity` entero de 2 a 99, sin repetir; `totalPrice` > 0, hasta 2 decimales. En el `PATCH` **reemplaza la lista entera**: `[]` los quita todos; si no viene, no cambian |
+
+Con la prenda **solo contado** (el valor con que queda después del pedido):
+
+- `cardPrice` y `cardSurchargePct` se guardan y se devuelven en `null`. No hay que mandarlos: si viene alguno,
+  400 `CASH_ONLY_CARD_PRICE`.
+- Cambiar `cashPrice` no calcula precio tarjeta.
+
+**Pasar de una a otra** con el `PATCH`:
+
+| Cambio | Qué pasa |
+|---|---|
+| Común → solo contado (`cashOnly: true`) | El precio tarjeta y el % quedan en `null`. Los valores viejos siguen en el historial |
+| Solo contado → común (`cashOnly: false`) | No hace falta mandar nada más. El %: el del pedido o, si falta, el `defaultCardSurchargePct` de hoy. El precio tarjeta: el del pedido o, si falta, calculado sobre el efectivo (S2 §8 #8 y #9) |
+
+Todo cambio de precio tarjeta, % o precios por cantidad agrega una fila a `product_price_history`, en la misma
+transacción (RNF-09). Cambiar solo el proveedor no.
+
+| Caso | Status | `code` | Mensaje |
+|---|---|---|---|
+| Proveedor inexistente o dado de baja | 400 | `SUPPLIER_NOT_FOUND` | "No existe ese proveedor" |
+| Precio tarjeta o % en una prenda solo contado | 400 | `CASH_ONLY_CARD_PRICE` | "Una prenda solo contado no lleva precio tarjeta ni recargo" |
+| La misma cantidad dos veces | 400 | `DUPLICATE_QUANTITY_PRICE` | "Hay dos precios para la misma cantidad" |
+
+#### 3.10.4 `GET /products` (amplía S2 §3.3.1)
+
+| Parámetro | Tipo | Qué hace |
+|---|---|---|
+| `supplierId` | number | Solo las prendas de ese proveedor. Uno que no existe trae la página vacía |
+| `noSupplier` | boolean | `true`: solo las prendas sin proveedor. Junto con `supplierId` no encuentra nada, como `noColor` con `color` |
+
+Se combinan con los demás filtros.
+
+#### 3.10.5 `POST /sales` y `POST /sales/preview` (amplía S3 §3.1 y §3.2)
+
+**Solo contado.** Si alguna línea es de una prenda solo contado:
+
+- `POST /sales`: todos los pagos tienen que ser `CASH` o `QR`, solos o combinados. Con `DEBIT`, `CREDIT` o
+  `TRANSFER`, aunque sea en una parte, 400 `CASH_ONLY_ITEM` y no se guarda nada.
+- `POST /sales/preview` con `priceList: 'CARD'`: también 400 `CASH_ONLY_ITEM`. Con `CASH` responde normal, con
+  `cashOnly: true`. El preview no recibe los medios: débito y transferencia los frena la venta.
+- Se controla después de `DUPLICATE_ITEM` (regla 2 de S3 §3.2) y antes del stock (regla 3). Si hay varias, el
+  mensaje nombra la primera del pedido.
+
+| Caso | Status | `code` | Mensaje |
+|---|---|---|---|
+| Prenda solo contado con otro medio | 400 | `CASH_ONLY_ITEM` | "{prenda} es solo contado: se paga con efectivo o QR" |
+
+**Precios por cantidad.** Solo con lista `CASH`. Con `CARD` se cobra el precio tarjeta y no se miran.
+
+1. Se suman las unidades de la misma **prenda** en toda la venta, sin importar talle ni color.
+2. Precio suelto = `promoPrice` si tiene; si no, `cashPrice` (como hoy).
+3. Si esa cantidad exacta está cargada, se cobra su `totalPrice`. Si no, la combinación más barata entre las
+   cantidades cargadas (se pueden repetir) y unidades sueltas.
+4. Ese total se reparte entre las líneas de la prenda, en el orden del pedido y según su cantidad, redondeando
+   hacia abajo a pesos; la última línea lleva lo que falta. `unitPrice` = `lineTotal` ÷ `quantity`, con 2
+   decimales.
+
+Una prenda sin precios por cantidad se cobra como hoy. En los dos endpoints, `total` pasa a ser la suma de los
+`lineTotal` (reemplaza "suma de `unitPrice × quantity`", regla 4 de S3 §3.2): `unitPrice` puede estar
+redondeado.
+
+Ejemplo, CB104-01 (efectivo $4.000, 2 por $7.000, sin promo):
+
+| Se lleva | Se cobra |
+|---|---|
+| 1 | $4.000 |
+| 2, de talles distintos | $7.000 ($3.500 por línea) |
+| 3 | $11.000 (2 por $7.000 + 1 suelta), salvo que la jefa cargue un precio para 3 |
+| 4 | $14.000 (2 veces 2 por $7.000) |
+
+#### 3.10.6 Exportar (amplía §3.6)
+
+`prendas-y-stock` suma tres columnas: Proveedor (después de Categoría), Solo contado (Sí/No) y Precios por
+cantidad (por ejemplo "2 por $ 7.000"), las dos después de % recargo. En una prenda solo contado, Precio
+tarjeta y % recargo van vacíos.
+
 ---
 
 ### 3.10 Proveedor y prendas "solo contado" (HU-29; RF-07, RF-11, RF-18) — §8 #23 a #31
@@ -401,6 +532,8 @@ quedan vacías. Las columnas "Proveedor" y "Solo contado" **no** se agregan en e
 | `GET /sales/monthly` | Sí | No (4.9: "Ver ventas por mes") |
 | `GET /exports/*` | Sí | No (4.9: "Gestionar usuarias y exportar datos") |
 | Planilla vieja (HU-17) | Sí | No (RF-16: "a la jefa") |
+| `GET /suppliers` y filtros por proveedor | Sí | Sí (CA-29.2) |
+| `POST /suppliers` | Sí | No (403 `FORBIDDEN`) |
 
 ---
 
@@ -427,6 +560,10 @@ Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAIL
   `cost_opcional` y el costo ya es opcional.
 - HU-12, HU-13 y HU-14 no cambian el esquema: `stock_movements` y `sales` ya tienen lo que hace falta. Si al
   programar los filtros hace falta un índice, va en una migración nueva de esa historia y se avisa.
+- **HU-29, migración nueva** (`proveedor_solo_contado`), aprobada el 21/12/2026: ver `docs/modelo-de-datos.md`,
+  "Aprobado el 21/12". Tablas `suppliers` y `product_quantity_prices`; `products.supplier_id` y `products.cash_only`;
+  `card_price` y `card_surcharge_pct` opcionales en `products` y en `product_price_history`, que suma
+  `quantity_prices`. Va antes que la de HU-16.
 - HU-17 con la opción B sumaría una tabla (a definir).
 - **HU-29, migración nueva** (`proveedor_y_solo_contado`), como `docs/modelo-de-datos.md` "Propuesto el
   21/12" (aprobado por jazmin el 21/12):
@@ -447,7 +584,8 @@ Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAIL
 ## 8. Decisiones del Sprint 4 (propuestas)
 
 Ninguna sale del plan: las propone este borrador. **Ninguna está aprobada** hasta que jazmin lo diga. Mismo
-número que `HISTORIAS_SPRINT_4.md`, sección 2.
+número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, de HU-29, están
+**aprobadas por jazmin (21/12/2026)** y figuran solo acá.
 
 | # | Tema | Propuesta | Por qué |
 |---|---|---|---|
@@ -504,7 +642,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2.
 | # | Pregunta | Historia |
 |---|---|---|
 | P1 | En "Ventas por mes", ¿quiere ver los meses de la planilla? **Respondida:** sí. HU-14 queda con lo vendido desde la app y lo anterior va en HU-31 | HU-14, HU-31 |
-| P2 | Nombre de la categoría de cada grupo de código. **Respondida:** lista confirmada en [`../PREGUNTAS_CLIENTA.md`](../PREGUNTAS_CLIENTA.md); falta repartir el 105-05 entre pantalón y saco | HU-16 |
+| P2 | Nombre de la categoría de cada grupo de código. **Respondida:** lista confirmada en [`../PREGUNTAS_CLIENTA.md`](../PREGUNTAS_CLIENTA.md); el grupo 12 no se importa y el 18 es "Pantalones engomados"; el 105-05 lo corrige la clienta en la planilla (pantalón y saco) y avisa cómo quedó | HU-16 |
 | P3 | Las 208 prendas con stock 0 de la planilla. **Respondida:** no se importan (#21) | HU-16 |
 | P4 | 23 prendas no tienen precio (5 con stock): ¿los completa en la planilla antes de importar? | HU-16 |
 | P5 | Ofertas "solo contado": ¿además de efectivo y QR, también débito o transferencia? Mientras no conteste, solo se bloquea el crédito (#31) | HU-29 |

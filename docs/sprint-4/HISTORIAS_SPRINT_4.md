@@ -2,8 +2,8 @@
 
 > **Actualización del 21/12/2026.** Ver [respuestas P1 a P4](../PREGUNTAS_CLIENTA.md) y el [backlog unificado](../backlog.md).
 > HU-16: categorías confirmadas (también 14 Pantalón bengalina y 16 Pantalón morley); no se importan las prendas
-> sin stock (208 con cero y 17 con la cantidad vacía); las que sigan sin precio se omiten y se listan. Del 105-05
-> falta decidir cómo se reparten sus 10 unidades entre pantalón y saco. Las ventas anteriores a la app son HU-31.
+> sin stock (208 con cero y 17 con la cantidad vacía); las que sigan sin precio se omiten y se listan. El 105-05
+> lo corrige la clienta en la planilla (pantalón y saco) y avisa cómo quedó. Las ventas anteriores a la app son HU-31.
 > Se suman al sprint HU-29 (proveedor y "solo contado", §5) y HU-30 (separar Mercadería e Historial, §6).
 
 **Objetivo del sprint:** historiales, diseño del local y carga del stock real. La jefa carga ingresos y ajustes
@@ -41,7 +41,7 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
 | HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer (P2 a P4 respondidas; conviene después de HU-29) |
 | HU-17 | frontend (opción A) | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer (espera J4) |
-| HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Por hacer (falta aprobar el modelo) |
+| HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | En curso (contrato y modelo aprobados el 21/12) |
 | HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Por hacer |
 
 Orden de lo que falta (21/12): HU-29 → HU-16 → HU-17 → HU-30.
@@ -193,6 +193,7 @@ P4 de la clienta.
 
 - **CA-16.1** (RF-15) Las prendas de "CB - BASE DATOS GENERAL" con stock y con precio quedan cargadas con código, nombre, categoría,
   precios y costo (#16 a #20).
+- Las prendas del grupo 12 (campera de paño) no se importan, aunque tengan stock; la prueba las lista.
 - **CA-16.2** (RF-15) El stock de cada prenda queda en una variante "Sin talle", con su movimiento
   `INITIAL_LOAD` "Importado de la planilla" (#21). El stock total importado coincide con el de la planilla.
 - **CA-16.3** (#14) "Sin talle" se vende, se ajusta y se ve en Stock como cualquier talle, pero no se puede
@@ -312,10 +313,11 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | # | Pregunta | Historia |
 |---|---|---|
 | P1 | ¿Ventas por mes con los meses de la planilla, o solo desde la app? | HU-14. **Respondida:** también quiere los meses anteriores; va aparte, en HU-31 |
-| P2 | Nombre de la categoría de cada grupo de código | HU-16. **Respondida:** lista confirmada en `docs/PREGUNTAS_CLIENTA.md`. La columna CATEGORIA de la planilla va al nombre (#18). Falta el reparto del 105-05 |
+| P2 | Nombre de la categoría de cada grupo de código | HU-16. **Respondida:** lista confirmada en `docs/PREGUNTAS_CLIENTA.md`. La columna CATEGORIA de la planilla va al nombre (#18). El 105-05 lo corrige la clienta en la planilla y avisa |
 | P3 | ¿Se importan las 208 prendas con stock 0? | HU-16. **Respondida:** no se importan (#21) |
 | P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16. Las que no tengan precio el día de la importación se omiten y se listan (#19). CB104-01 (ofertas) no lleva precio tarjeta: es "solo contado" (HU-29) |
-| P5 | Ofertas "solo contado": ¿además de efectivo y QR, también débito o transferencia? | HU-29 |
+| P5 | Ofertas "solo contado": ¿se pueden pagar también con débito o transferencia? | HU-29. **Respondida (21/12):** no, solo efectivo o QR |
+| P6 | CB104-01: ¿por qué tiene promo $3.500? | HU-29. **Respondida (21/12):** es 2 por $7.000; una sola sale $4.000. Lo que salen 3 o más lo configura la jefa en la app |
 
 ---
 
@@ -403,21 +405,30 @@ letra ni encabezado (decididos en los PR #4 a #13).
 importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21/12 (Plan v0.6).
 
 > Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
-> volver a comprarle; y marcar ofertas como "solo contado", para que no se puedan cobrar con crédito ni a
-> cuenta.
+> volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo o QR.
 
-**Cambios al modelo (propuestos, a aprobar por jazmin):** ver `docs/modelo-de-datos.md`, sección
-"Propuesto el 21/12".
+**Cambios al modelo (aprobados por jazmin el 21/12/2026):** ver `docs/modelo-de-datos.md`, sección
+"Aprobado el 21/12". **Contrato (aprobado):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
+decisiones #23 a #31. Primero backend y después frontend, en la misma rama y un solo PR.
 
-**Criterios de aceptación (borrador):**
+**Criterios de aceptación:**
 
 - **CA-29.1** La jefa carga o cambia el proveedor al dar de alta o editar una prenda; es opcional.
 - **CA-29.2** En Stock se puede filtrar por proveedor (y "Sin proveedor"). La empleada también lo ve.
 - **CA-29.3** La jefa marca una prenda como "solo contado": no tiene precio tarjeta ni recargo.
-- **CA-29.4** Una venta con alguna prenda "solo contado" no acepta pagos con crédito (`CASH_ONLY_ITEM`, 400);
-  en etapa 2 tampoco se puede vender a cuenta.
-- **CA-29.5** El precio promo de una prenda "solo contado" funciona igual que en las demás (CB104-01: $3.500
-  cada una, 2 por $7.000).
+- **CA-29.4** Una venta con alguna prenda "solo contado" se paga entera en efectivo, QR o una mezcla de
+  los dos. Débito, crédito, transferencia o un pago mixto con alguno de ellos se rechazan (`CASH_ONLY_ITEM`, 400), y la pantalla
+  ofrece solo efectivo y QR. En etapa 2 tampoco se puede vender a cuenta.
+- **CA-29.5** La jefa configura en cada prenda, si quiere, cuánto se cobra **en total** por llevar 2, 3 o más
+  unidades, y puede agregar, cambiar o quitar cantidades. Sin nada cargado, todo sigue como hoy. Las
+  empleadas no lo editan: la venta lo aplica sola y muestra el total antes de cobrar.
+- **CA-29.6** Ejemplo, CB104-01 (efectivo $4.000, 2 por $7.000): 1 unidad, $4.000; 2, $7.000, aunque sean de
+  distinto talle o color; 3, lo que la jefa haya cargado para 3. Si no cargó 3, se cobra 2 por $7.000 más
+  una a $4.000 ($11.000).
+- **CA-29.7** Con crédito no se aplican los precios por cantidad: va el precio tarjeta, como con la promo.
+- Al importar (HU-16), CB104-01 trae promo $3.500 de la planilla: va sin promo y con 2 por $7.000, para que
+  una sola no se cobre $3.500.
+- La estimación de 4 h es anterior a los precios por cantidad: reestimar antes de empezar.
 
 ---
 

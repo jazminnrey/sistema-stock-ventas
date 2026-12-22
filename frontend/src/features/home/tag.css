@@ -85,9 +85,40 @@
 }
 .tag-face.front {
   --shade: shade-front;
+  animation: show-front var(--spin) step-end infinite;
+  animation-delay: var(--angle-delay, 0s);
 }
 .tag-face.back {
   --shade: shade-back;
+  animation: show-back var(--spin) step-end infinite;
+  animation-delay: var(--angle-delay, 0s);
+}
+/*
+ * Cara visible según el ángulo, además de backface-visibility: algunos navegadores (Safari, Chrome con
+ * ciertas placas de video) ignoran backface-visibility en caras con máscara y mostraban el frente al revés
+ * o el reverso vacío. Así siempre se lee "Chicas Bonitas" de los dos lados.
+ */
+@keyframes show-front {
+  0% {
+    visibility: visible;
+  }
+  25% {
+    visibility: hidden;
+  }
+  75% {
+    visibility: visible;
+  }
+}
+@keyframes show-back {
+  0% {
+    visibility: hidden;
+  }
+  25% {
+    visibility: visible;
+  }
+  75% {
+    visibility: hidden;
+  }
 }
 @keyframes shade-front {
   0% {
@@ -236,9 +267,11 @@
   color: var(--color-brand-ink);
 }
 .spin-paused .tag-spinner,
+.spin-paused .tag-face,
 .spin-paused .tag-face::after,
 .spin-paused .tag-ground,
 .offscreen .tag-spinner,
+.offscreen .tag-face,
 .offscreen .tag-face::after,
 .offscreen .tag-ground {
   animation-play-state: paused;

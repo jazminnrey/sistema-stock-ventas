@@ -2,7 +2,7 @@
 // §3.8 y §8 #14 a #21, #34 a #40). Se corre una vez, desde la PC de jazmin:
 //
 //   npm run db:import -- --file <CSV de la planilla> --categories <CSV de categorías> --user <usuario>
-//                        [--skip <código>]... [--apply]
+//                        [--skip <código>]... [--cash-only <código>]... [--apply]
 //
 // Sin --apply no guarda nada: muestra qué haría. Con --apply guarda todo en una transacción: o entra
 // todo o nada. Un código que ya está en la app se saltea, así que se puede volver a correr.
@@ -73,6 +73,7 @@ export interface ImportOptions {
   categories: string;
   user: string;
   skip: string[];
+  cashOnly: string[];
   apply: boolean;
 }
 
@@ -93,6 +94,7 @@ export interface ImportReport {
   applied: boolean;
   products: number;
   units: number;
+  cashOnlyCodes: string[];
   newCategories: string[];
   suppliers: { name: string; products: number; isNew: boolean }[];
   skipped: SkippedRow[];
@@ -400,6 +402,9 @@ async function buildPlan(
   }
 
   const skipCodes = new Set(options.skip.map((c) => c.trim().toUpperCase()));
+  const cashOnlyCodes = new Set(
+    options.cashOnly.map((c) => c.trim().toUpperCase()),
+  );
   const seen = new Map<string, number>();
   const plan: Plan = {
     userId: user.id,
@@ -504,12 +509,16 @@ async function buildPlan(
       continue;
     }
 
-    const cashOnly = group === CASH_ONLY_GROUP;
+    // Fuera de las ofertas, respetar el precio si ya lo completaron en la planilla.
+    const cashOnly =
+      group === CASH_ONLY_GROUP || (card === null && cashOnlyCodes.has(code));
     let cardPrice: Prisma.Decimal | null = null;
     let cardSurchargePct: Prisma.Decimal | null = null;
-    let promoPrice: Prisma.Decimal | null = null;
+    const promoPrice =
+      group === CASH_ONLY_GROUP || promo === null || promo.isZero()
+        ? null
+        : promo;
     if (!cashOnly) {
-      promoPrice = promo === null || promo.isZero() ? null : promo;
       if (card === null) {
         cardSurchargePct = MISSING_CARD_SURCHARGE;
         cardPrice = cardPriceFrom(cash, MISSING_CARD_SURCHARGE);
@@ -527,11 +536,11 @@ async function buildPlan(
           warnings.push(`Recargo de ${cardSurchargePct.toString()}%`);
         }
       }
-      if (promoPrice?.gte(cash)) {
-        warnings.push(
-          `Promo (${money(promoPrice)}) mayor o igual al efectivo (${money(cash)})`,
-        );
-      }
+    }
+    if (promoPrice?.gte(cash)) {
+      warnings.push(
+        `Promo (${money(promoPrice)}) mayor o igual al efectivo (${money(cash)})`,
+      );
     }
     const costPrice = cost === null || cost.isZero() ? null : cost;
     if (costPrice?.gt(cash)) {
@@ -647,6 +656,7 @@ function toReport(plan: Plan, applied: boolean): ImportReport {
     applied,
     products: plan.products.length,
     units: plan.products.reduce((sum, p) => sum + p.quantity, 0),
+    cashOnlyCodes: plan.products.filter((p) => p.cashOnly).map((p) => p.code),
     newCategories: [...plan.categories.values()]
       .filter((c) => c.id === null)
       .map((c) => c.name),
@@ -696,7 +706,7 @@ export async function runImport(
 // ---------------------------------------------------------------------------------------------
 
 export const USAGE =
-  'Uso: npm run db:import -- --file <CSV de la planilla> --categories <CSV de categorías> --user <usuario> [--skip <código>]... [--apply]';
+  'Uso: npm run db:import -- --file <CSV de la planilla> --categories <CSV de categorías> --user <usuario> [--skip <código>]... [--cash-only <código>]... [--apply]';
 
 export function readArgs(argv: string[]): ImportOptions {
   let parsed;
@@ -708,6 +718,7 @@ export function readArgs(argv: string[]): ImportOptions {
         categories: { type: 'string' },
         user: { type: 'string' },
         skip: { type: 'string', multiple: true },
+        'cash-only': { type: 'string', multiple: true },
         apply: { type: 'boolean' },
       },
     });
@@ -726,6 +737,7 @@ export function readArgs(argv: string[]): ImportOptions {
     categories: values.categories!,
     user: values.user!,
     skip: values.skip ?? [],
+    cashOnly: values['cash-only'] ?? [],
     apply: values.apply ?? false,
   };
 }
@@ -740,6 +752,7 @@ export function formatReport(report: ImportReport): string {
       : 'PRUEBA: no se guardó nada. Revisala con la jefa y, para guardar, agregá --apply.',
     '',
     `Prendas que entran: ${number(report.products)} (${number(report.units)} unidades), cada una en el talle "Sin talle".`,
+    `Solo contado (${report.cashOnlyCodes.length}): ${report.cashOnlyCodes.join(', ') || 'ninguna'}`,
     `Categorías nuevas (${report.newCategories.length}): ${report.newCategories.join(', ') || 'ninguna'}`,
     '',
     `Proveedores (${report.suppliers.length}), para corregir en la planilla los repetidos mal escritos:`,

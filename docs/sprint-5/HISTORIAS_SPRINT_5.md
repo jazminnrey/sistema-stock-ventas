@@ -1,6 +1,15 @@
 # Sprint 5 · Anulaciones y cambios de prendas
 
-**Etapa 1 · Planificado.** El Sprint 4 sigue en curso. Se puede empezar por revisar HU-10 y aclarar las decisiones restantes. El desarrollo de HU-26 queda pendiente de respuestas y de un contrato aprobado. Ver [contrato v0.1](API_CONTRACT_SPRINT_5.md) y [modelo propuesto](MODELO_DE_DATOS_SPRINT_5.md). Ramas y carpetas por confirmar con jazmin.
+**Etapa 1.** [Contrato v1](API_CONTRACT_SPRINT_5.md), aprobado por jazmin el 22/12/2026 (parte 1).
+
+## 0. Asignaciones
+
+| Historia | Capa | Responsable | Rama | Carpeta | Estado |
+|---|---|---|---|---|---|
+| HU-10 (revisión) | backend | jazmin | Por definir | `backend/src/sales/` | Por hacer |
+| HU-26, parte 1 | backend | jazmin | `feature/HU-26-cambios` | `backend/src/exchanges/` (módulo nuevo) | Por hacer |
+| HU-26, parte 1 | frontend | jazmin | Por definir | Por definir | Por hacer |
+| HU-26, parte 2 (usar el saldo) | backend y frontend | jazmin | Por definir | Por definir | Falta detallar el contrato (§7) |
 
 ## HU-10 · Revisar la anulación completa (entregada en Sprint 3)
 
@@ -30,12 +39,12 @@ Como empleada, quiero registrar lo que recibo y lo que entrego contra la venta o
 | CA-26.8 | Una empleada puede registrar los cambios permitidos sin obtener acceso a ajustes, anulación, costos o recargos. |
 | CA-26.9 | Verificar el tratamiento aprobado para ventas anuladas, cambios previos, prendas dañadas y correcciones. |
 | CA-26.10 | Probar 10 días de lunes a sábado, contando la compra como día 1 y excluyendo domingos y feriados con cierre. Ver D1. Rechazar segundos cambios de la misma prenda, promociones, liquidaciones, Córdoba y artículos rotos, manchados o fallados. |
-| CA-26.11 | Solo la jefa puede corregir un cambio. Verificar los efectos de corrección y anulación posterior según D5 y D6. |
+| CA-26.11 | **Reemplazado (22/12, §8 #6):** los cambios no se corrigen ni se anulan en la app, y una venta con cambios no se puede anular. |
 
 ## Devoluciones y anulaciones posteriores
 
-- CA-26.12 — Una empleada puede recibir una devolución sin reemplazo y generar saldo. Verificar usos parciales en distintos días dentro de los 10 días hábiles y combinaciones con efectivo, transferencia o tarjeta. Definir vigencia exacta y comprobante según D4.
-- CA-26.13 — Si la primera prenda ya reingresó durante el cambio, la anulación posterior no puede ingresarla por segunda vez. Conciliar las unidades que vuelven físicamente. Aclarar D5 antes de definir cómo restituir un saldo utilizado sin duplicar crédito ni stock.
+- CA-26.12 (la emisión, en la parte 1; el uso, en la parte 2) — Una empleada puede recibir una devolución sin reemplazo y generar saldo. Verificar usos parciales en distintos días dentro de los 10 días hábiles y combinaciones con efectivo, transferencia o tarjeta. Definir vigencia exacta y comprobante según D4.
+- CA-26.13 — **Reemplazado (22/12, §8 #6):** como una venta con cambios no se anula, la prenda no puede entrar dos veces.
 - La etiqueta identifica producto y precio. No prueba una venta, su fecha, el precio cobrado ni un cambio previo. La excepción se admite con motivo e importe reconocido. Ver controles pendientes D1 y D2.
 - Separar errores sin cobro de devoluciones reales. No descontar efectivo ficticio ni duplicar stock. Queda pendiente el detalle de reportes en D6.
 

@@ -46,7 +46,7 @@ describe('monthInArgentina', () => {
 
 describe('monthlySales (RF-40, §3.5)', () => {
   it('devuelve los 12 meses de enero a diciembre, también los vacíos', () => {
-    const r = monthlySales(2026, [], '2026-12');
+    const r = monthlySales(2026, [], [], '2026-12');
     expect(r.year).toBe(2026);
     expect(r.months.map((m) => m.month)).toEqual([
       '2026-01',
@@ -76,6 +76,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
         { method: 'QR', amount: 0 },
       ],
       cordoba: { count: 0, amount: 0 },
+      exchanges: { count: 0, collected: 0 },
     });
   });
 
@@ -90,6 +91,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
         ]),
         sale('2026-03-12T15:00:00Z', [['DEBIT', 10000]]),
       ],
+      [],
       '2026-12',
     );
     const mar = month(r, '2026-03');
@@ -115,6 +117,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
           SaleChannel.CORDOBA,
         ),
       ],
+      [],
       '2026-12',
     );
     const abr = month(r, '2026-04');
@@ -133,6 +136,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
         sale('2026-06-02T15:00:00Z', [['CASH', 10000]]),
         sale('2026-06-03T15:00:00Z', [['CASH', 10001]]),
       ],
+      [],
       '2026-12',
     );
     expect(month(r, '2026-05').averageTicket).toBe(10001); // 10.000,50
@@ -149,6 +153,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
         sale('2026-04-10T15:00:00Z', [['CASH', 999.375]]), // abr: 0%
         // may en 0 → −100%; jun: el anterior está en 0 → null
       ],
+      [],
       '2026-12',
     );
     expect(month(r, '2026-01').changePct).toBeNull();
@@ -166,6 +171,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
         sale('2026-12-15T15:00:00Z', [['CASH', 20000]]),
         sale('2027-01-15T15:00:00Z', [['CASH', 25000]]),
       ],
+      [],
       '2027-03',
     );
     expect(r.months).toHaveLength(12);
@@ -179,6 +185,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
     const r = monthlySales(
       2026,
       [sale('2026-06-10T15:00:00Z', [['CASH', 10000]])],
+      [],
       '2026-06',
     );
     expect(month(r, '2026-06').changePct).toBeNull(); // mayo en 0
@@ -212,5 +219,25 @@ describe('MonthlySalesQuery (§3.5)', () => {
     for (const bad of ['2025', '9999', 'abc', '2026.5', '-2026', '']) {
       expect(errors(bad)).toEqual([YEAR_MESSAGE]);
     }
+  });
+
+  it('la diferencia de los cambios suma en el mes y su medio, no en el ticket promedio (S5 §3.7)', () => {
+    const r = monthlySales(
+      2026,
+      [sale('2026-03-10T15:00:00Z', [['CASH', 10000]])],
+      [
+        {
+          createdAt: new Date('2026-04-01T02:00:00Z'), // 31/03 23:00 en Argentina
+          payments: [{ method: 'QR', amount: new Prisma.Decimal(3000) }],
+        },
+      ],
+      '2026-12',
+    );
+    const mar = month(r, '2026-03');
+    expect(mar.total).toBe(13000);
+    expect(mar.salesCount).toBe(1);
+    expect(mar.averageTicket).toBe(10000);
+    expect(mar.byMethod.find((b) => b.method === 'QR')?.amount).toBe(3000);
+    expect(mar.exchanges).toEqual({ count: 1, collected: 3000 });
   });
 });

@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { ClosedDaysModule } from './closed-days/closed-days.module.js';
+import { ExchangesModule } from './exchanges/exchanges.module.js';
 import { ExportsModule } from './exports/exports.module.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { createValidationPipe } from './common/validation.js';
@@ -31,6 +33,8 @@ import { UsersModule } from './users/users.module.js';
     ExportsModule,
     SuppliersModule,
     LegacyStockModule,
+    ClosedDaysModule,
+    ExchangesModule,
   ],
   providers: [
     // Registrados acá (y no en main.ts) para que la app y los e2e usen lo mismo.

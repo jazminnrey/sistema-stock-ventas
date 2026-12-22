@@ -13,6 +13,7 @@ export const STOCK_MOVEMENT_SELECT = {
   createdAt: true,
   user: { select: { id: true, name: true } },
   sale: { select: { id: true, channel: true } },
+  exchange: { select: { id: true } },
   variant: {
     select: {
       id: true,
@@ -38,6 +39,8 @@ export interface StockMovementView {
   product: { id: number; code: string; name: string };
   variant: { id: number; size: { id: number; label: string }; color: string };
   sale: { id: number; channel: SaleChannel } | null;
+  /** Solo en EXCHANGE_RETURN y EXCHANGE_DELIVERY (contrato S5 §3.7). */
+  exchange: { id: number } | null;
   createdAt: string;
 }
 
@@ -61,6 +64,7 @@ export function toStockMovementView(row: StockMovementRow): StockMovementView {
       color: variant.color,
     },
     sale: row.sale ? { id: row.sale.id, channel: row.sale.channel } : null,
+    exchange: row.exchange ? { id: row.exchange.id } : null,
     createdAt: row.createdAt.toISOString(),
   };
 }

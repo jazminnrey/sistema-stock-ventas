@@ -307,6 +307,7 @@ describe('Historial de ventas y resumen del día (HU-13)', () => {
             { channel: 'CORDOBA', amount: 0, count: 0 },
           ],
           voided: { count: 1, amount: 10000 },
+          exchanges: { count: 0, collected: 0 },
         });
       }
     });

@@ -15,7 +15,7 @@ import {
 } from '../common/date-range.js';
 import { formatPesos } from '../common/money.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateSaleDto, SaleItemInputDto } from './dto/create-sale.dto.js';
+import type { CreateSaleDto } from './dto/create-sale.dto.js';
 import type { PreviewSaleDto } from './dto/preview-sale.dto.js';
 import type { DaySummaryQuery } from './dto/day-summary.query.js';
 import type { ListSalesQuery } from './dto/list-sales.query.js';
@@ -24,13 +24,12 @@ import {
   type MonthlySalesQuery,
 } from './dto/monthly-sales.query.js';
 import type { VoidSaleDto } from './dto/void-sale.dto.js';
+import { insufficientStock, priceLines } from './price-lines.js';
 import {
   acceptsCashOnly,
-  cashOnlyError,
   installmentAmount,
-  priceItems,
+  priceKinds,
   priceListFor,
-  type QuantityPrice,
   sum,
 } from './pricing.js';
 import {
@@ -44,30 +43,6 @@ import {
 } from './sale-view.js';
 import { daySummary, type DaySummaryView } from './day-summary.js';
 import { monthlySales, type MonthlySalesView } from './month-summary.js';
-
-/** Variante que se vende, con su prenda y talle. */
-interface SaleVariant {
-  id: number;
-  stock: number;
-  active: boolean;
-  color: string;
-  productId: number;
-  productCode: string;
-  productActive: boolean;
-  productName: string;
-  sizeId: number;
-  cashPrice: Prisma.Decimal;
-  cardPrice: Prisma.Decimal | null;
-  promoPrice: Prisma.Decimal | null;
-  cashOnly: boolean;
-  quantityPrices: QuantityPrice[];
-  sizeLabel: string;
-}
-
-/** Como llega de la consulta: el JSON trae los montos como texto, para no perder decimales. */
-type SaleVariantRow = Omit<SaleVariant, 'quantityPrices'> & {
-  quantityPrices: { quantity: number; totalPrice: string }[];
-};
 
 export interface Page<T> {
   items: T[];
@@ -172,13 +147,15 @@ export class SalesService {
         },
         select: { id: true },
       });
+      const kinds = priceKinds(priced, priceList);
       await tx.saleItem.createMany({
-        data: priced.map((l) => ({
+        data: priced.map((l, i) => ({
           saleId: sale.id,
           variantId: l.variant.id,
           quantity: l.quantity,
           unitPrice: l.unitPrice,
           lineTotal: l.lineTotal,
+          priceKind: kinds[i],
         })),
       });
       await tx.salePayment.createMany({
@@ -252,7 +229,11 @@ export class SalesService {
         payments: { select: { method: true, amount: true } },
       },
     });
-    return daySummary(date, sales);
+    const exchanges = await this.prisma.exchange.findMany({
+      where: { createdAt: { gte, lt } },
+      select: { payments: { select: { method: true, amount: true } } },
+    });
+    return daySummary(date, sales, exchanges);
   }
 
   /**
@@ -262,14 +243,12 @@ export class SalesService {
   async monthly(query: MonthlySalesQuery): Promise<MonthlySalesView> {
     const today = todayInArgentina();
     const year = query.year ?? currentYear();
+    const createdAt = {
+      gte: startOfDay(`${year - 1}-12-01`),
+      lt: startOfDay(`${year + 1}-01-01`),
+    };
     const sales = await this.prisma.sale.findMany({
-      where: {
-        status: SaleStatus.COMPLETED,
-        createdAt: {
-          gte: startOfDay(`${year - 1}-12-01`),
-          lt: startOfDay(`${year + 1}-01-01`),
-        },
-      },
+      where: { status: SaleStatus.COMPLETED, createdAt },
       select: {
         createdAt: true,
         channel: true,
@@ -277,7 +256,14 @@ export class SalesService {
         payments: { select: { method: true, amount: true } },
       },
     });
-    return monthlySales(year, sales, today.slice(0, 7));
+    const exchanges = await this.prisma.exchange.findMany({
+      where: { createdAt },
+      select: {
+        createdAt: true,
+        payments: { select: { method: true, amount: true } },
+      },
+    });
+    return monthlySales(year, sales, exchanges, today.slice(0, 7));
   }
 
   /** GET /sales/:id (§3.4). */
@@ -317,6 +303,15 @@ export class SalesService {
               'SALE_NOT_FOUND',
               'No existe esa venta',
             );
+      }
+
+      // La venta ya quedó bloqueada por el update: un cambio a la vez espera, y después la ve anulada.
+      if ((await tx.exchange.count({ where: { saleId: id } })) > 0) {
+        throw new ApiException(
+          HttpStatus.CONFLICT,
+          'SALE_HAS_EXCHANGE',
+          'Esa venta tiene un cambio y no se puede anular',
+        );
       }
 
       const items = await tx.saleItem.findMany({
@@ -361,96 +356,6 @@ export class SalesService {
     }
     return toSaleView(sale);
   }
-}
-
-type Db = Pick<PrismaService, '$queryRaw'>;
-
-/**
- * Reglas 1 a 3 de §3.2 (más la de "solo contado" de S4 §3.11.1, entre la 2 y la 3) y el precio de cada
- * línea (§8 #1, #3 y #5; S4 §3.11.2). `cashOnlyAllowed`: si los medios aceptan prendas "solo contado". Con
- * `lock`, bloquea las variantes en orden de id dentro de la transacción (§8 #12). Una sola consulta trae
- * variante, prenda, precios por cantidad y talle.
- */
-async function priceLines(
-  db: Db,
-  items: SaleItemInputDto[],
-  priceList: PriceList,
-  cashOnlyAllowed: boolean,
-  lock: boolean,
-) {
-  const ids = [...new Set(items.map((i) => i.variantId))].sort((a, b) => a - b);
-  const rows = await db.$queryRaw<SaleVariantRow[]>`
-    SELECT v.id, v.stock, v.active, v.color,
-           p.id AS "productId", p.code AS "productCode",
-           p.active AS "productActive", p.name AS "productName",
-           p.cash_price AS "cashPrice", p.card_price AS "cardPrice",
-           p.promo_price AS "promoPrice", p.cash_only AS "cashOnly",
-           COALESCE((
-             SELECT json_agg(json_build_object(
-               'quantity', q.quantity, 'totalPrice', q.total_price::text))
-             FROM product_quantity_prices q
-             WHERE q.product_id = p.id
-           ), '[]'::json) AS "quantityPrices",
-           s.id AS "sizeId", s.label AS "sizeLabel"
-    FROM product_variants v
-    JOIN products p ON p.id = v.product_id
-    JOIN sizes s ON s.id = v.size_id
-    WHERE v.id IN (${Prisma.join(ids)})
-    ORDER BY v.id
-    ${lock ? Prisma.sql`FOR UPDATE OF v` : Prisma.empty}`;
-  const variants = new Map(
-    rows.map((row): [number, SaleVariant] => [
-      row.id,
-      {
-        ...row,
-        quantityPrices: row.quantityPrices.map((q) => ({
-          quantity: q.quantity,
-          totalPrice: new Prisma.Decimal(q.totalPrice),
-        })),
-      },
-    ]),
-  );
-
-  // 1. Variante existente, activa y de una prenda activa (RF-09).
-  const lines = items.map((item) => {
-    const variant = variants.get(item.variantId);
-    if (!variant?.active || !variant.productActive) {
-      throw new ApiException(
-        HttpStatus.BAD_REQUEST,
-        'VARIANT_NOT_AVAILABLE',
-        'Esa prenda o talle ya no está disponible',
-      );
-    }
-    return { quantity: item.quantity, variant };
-  });
-  // 2. La misma variante en dos líneas.
-  if (ids.length !== items.length) {
-    throw new ApiException(
-      HttpStatus.BAD_REQUEST,
-      'DUPLICATE_ITEM',
-      'Esa prenda y talle ya están en la venta',
-    );
-  }
-  // 2 bis. Una prenda "solo contado" se paga solo con efectivo o QR (S4 §3.11.1, CA-29.4).
-  const notAllowed = cashOnlyAllowed
-    ? null
-    : cashOnlyError(lines.map((l) => l.variant));
-  if (notAllowed) throw notAllowed;
-  // 3. Stock suficiente (RF-22).
-  for (const { variant, quantity } of lines) {
-    if (variant.stock < quantity) throw insufficientStock(variant);
-  }
-  return priceItems(lines, priceList);
-}
-
-/** 409 INSUFFICIENT_STOCK: "No alcanza el stock de {prenda} talle {talle}{ color}: quedan {n}". */
-function insufficientStock(variant: SaleVariant): ApiException {
-  const color = variant.color === '' ? '' : ` ${variant.color}`;
-  return new ApiException(
-    HttpStatus.CONFLICT,
-    'INSUFFICIENT_STOCK',
-    `No alcanza el stock de ${variant.productName} talle ${variant.sizeLabel}${color}: quedan ${variant.stock}`,
-  );
 }
 
 /**

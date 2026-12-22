@@ -156,6 +156,7 @@ describe('Movimientos de stock (HU-12)', () => {
           color: 'Negro',
         },
         sale: null,
+        exchange: null,
         createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
       });
       expect(res.body[1]).toMatchObject({
@@ -407,6 +408,7 @@ describe('Movimientos de stock (HU-12)', () => {
           expect(Object.keys(item).sort()).toEqual(
             [
               'createdAt',
+              'exchange',
               'id',
               'product',
               'quantity',

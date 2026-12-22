@@ -1,5 +1,7 @@
 # Modelo de datos · Sprint 5
 
+**Reemplazado (22/12/2026) por la §6 del [contrato v1](API_CONTRACT_SPRINT_5.md), que es más simple.** Queda como antecedente; no se programa desde acá.
+
 **Borrador para revisión técnica.** Complementa el [modelo vigente](../modelo-de-datos.md) y el [contrato S5](API_CONTRACT_SPRINT_5.md). Ninguna de estas tablas nuevas existe aún. Las entidades, columnas, restricciones y estrategias de bloqueo son propuestas. Las decisiones abiertas de §8 del contrato no se convierten en valores predeterminados.
 
 ## 1. Relaciones y alcance

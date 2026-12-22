@@ -17,7 +17,7 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
 | `product_price_history` | Cada cambio de precios, con quién y cuándo. | RNF-09 |
 | `stock_movements` | Cada cambio de stock con tipo, cantidad (+/-), stock resultante, motivo y usuaria. | RF-13, RF-14 |
 | `sales` | Venta: canal (local o Córdoba), lista de precios usada, total, vendedora, anulación. | RF-21, RF-25 a RF-27 |
-| `sale_items` | Línea: variante, cantidad y precio cobrado en ese momento. | RF-20, RF-21 |
+| `sale_items` | Línea: variante, cantidad, precio cobrado en ese momento y cómo se cobró (`price_kind`). | RF-20, RF-21 |
 | `sale_payments` | Pagos de la venta; varios = pago mixto. Crédito en 1, 3 o 6 cuotas. | RF-23, RF-24 |
 | `legacy_stock` | Archivo de la planilla vieja "ROPA STOCK", solo para consultar. No se relaciona con ninguna otra. | RF-16 |
 
@@ -107,9 +107,24 @@ API y carga en el contrato S4 §3.9.
   artículo no es único: hay códigos repetidos.
 - **Sin datos de clientas** (RNF-13): la planilla los tiene, pero la carga no los lee.
 
-## Sprint 5 · Ampliación propuesta de la etapa 1
+## Cambios, devoluciones y saldos (HU-26, migraciones `tipos_de_cambio` y `cambios_y_saldos`)
 
-Ver [modelo de anulaciones, cambios y saldos a favor](sprint-5/MODELO_DE_DATOS_SPRINT_5.md) y [contrato v0.1](sprint-5/API_CONTRACT_SPRINT_5.md). Distinguen el modelo vigente del diseño pendiente de aprobación. No hay migración aplicada.
+API en el [contrato S5](sprint-5/API_CONTRACT_SPRINT_5.md). Son dos migraciones porque PostgreSQL no deja usar un
+valor nuevo de un enum en la misma transacción que lo agrega.
+
+- **Cómo se cobró cada línea:** `sale_items.price_kind` (`REGULAR`, `PROMO`, `QUANTITY`, `CASH_ONLY`). Solo `REGULAR` tiene
+  cambio. En las ventas anteriores es `NULL`: no se sabe y no se completa.
+- **`exchanges`:** un cambio o una devolución, con su `exchange_returns` (lo que vuelve, a lo que se pagó),
+  `exchange_deliveries` (lo que se lleva) y `exchange_payments` (la diferencia). `sale_id` es `NULL` si no se identificó la
+  venta. La venta original no se modifica.
+- **Reintentos:** `request_id` es único y `request_hash` distingue un reintento de otro pedido con el mismo id.
+- **`store_credits`:** el saldo a favor, uno por cambio como mucho. Su `id` es el número del papel y `expires_on` queda
+  fijo al emitirlo. El teléfono de la clienta lo ve solo la jefa.
+- **`closed_days`:** feriados con el local cerrado, para contar los 10 días hábiles. Se pueden borrar: no son historial.
+- **Movimientos:** `EXCHANGE_RETURN` (+) y `EXCHANGE_DELIVERY` (−), siempre con `exchange_id`; los demás tipos nunca lo llevan
+  (CHECK `stock_movements_exchange`).
+- **Inalterables (RNF-09):** los cambios, sus líneas, sus pagos y los saldos no se editan ni se borran (trigger).
+- **Regla del servicio, no de la base:** no cambiar más unidades de las vendidas. Se controla con la venta bloqueada.
 
 ## Etapa 2 (sprints 7 a 10)
 

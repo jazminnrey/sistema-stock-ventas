@@ -319,6 +319,7 @@ describe('Ventas (HU-07)', () => {
         voidedAt: null,
         voidedBy: null,
         voidReason: null,
+        exchanges: [],
       });
       const createdAt = new Date(res.body.createdAt).getTime();
       expect(createdAt).toBeGreaterThanOrEqual(before - 1000);

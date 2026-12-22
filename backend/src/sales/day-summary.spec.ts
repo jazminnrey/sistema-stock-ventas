@@ -26,14 +26,18 @@ function sale(
 
 describe('daySummary (contrato S4 §3.4)', () => {
   it('el ejemplo aprobado: efectivo, mixto efectivo + crédito y una anulada', () => {
-    const result = daySummary('2026-12-18', [
-      sale([['CASH', 10000]]),
-      sale([
-        ['CASH', 5000],
-        ['CREDIT', 8500],
-      ]),
-      sale([['TRANSFER', 7000]], { status: SaleStatus.VOIDED }),
-    ]);
+    const result = daySummary(
+      '2026-12-18',
+      [
+        sale([['CASH', 10000]]),
+        sale([
+          ['CASH', 5000],
+          ['CREDIT', 8500],
+        ]),
+        sale([['TRANSFER', 7000]], { status: SaleStatus.VOIDED }),
+      ],
+      [],
+    );
     expect(result).toEqual({
       date: '2026-12-18',
       total: 23500,
@@ -50,11 +54,36 @@ describe('daySummary (contrato S4 §3.4)', () => {
         { channel: 'CORDOBA', amount: 0, count: 0 },
       ],
       voided: { count: 1, amount: 7000 },
+      exchanges: { count: 0, collected: 0 },
     });
   });
 
+  it('la diferencia de un cambio suma en el total y en su medio, sin contar como venta (S5 §3.7)', () => {
+    const result = daySummary(
+      '2026-12-18',
+      [sale([['CASH', 10000]])],
+      [
+        { payments: [{ method: 'CASH', amount: new Prisma.Decimal(2500) }] },
+        { payments: [] },
+      ],
+    );
+    expect(result.total).toBe(12500);
+    expect(result.salesCount).toBe(1);
+    expect(result.byMethod[0]).toEqual({
+      method: 'CASH',
+      amount: 12500,
+      count: 1,
+    });
+    expect(result.byChannel[0]).toEqual({
+      channel: 'STORE',
+      amount: 10000,
+      count: 1,
+    });
+    expect(result.exchanges).toEqual({ count: 2, collected: 2500 });
+  });
+
   it('día sin ventas: todo en 0, con los 5 medios y los 2 canales', () => {
-    const result = daySummary('2026-12-17', []);
+    const result = daySummary('2026-12-17', [], []);
     expect(result.total).toBe(0);
     expect(result.salesCount).toBe(0);
     expect(result.byMethod).toHaveLength(5);
@@ -63,10 +92,14 @@ describe('daySummary (contrato S4 §3.4)', () => {
   });
 
   it('Córdoba va en su canal; los centavos se suman sin errores de coma flotante', () => {
-    const result = daySummary('2026-12-18', [
-      sale([['QR', '0.10']]),
-      sale([['QR', '0.20']], { channel: SaleChannel.CORDOBA }),
-    ]);
+    const result = daySummary(
+      '2026-12-18',
+      [
+        sale([['QR', '0.10']]),
+        sale([['QR', '0.20']], { channel: SaleChannel.CORDOBA }),
+      ],
+      [],
+    );
     expect(result.total).toBe(0.3);
     expect(result.byMethod.find((m) => m.method === 'QR')).toEqual({
       method: 'QR',

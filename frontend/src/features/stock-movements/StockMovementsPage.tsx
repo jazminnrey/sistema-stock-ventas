@@ -4,6 +4,7 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { useStockMovements } from './api'
 import { EMPTY_FILTERS, type FilterState } from './filters'
+import { LegacyStockCard } from './LegacyStockCard'
 import { MovementFilters } from './MovementFilters'
 import { MovementForm } from './MovementForm'
 import { MovementsTable } from './MovementsTable'
@@ -87,6 +88,9 @@ export function StockMovementsPage() {
           )}
         </div>
       </div>
+
+      {/* Solo la jefa (RF-16); el backend igual responde 403 a la empleada. */}
+      {isOwner && <LegacyStockCard />}
     </section>
   )
 }

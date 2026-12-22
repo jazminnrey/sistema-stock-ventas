@@ -350,3 +350,29 @@ model SalePayment {
   @@index([method])
   @@map("sale_payments")
 }
+
+/// Las dos hojas de la planilla vieja "ROPA STOCK" (HU-17). El orden es el de la planilla.
+enum LegacySeason {
+  /// "Hoja1": 2023 a 2026.
+  SHEET_2023_2026
+  /// "Copia de Hoja1": verano 2022/2023.
+  SUMMER_2022_2023
+}
+
+/// Archivo de la planilla vieja "ROPA STOCK" (RF-16, contrato S4 §3.9). Solo lectura y suelta: no se
+/// relaciona con prendas ni stock. No guarda nada de las clientas (RNF-13).
+model LegacyStock {
+  id        Int          @id @default(autoincrement())
+  season    LegacySeason
+  /// Número de fila en la planilla: da el orden y evita cargar dos veces lo mismo.
+  sheetRow  Int          @map("sheet_row")
+  article   String
+  /// Los números van como están en la planilla (pueden no cerrar o ser negativos). null = vacío.
+  received  Int?
+  sold      Int?
+  price     Decimal?     @db.Decimal(12, 2)
+  remaining Int?
+
+  @@unique([season, sheetRow])
+  @@map("legacy_stock")
+}

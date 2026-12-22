@@ -65,7 +65,7 @@ El Sprint 4 sigue en curso. Desde el 5, las estimaciones son orientativas. Ajust
 
 ## Dependencias y aceptación de las ampliaciones
 
-- **Sprint 4.** Orden: HU-29 → HU-16 → HU-17 → HU-30. HU-29 va antes para que la importación ya traiga el proveedor. Grupos 14 y 16 confirmados. El contrato de HU-16 ya sigue P3 (excluir stock cero) y P4 (omitir y listar sin precio). Falta validar Safari en HU-15 y confirmar con jazmin J4 para HU-17.
+- **Sprint 4.** Orden: HU-29 → HU-16 → HU-17 → HU-30. HU-29 va antes para que la importación ya traiga el proveedor. Grupos 14 y 16 confirmados. El contrato de HU-16 ya sigue P3 (excluir stock cero) y P4 (omitir y listar sin precio). Falta validar Safari en HU-15. J4 respondida por jazmin (22/12): HU-17 va con la opción B, una tabla en la app; las 2 h estimadas eran para la opción A.
 - **HU-31.** Verificar qué meses y qué detalle tiene la planilla antes de estimar. Va aparte de HU-14 (ventas de la app) y de HU-17 (stock viejo).
 - **Sprints 5 y 6.** Revisar HU-10 y completar HU-26 según el [plan de historias](sprint-5/HISTORIAS_SPRINT_5.md). HU-12 debe mostrar ambos movimientos. Validar el efecto acordado en HU-13 y HU-14. Practicar con cada rol antes de cerrar HU-18.
 - **Sprint 7.** Iniciar HU-19 a HU-22 después de la entrega de etapa 1. Al cancelar una seña reconocer saldo a favor (RF-35). Identificar los cobros de cuentas y señas que deberán integrarse con caja.

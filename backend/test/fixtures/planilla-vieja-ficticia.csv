@@ -1,0 +1,12 @@
+,,,,,,,,,,,,,,,,,,,,,,,,
+Ingresos de Productos,,,,,,,,,,,,Stock,,,,,,,,,,,,
+ARTICULO, Cantidad en Stock,Venta,Precio Unitario,,,,,,,,,ARTICULO,Cantidad,,FECHA,,,,,,,,,NOMBRE CLIENTE
+CB1 -7,4,1,"$ 12.150,00",,,,,,,,,CB1 -7,3,,01/02/2024,,,,,,,,,Clienta Ficticia
+CB1-70,2,3,9000,,,,,,,,,CB1-70,-1,,,,,,,,,,,Otra Inventada
+CB1-7,1,,,,,,,,,,,CB1-7,,,,,,,,,,,,
+CB2 -38 PACK,5,2,a confirmar con Clienta Ficticia,,,,,,,,,CB2 -38 PACK,3,,,,,,,,,,,
+CB3-01,,,,,,,,,,,,CB3-01,0,,,,,,,,,,,
+TOTAL,12,6,,,,,,,,,,,,,,,,,,,,,,
+BANDOLERA,1,,100,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,02/02/2024,,,,,,,,,Clienta Ficticia
+CB3-02,uno,1,500,,,,,,,,,CB9-99,8,,,,,,,,,,,

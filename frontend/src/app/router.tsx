@@ -9,7 +9,8 @@ import { SalePage } from '@/features/sales/SalePage'
 import { SalesPage } from '@/features/sales/SalesPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { StockPage } from '@/features/stock/StockPage'
-import { StockMovementsPage } from '@/features/stock-movements/StockMovementsPage'
+import { LoadStockPage } from '@/features/stock-movements/LoadStockPage'
+import { StockHistoryPage } from '@/features/stock-movements/StockHistoryPage'
 import { UsersPage } from '@/features/users/UsersPage'
 import { AppLayout } from './layouts/AppLayout'
 
@@ -25,8 +26,17 @@ export const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       // Stock: todas (contrato S2 §4); a la empleada el backend no le manda costo ni %.
       { path: '/stock', element: <StockPage /> },
-      // Mercadería (historial de stock): todas (contrato S4 §4); el formulario de ingresos y ajustes, solo la jefa.
-      { path: '/mercaderia', element: <StockMovementsPage /> },
+      // Historial de stock: todas (contrato S4 §4).
+      { path: '/historial', element: <StockHistoryPage /> },
+      // Cargar mercadería (ingresos y ajustes): solo la jefa; el backend igual responde 403 a la empleada.
+      {
+        path: '/mercaderia',
+        element: (
+          <RequireSession roles={['OWNER']}>
+            <LoadStockPage />
+          </RequireSession>
+        ),
+      },
       // Ventas: cargar, listar y ver, todas (contrato S3 §4); la empleada ve las de todas (§8 #9).
       { path: '/ventas/nueva', element: <NewSalePage /> },
       { path: '/ventas', element: <SalesPage /> },

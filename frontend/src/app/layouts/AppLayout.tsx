@@ -10,7 +10,7 @@ import { Dock } from './Dock'
 const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }
 
 /** Pantallas angostas: el panel de vidrio se ajusta al formulario en vez de ocupar todo el ancho. */
-const NARROW = ['/configuracion', '/prendas/nueva', '/usuarios']
+const NARROW = ['/configuracion', '/mercaderia', '/prendas/nueva', '/usuarios']
 
 /**
  * Marco de todas las pantallas (Glass & Motion, dirección 10): el local desenfocado de fondo, la barra de

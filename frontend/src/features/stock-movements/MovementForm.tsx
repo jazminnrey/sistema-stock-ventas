@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { Variant } from '@/shared/api/catalog'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { useCreateStockMovement, useProduct } from './api'
@@ -19,7 +20,7 @@ const QUANTITY_MESSAGE = 'La cantidad tiene que ser un entero de 1 a 999'
 const REASON_MESSAGE = 'Escribí el motivo'
 
 /**
- * "Cargar mercadería o ajustar" (RF-13, solo la jefa). Como la demo, con lo que aprobó jazmin (§2.1): el
+ * Formulario de "Cargar mercadería" (RF-13, solo la jefa). Como la demo, con lo que aprobó jazmin (§2.1): el
  * ajuste puede sumar o restar, y se pueden sumar varios talles de la misma prenda antes de guardar. Si el
  * stock alcanza lo decide el backend (409 `INSUFFICIENT_STOCK`).
  */
@@ -131,16 +132,18 @@ export function MovementForm() {
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-serif text-[19px] font-semibold text-brand-ink">
-        Cargar mercadería o ajustar
-      </h2>
-
       {saved && (
         <p
           role="status"
           className="rounded-xl border border-brand-line bg-brand-soft/90 p-3 text-brand-ink"
         >
-          {saved}
+          {saved}{' '}
+          <Link
+            to="/historial"
+            className="font-semibold text-brand-dark underline underline-offset-2"
+          >
+            Ver en el historial
+          </Link>
         </p>
       )}
 

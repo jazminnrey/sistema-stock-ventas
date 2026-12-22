@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -51,6 +52,18 @@ export class CreateProductDto {
   @Max(MAX_INT)
   categoryId: number;
 
+  /** Proveedor activo (contrato S4 §3.10.2). `null` o ausente = sin proveedor. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_INT)
+  supplierId?: number | null;
+
+  /** "Solo contado" (S4 §3.10.2): sin precio tarjeta ni %. Por defecto `false`. */
+  @NotNullIfPresent()
+  @IsBoolean()
+  cashOnly?: boolean;
+
   /** Opcional; `null` o ausente = sin costo (§8 #7). */
   @IsOptional()
   @IsNumber(MONEY)
@@ -63,14 +76,14 @@ export class CreateProductDto {
   @Max(MAX_AMOUNT)
   cashPrice: number;
 
-  /** Si falta, el % por defecto del local (RF-17). */
+  /** Si falta, el % por defecto del local (RF-17). Con `cashOnly`, no se manda. */
   @NotNullIfPresent()
   @IsNumber(MONEY)
   @Min(0)
   @Max(200)
   cardSurchargePct?: number;
 
-  /** Si falta, se calcula sobre el efectivo (§8 #8 y #9). */
+  /** Si falta, se calcula sobre el efectivo (§8 #8 y #9). Con `cashOnly`, no se manda. */
   @NotNullIfPresent()
   @IsNumber(MONEY)
   @IsPositive()

@@ -15,6 +15,8 @@ export interface CartLine {
   sizeLabel: string
   color: string
   promo: boolean
+  /** "Solo contado": con ella en el carrito no se ofrece crédito (HU-29, decisión de jazmin). */
+  cashOnly: boolean
 }
 
 interface Props {
@@ -82,6 +84,7 @@ export function ProductPicker({ cart, onAdd }: Props) {
       sizeLabel: selected.size.label,
       color: selected.color,
       promo: product.data.promoPrice !== null,
+      cashOnly: product.data.cashOnly,
     })
     setQuantity('1')
     setError(null)

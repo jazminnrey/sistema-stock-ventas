@@ -233,6 +233,7 @@ export function NewSalePage() {
             }}
             installmentAmount={preview.data?.installmentAmount ?? null}
             totalCents={totalCents}
+            creditDisabled={cart.some((line) => line.cashOnly)}
           />
 
           <div

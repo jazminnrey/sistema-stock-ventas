@@ -3,7 +3,7 @@ import { api } from './client'
 
 /**
  * Catálogo que comparten las prendas (HU-03) y el stock (HU-05): tipos iguales al contrato S2 §2,
- * talles y categorías.
+ * talles, categorías y proveedores (S4 §3.10, HU-29).
  */
 
 export type SizeKind = 'LETTER' | 'NUMBER' | 'ONE_SIZE'
@@ -16,6 +16,12 @@ export interface Size {
 }
 
 export interface Category {
+  id: number
+  name: string
+}
+
+/** Proveedor de las prendas (contrato S4 §2, HU-29). */
+export interface Supplier {
   id: number
   name: string
 }
@@ -38,8 +44,13 @@ export interface ProductPublic {
   code: string
   name: string
   category: Category
+  /** `null` = sin proveedor (contrato S4 §3.10.2). */
+  supplier: Supplier | null
+  /** "Solo contado": sin precio tarjeta, no se cobra con crédito (S4 §3.10.2). */
+  cashOnly: boolean
   cashPrice: number
-  cardPrice: number
+  /** `null` solo si `cashOnly`. */
+  cardPrice: number | null
   promoPrice: number | null
   active: boolean
   totalStock: number
@@ -49,7 +60,8 @@ export interface ProductPublic {
 /** Lo que ve la jefa. */
 export interface ProductOwner extends ProductPublic {
   cost: number | null
-  cardSurchargePct: number
+  /** `null` solo si `cashOnly`. */
+  cardSurchargePct: number | null
 }
 
 export function useSizes() {
@@ -58,6 +70,16 @@ export function useSizes() {
     queryFn: async () => (await api.get<Size[]>('/sizes')).data,
     // Los talles son los del seed: no cambian desde la app.
     staleTime: Infinity,
+  })
+}
+
+export const suppliersKey = ['suppliers'] as const
+
+/** GET /suppliers (contrato S4 §3.10.1): los activos, por nombre. Lo ven las dos. */
+export function useSuppliers() {
+  return useQuery({
+    queryKey: suppliersKey,
+    queryFn: async () => (await api.get<Supplier[]>('/suppliers')).data,
   })
 }
 

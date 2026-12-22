@@ -25,6 +25,7 @@ import {
 } from './dto/monthly-sales.query.js';
 import type { VoidSaleDto } from './dto/void-sale.dto.js';
 import {
+  cashOnlyWithCard,
   installmentAmount,
   priceListFor,
   sum,
@@ -54,8 +55,9 @@ interface SaleVariant {
   productName: string;
   sizeId: number;
   cashPrice: Prisma.Decimal;
-  cardPrice: Prisma.Decimal;
+  cardPrice: Prisma.Decimal | null;
   promoPrice: Prisma.Decimal | null;
+  cashOnly: boolean;
   sizeLabel: string;
 }
 
@@ -349,7 +351,7 @@ export class SalesService {
 type Db = Pick<PrismaService, '$queryRaw'>;
 
 /**
- * Reglas 1 a 3 de §3.2 y el precio de cada línea (§8 #1, #3 y #5). Con `lock`, bloquea las variantes en
+ * Reglas 1 a 3 de §3.2 (más la de "solo contado" de S4 §3.10.3, entre la 2 y la 3) y el precio de cada línea (§8 #1, #3 y #5). Con `lock`, bloquea las variantes en
  * orden de id dentro de la transacción (§8 #12). Una sola consulta trae variante, prenda y talle.
  */
 async function priceLines(
@@ -364,7 +366,8 @@ async function priceLines(
            p.id AS "productId", p.code AS "productCode",
            p.active AS "productActive", p.name AS "productName",
            p.cash_price AS "cashPrice", p.card_price AS "cardPrice",
-           p.promo_price AS "promoPrice", s.id AS "sizeId", s.label AS "sizeLabel"
+           p.promo_price AS "promoPrice", p.cash_only AS "cashOnly",
+           s.id AS "sizeId", s.label AS "sizeLabel"
     FROM product_variants v
     JOIN products p ON p.id = v.product_id
     JOIN sizes s ON s.id = v.size_id
@@ -393,6 +396,12 @@ async function priceLines(
       'Esa prenda y talle ya están en la venta',
     );
   }
+  // 2 bis. Con crédito, ninguna prenda "solo contado" (S4 §3.10.3, CA-29.4).
+  const cashOnlyError = cashOnlyWithCard(
+    lines.map((l) => l.variant),
+    priceList,
+  );
+  if (cashOnlyError) throw cashOnlyError;
   // 3. Stock suficiente (RF-22).
   for (const { variant, quantity } of lines) {
     if (variant.stock < quantity) throw insufficientStock(variant);

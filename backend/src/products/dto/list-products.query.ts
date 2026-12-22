@@ -13,7 +13,7 @@ const trimOrSkip = ({ value }: { value: unknown }) => {
   return trimmed === '' ? undefined : trimmed;
 };
 
-/** Contrato S2 §3.3.1. Todos opcionales. */
+/** Contrato S2 §3.3.1, más el proveedor de S4 §3.10.2. Todos opcionales. */
 export class ListProductsQuery {
   /** Contiene el texto en el nombre o el código, sin importar mayúsculas (§8 #13). */
   @IsOptional()
@@ -46,6 +46,19 @@ export class ListProductsQuery {
   @IsOptional()
   @IsIn(['true', 'false'])
   noColor?: 'true' | 'false';
+
+  /** Solo las prendas de ese proveedor (contrato S4 §3.10.2). */
+  @IsOptional()
+  @Transform(toInt)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_INT)
+  supplierId?: number;
+
+  /** "true": solo las prendas sin proveedor. Junto con `supplierId` no encuentra nada (S4 §3.10.2). */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  noSupplier?: 'true' | 'false';
 
   /**
    * Solo las variantes con ese estado (HU-06, §8 #15): OUT con stock 0, LOW con 0 < stock ≤ mínimo,

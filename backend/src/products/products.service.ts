@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { ListProductsQuery } from './dto/list-products.query.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
-import { cardPriceFrom } from './pricing.js';
+import { resolveCardPricing } from './pricing.js';
 import {
   productInclude,
   toProductView,
@@ -14,13 +14,13 @@ import {
   type ProductPublic,
 } from './product-view.js';
 
-/** Contrato S2 §2. */
+/** Contrato S2 §2; precio tarjeta y % pueden ser `null` por "solo contado" (S4 §3.10.2). */
 export interface PriceHistoryRow {
   cost: number | null;
   cashPrice: number;
-  cardPrice: number;
+  cardPrice: number | null;
   promoPrice: number | null;
-  cardSurchargePct: number;
+  cardSurchargePct: number | null;
   changedBy: { id: number; name: string };
   changedAt: string;
 }
@@ -48,6 +48,10 @@ const Decimal = Prisma.Decimal;
 const decimal = (value: number) => new Decimal(value);
 const decimalOrNull = (value: number | null | undefined) =>
   value === null || value === undefined ? null : new Decimal(value);
+const decimalOrUndefined = (value: number | undefined) =>
+  value === undefined ? undefined : new Decimal(value);
+const numberOrNull = (value: Prisma.Decimal | null) =>
+  value === null ? null : value.toNumber();
 const sameDecimal = (a: Prisma.Decimal | null, b: Prisma.Decimal | null) =>
   a === null || b === null ? a === b : a.equals(b);
 
@@ -72,6 +76,14 @@ function codeTaken(): ApiException {
     HttpStatus.CONFLICT,
     'PRODUCT_CODE_TAKEN',
     'Ya existe una prenda con ese código',
+  );
+}
+
+function supplierNotFound(): ApiException {
+  return new ApiException(
+    HttpStatus.BAD_REQUEST,
+    'SUPPLIER_NOT_FOUND',
+    'No existe ese proveedor',
   );
 }
 
@@ -135,11 +147,19 @@ export class ProductsService {
       query.sizeId !== undefined ||
       colorFilters.length > 0 ||
       statusFilter !== undefined;
+    // Proveedor (S4 §3.10.2): con supplierId y noSupplier juntos no encuentra nada, como noColor.
+    const supplierFilters: Prisma.ProductWhereInput[] = [
+      ...(query.supplierId === undefined
+        ? []
+        : [{ supplierId: query.supplierId }]),
+      ...(query.noSupplier === 'true' ? [{ supplierId: null }] : []),
+    ];
     const where: Prisma.ProductWhereInput = {
       ...(includeInactive ? {} : { active: true }),
       ...(query.categoryId === undefined
         ? {}
         : { categoryId: query.categoryId }),
+      ...(supplierFilters.length ? { AND: supplierFilters } : {}),
       ...(query.q === undefined
         ? {}
         : {
@@ -253,20 +273,22 @@ export class ProductsService {
           variants.map((v) => v.sizeId),
         );
         await this.ensureCodeFree(tx, dto.code);
+        const supplierId = dto.supplierId ?? null;
+        if (supplierId !== null)
+          await this.ensureActiveSupplier(tx, supplierId);
 
+        const cashOnly = dto.cashOnly ?? false;
         const cashPrice = decimal(dto.cashPrice);
-        const cardSurchargePct =
-          dto.cardSurchargePct === undefined
-            ? settings.defaultCardSurchargePct
-            : decimal(dto.cardSurchargePct);
         const prices = {
           cost: decimalOrNull(dto.cost),
           cashPrice,
-          cardSurchargePct,
-          cardPrice:
-            dto.cardPrice === undefined
-              ? cardPriceFrom(cashPrice, cardSurchargePct)
-              : decimal(dto.cardPrice),
+          ...resolveCardPricing({
+            cashOnly,
+            cashPrice,
+            cardPrice: decimalOrUndefined(dto.cardPrice),
+            cardSurchargePct: decimalOrUndefined(dto.cardSurchargePct),
+            defaultCardSurchargePct: settings.defaultCardSurchargePct,
+          }),
           promoPrice: decimalOrNull(dto.promoPrice),
         };
 
@@ -275,6 +297,8 @@ export class ProductsService {
             code: dto.code,
             name: dto.name,
             categoryId: dto.categoryId,
+            supplierId,
+            cashOnly,
             ...prices,
           },
         });
@@ -311,6 +335,7 @@ export class ProductsService {
    * PATCH /products/:id (§3.3.4). No toca variantes ni stock. Si cambia el efectivo o el % y no
    * viene el precio tarjeta, se recalcula; cambiar solo la promo no lo recalcula (§8 #9). Si cambia
    * algún precio, el costo o el %, se agrega una fila al historial en la misma transacción.
+   * Proveedor y "solo contado": contrato S4 §3.10.2 (precio tarjeta en `resolveCardPricing`).
    */
   async update(
     id: number,
@@ -327,28 +352,31 @@ export class ProductsService {
           await this.ensureActiveCategory(tx, dto.categoryId);
         }
         if (dto.code !== undefined) await this.ensureCodeFree(tx, dto.code, id);
+        if (dto.supplierId !== undefined && dto.supplierId !== null) {
+          await this.ensureActiveSupplier(tx, dto.supplierId);
+        }
 
+        const cashOnly = dto.cashOnly ?? current.cashOnly;
         const cashPrice =
           dto.cashPrice === undefined
             ? current.cashPrice
             : decimal(dto.cashPrice);
-        const cardSurchargePct =
-          dto.cardSurchargePct === undefined
-            ? current.cardSurchargePct
-            : decimal(dto.cardSurchargePct);
-        const recalculate =
-          !cashPrice.equals(current.cashPrice) ||
-          !cardSurchargePct.equals(current.cardSurchargePct);
+        // Solo se lee el % del local cuando hace falta: al volver a prenda común sin % (S4 §8 #28).
+        const defaultCardSurchargePct =
+          !cashOnly && current.cashOnly && dto.cardSurchargePct === undefined
+            ? (await storeSettings(tx)).defaultCardSurchargePct
+            : new Decimal(0);
         const prices = {
           cost: dto.cost === undefined ? current.cost : decimalOrNull(dto.cost),
           cashPrice,
-          cardSurchargePct,
-          cardPrice:
-            dto.cardPrice !== undefined
-              ? decimal(dto.cardPrice)
-              : recalculate
-                ? cardPriceFrom(cashPrice, cardSurchargePct)
-                : current.cardPrice,
+          ...resolveCardPricing({
+            cashOnly,
+            cashPrice,
+            cardPrice: decimalOrUndefined(dto.cardPrice),
+            cardSurchargePct: decimalOrUndefined(dto.cardSurchargePct),
+            defaultCardSurchargePct,
+            current,
+          }),
           promoPrice:
             dto.promoPrice === undefined
               ? current.promoPrice
@@ -361,9 +389,13 @@ export class ProductsService {
             code: dto.code,
             name: dto.name,
             categoryId: dto.categoryId,
+            supplierId: dto.supplierId,
+            cashOnly,
             ...prices,
           },
         });
+        // Cambiar "solo contado" siempre cambia el precio tarjeta (pasa a null o deja de serlo): queda en el
+        // historial. Cambiar solo el proveedor, no (S4 §3.10.2).
         const pricesChanged =
           !sameDecimal(prices.cost, current.cost) ||
           !sameDecimal(prices.cashPrice, current.cashPrice) ||
@@ -401,9 +433,9 @@ export class ProductsService {
     return rows.map((row) => ({
       cost: row.cost === null ? null : row.cost.toNumber(),
       cashPrice: row.cashPrice.toNumber(),
-      cardPrice: row.cardPrice.toNumber(),
-      promoPrice: row.promoPrice === null ? null : row.promoPrice.toNumber(),
-      cardSurchargePct: row.cardSurchargePct.toNumber(),
+      cardPrice: numberOrNull(row.cardPrice),
+      promoPrice: numberOrNull(row.promoPrice),
+      cardSurchargePct: numberOrNull(row.cardSurchargePct),
       changedBy: row.changedBy,
       changedAt: row.changedAt.toISOString(),
     }));
@@ -440,6 +472,15 @@ export class ProductsService {
         'No existe esa categoría',
       );
     }
+  }
+
+  /** Proveedor activo (S4 §3.10.2); si no, 400 SUPPLIER_NOT_FOUND. */
+  private async ensureActiveSupplier(tx: Tx, supplierId: number) {
+    const supplier = await tx.supplier.findFirst({
+      where: { id: supplierId, active: true },
+      select: { id: true },
+    });
+    if (!supplier) throw supplierNotFound();
   }
 
   private async ensureSizes(tx: Tx, sizeIds: number[]) {

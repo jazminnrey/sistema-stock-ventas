@@ -22,20 +22,31 @@ interface Props {
   installmentAmount: number | null
   /** Total de la venta en centavos, para completar "Lo que falta". `null` mientras no hay preview. */
   totalCents: bigint | null
+  /**
+   * Hay una prenda "solo contado" en el carrito: "Crédito" se apaga (HU-29, decisión de jazmin). Igual lo
+   * decide el backend: si el crédito ya estaba elegido, el preview responde CASH_ONLY_ITEM.
+   */
+  creditDisabled?: boolean
 }
 
 /**
  * Forma de pago (RF-23, RF-24). Con un medio: botones, como en HU-08. Con "Agregar otro medio" pasa a
  * filas con medio, monto y, si es crédito, las cuotas.
  */
-export function PaymentPicker({ rows, onChange, installmentAmount, totalCents }: Props) {
+export function PaymentPicker({
+  rows,
+  onChange,
+  installmentAmount,
+  totalCents,
+  creditDisabled = false,
+}: Props) {
   const mixed = rows.length > 1
   const update = (index: number, change: Partial<PaymentRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)))
   const used = rows.map((row) => row.method)
 
   function addRow() {
-    const method = METHODS.find((m) => !used.includes(m))
+    const method = METHODS.find((m) => !used.includes(m) && !(creditDisabled && m === 'CREDIT'))
     if (method) onChange([...rows, { method, amount: '', installments: 1 }])
   }
 
@@ -85,8 +96,9 @@ export function PaymentPicker({ rows, onChange, installmentAmount, totalCents }:
               key={m}
               type="button"
               aria-pressed={row.method === m}
+              disabled={creditDisabled && m === 'CREDIT'}
               onClick={() => update(0, { method: m })}
-              className={optionClass(row.method === m)}
+              className={cn(optionClass(row.method === m), 'disabled:opacity-50')}
             >
               {METHOD_LABEL[m]}
             </button>
@@ -118,7 +130,11 @@ export function PaymentPicker({ rows, onChange, installmentAmount, totalCents }:
                   className={field}
                 >
                   {METHODS.filter((m) => m === row.method || !used.includes(m)).map((m) => (
-                    <option key={m} value={m}>
+                    <option
+                      key={m}
+                      value={m}
+                      disabled={creditDisabled && m === 'CREDIT' && row.method !== m}
+                    >
                       {METHOD_LABEL[m]}
                     </option>
                   ))}

@@ -86,6 +86,19 @@ describe('productRows', () => {
       null,
     ]);
   });
+
+  it('prenda "solo contado": precio tarjeta y % vacíos (contrato S4 §3.10.4)', () => {
+    const [, row] = productRows([
+      {
+        ...remera,
+        cashPrice: d(3500),
+        cardPrice: null,
+        cardSurchargePct: null,
+        promoPrice: d(3500),
+      },
+    ]);
+    expect(values(row).slice(7, 11)).toEqual([3500, null, 3500, null]);
+  });
 });
 
 const venta: ExportSale = {

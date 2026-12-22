@@ -23,10 +23,15 @@ export const productSchema = z.object({
     .min(1, 'Ingresá el nombre')
     .max(120, 'El nombre puede tener hasta 120 caracteres'),
   categoryId: z.string().regex(/^\d+$/, 'Elegí una categoría'),
+  /** "" = sin proveedor (contrato S4 §3.10.2). */
+  supplierId: z.string(),
+  cashOnly: z.boolean(),
   cost: amount({ positive: false }),
   cashPrice: amount({ required: 'Ingresá el precio efectivo', positive: true }),
-  cardSurchargePct: surchargePct(),
-  cardPrice: amount({ positive: true }),
+  // Con "solo contado" los dos campos de tarjeta quedan deshabilitados y React Hook Form los manda en
+  // `undefined`: no se validan ni se envían.
+  cardSurchargePct: surchargePct().optional(),
+  cardPrice: amount({ positive: true }).optional(),
   promoPrice: amount({ positive: true }),
   variants: z.array(variantSchema),
 })
@@ -44,6 +49,8 @@ export const emptyProduct: ProductFormValues = {
   code: '',
   name: '',
   categoryId: '',
+  supplierId: '',
+  cashOnly: false,
   cost: '',
   cashPrice: '',
   cardSurchargePct: '',
@@ -57,6 +64,8 @@ export function valuesFrom(product: ProductOwner): ProductFormValues {
     code: product.code,
     name: product.name,
     categoryId: String(product.category.id),
+    supplierId: product.supplier ? String(product.supplier.id) : '',
+    cashOnly: product.cashOnly,
     cost: toInput(product.cost),
     cashPrice: toInput(product.cashPrice),
     cardSurchargePct: toInput(product.cardSurchargePct),
@@ -66,7 +75,7 @@ export function valuesFrom(product: ProductOwner): ProductFormValues {
   }
 }
 
-const optional = (value: string) => (value.trim() ? toNumber(value) : undefined)
+const optional = (value: string | undefined) => (value?.trim() ? toNumber(value) : undefined)
 
 export function toVariantBody(v: VariantFormValues): VariantBody {
   const color = v.color.trim()
@@ -79,17 +88,20 @@ export function toVariantBody(v: VariantFormValues): VariantBody {
 
 /**
  * Alta (§3.3.3). Lo vacío no se manda: sin costo ni promo; el % por defecto del local y el precio
- * tarjeta los pone el backend (§8 #7 a #9).
+ * tarjeta los pone el backend (§8 #7 a #9). Una prenda "solo contado" no lleva precio tarjeta ni %
+ * (S4 §3.10.2): no se mandan.
  */
 export function toCreateBody(v: ProductFormValues): CreateProductBody {
   return {
     code: v.code,
     name: v.name,
     categoryId: Number(v.categoryId),
+    supplierId: v.supplierId ? Number(v.supplierId) : undefined,
+    cashOnly: v.cashOnly,
     cost: optional(v.cost),
     cashPrice: toNumber(v.cashPrice),
-    cardSurchargePct: optional(v.cardSurchargePct),
-    cardPrice: optional(v.cardPrice),
+    cardSurchargePct: v.cashOnly ? undefined : optional(v.cardSurchargePct),
+    cardPrice: v.cashOnly ? undefined : optional(v.cardPrice),
     promoPrice: optional(v.promoPrice),
     variants: v.variants.map(toVariantBody),
   }
@@ -100,19 +112,25 @@ type Dirty = Partial<Record<keyof ProductFormValues, unknown>>
 /**
  * Edición (§3.3.4): solo lo que la jefa cambió. Así, si cambia el efectivo o el % y no toca el
  * precio tarjeta, el backend lo recalcula. Costo y promo vacíos se mandan en `null` (se borran);
- * el precio tarjeta y el % vacíos no se mandan.
+ * el precio tarjeta y el % vacíos no se mandan. `supplierId` vacío se manda en `null` (se saca el
+ * proveedor). Con "solo contado" no se mandan precio tarjeta ni %; al volver a común, el backend los
+ * calcula con lo que venga o con el % del local (S4 §3.10.2, §8 #28).
  */
 export function toUpdateBody(v: ProductFormValues, dirty: Dirty): UpdateProductBody {
   const body: UpdateProductBody = {}
   if (dirty.code) body.code = v.code
   if (dirty.name) body.name = v.name
   if (dirty.categoryId) body.categoryId = Number(v.categoryId)
+  if (dirty.supplierId) body.supplierId = v.supplierId ? Number(v.supplierId) : null
+  if (dirty.cashOnly) body.cashOnly = v.cashOnly
   if (dirty.cost) body.cost = optional(v.cost) ?? null
   if (dirty.cashPrice) body.cashPrice = toNumber(v.cashPrice)
-  if (dirty.cardSurchargePct && v.cardSurchargePct.trim()) {
-    body.cardSurchargePct = toNumber(v.cardSurchargePct)
+  if (!v.cashOnly) {
+    const pct = optional(v.cardSurchargePct)
+    if (dirty.cardSurchargePct && pct !== undefined) body.cardSurchargePct = pct
+    const cardPrice = optional(v.cardPrice)
+    if (dirty.cardPrice && cardPrice !== undefined) body.cardPrice = cardPrice
   }
-  if (dirty.cardPrice && v.cardPrice.trim()) body.cardPrice = toNumber(v.cardPrice)
   if (dirty.promoPrice) body.promoPrice = optional(v.promoPrice) ?? null
   return body
 }

@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { ProductOwner } from '@/shared/api/catalog'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
+import { suppliersKey } from '@/shared/api/catalog'
 import { useStoreSettings } from '@/shared/api/settings'
 import { toInput } from '@/shared/lib/amount'
 import { money } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/utils'
 import { createProduct, updateProduct } from './api'
 import { cardPricePreview } from './card-price-preview'
 import { CategorySelect } from './CategorySelect'
@@ -20,6 +22,7 @@ import {
   valuesFrom,
   type ProductFormValues,
 } from './form'
+import { SupplierSelect } from './SupplierSelect'
 import { VariantsEditor } from './VariantsEditor'
 
 interface Props {
@@ -57,11 +60,12 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
   }, [defaultPct, form])
 
   // Vista previa del precio tarjeta (RF-17.1): sobre el efectivo, nunca sobre la promo (#9).
-  const [cashPrice, cardSurchargePct] = useWatch({
+  // Con "solo contado" no hay precio tarjeta (S4 §3.10.2): ni vista previa ni recálculo.
+  const [cashPrice, cardSurchargePct, cashOnly] = useWatch({
     control: form.control,
-    name: ['cashPrice', 'cardSurchargePct'],
+    name: ['cashPrice', 'cardSurchargePct', 'cashOnly'],
   })
-  const preview = cardPricePreview(cashPrice, cardSurchargePct)
+  const preview = cashOnly ? null : cardPricePreview(cashPrice, cardSurchargePct ?? '')
   const willRecalculate =
     editing &&
     (dirtyFields.cashPrice || dirtyFields.cardSurchargePct) &&
@@ -83,6 +87,11 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
       switch (apiErrorCode(error)) {
         case 'PRODUCT_CODE_TAKEN':
           form.setError('code', { message })
+          break
+        case 'SUPPLIER_NOT_FOUND':
+          // Lo dieron de baja o no existe: se recarga la lista (S4 §3.10.2).
+          form.setError('supplierId', { message })
+          void queryClient.invalidateQueries({ queryKey: suppliersKey })
           break
         case 'CATEGORY_NOT_FOUND':
           // La dieron de baja o no existe: se recarga la lista.
@@ -106,7 +115,7 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
   function moneyField(
     name: MoneyField,
     label: string,
-    extra: { placeholder?: string; hint?: string; list?: string } = {},
+    extra: { placeholder?: string; hint?: string; list?: string; disabled?: boolean } = {},
   ) {
     const id = `product-${name}`
     const error = errors[name]?.message
@@ -117,9 +126,9 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
           autoComplete="off"
           placeholder={extra.placeholder}
           list={extra.list}
-          className={inputClass}
+          className={cn(inputClass, 'disabled:opacity-50')}
           {...describedBy(id, error)}
-          {...form.register(name)}
+          {...form.register(name, { disabled: extra.disabled })}
         />
       </Field>
     )
@@ -183,6 +192,28 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
         )}
       />
 
+      <Controller
+        control={form.control}
+        name="supplierId"
+        render={({ field }) => (
+          <SupplierSelect
+            value={field.value}
+            onChange={(id) => field.onChange(id)}
+            error={errors.supplierId?.message}
+          />
+        )}
+      />
+
+      {/* "Solo contado" (HU-29): sin precio tarjeta ni recargo; no se cobra con crédito. */}
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold text-brand-ink">
+        <input
+          type="checkbox"
+          className="size-5 accent-brand-dark"
+          {...form.register('cashOnly')}
+        />
+        Solo contado (sin crédito)
+      </label>
+
       <div className="flex flex-wrap gap-3">
         {moneyField('cost', 'Costo')}
         {moneyField('cashPrice', 'Efectivo')}
@@ -196,18 +227,24 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
           'Recargo tarjeta (%)',
           // En la edición vaciarlo no cambia nada, así que no lleva esa ayuda.
           editing
-            ? { list: 'surcharge-suggestions' }
-            : { placeholder: 'Vacío = el del local', list: 'surcharge-suggestions' },
+            ? { list: 'surcharge-suggestions', disabled: cashOnly }
+            : {
+                placeholder: 'Vacío = el del local',
+                list: 'surcharge-suggestions',
+                disabled: cashOnly,
+              },
         )}
         {moneyField(
           'cardPrice',
           'Precio tarjeta (opcional)',
-          editing
-            ? { hint: willRecalculate ? `Al guardar se recalcula: ${money(preview)}` : undefined }
-            : {
-                placeholder: preview === null ? undefined : money(preview),
-                hint: 'Si lo dejás vacío, se calcula solo',
-              },
+          cashOnly
+            ? { disabled: true }
+            : editing
+              ? { hint: willRecalculate ? `Al guardar se recalcula: ${money(preview)}` : undefined }
+              : {
+                  placeholder: preview === null ? undefined : money(preview),
+                  hint: 'Si lo dejás vacío, se calcula solo',
+                },
         )}
         <datalist id="surcharge-suggestions">
           {SURCHARGE_SUGGESTIONS.map((pct) => (

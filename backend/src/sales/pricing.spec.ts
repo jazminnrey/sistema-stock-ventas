@@ -1,5 +1,6 @@
 import { PaymentMethod, Prisma, PriceList } from '@prisma/client';
 import {
+  cashOnlyWithCard,
   installmentAmount,
   priceListFor,
   sum,
@@ -82,5 +83,54 @@ describe('installmentAmount', () => {
     expect(installmentAmount(d(20000), 3).toString()).toBe('6667'); // 6666,67
     expect(installmentAmount(d(9), 6).toString()).toBe('2'); // 1,50
     expect(installmentAmount(d('1234.5'), 3).toString()).toBe('412'); // 411,50
+  });
+});
+
+describe('"solo contado" (contrato S4 §3.10.3, HU-29)', () => {
+  // Datos ficticios, con los montos del ejemplo del plan (CB104-01: $3.500 cada una, 2 por $7.000).
+  const oferta = {
+    cashPrice: d(4000),
+    cardPrice: null,
+    promoPrice: d(3500),
+    cashOnly: true,
+    productName: 'Oferta liquidación',
+  };
+  const comun = { cashOnly: false, productName: 'Remera' };
+
+  it('CA-29.5: la promo se cobra igual que en las demás', () => {
+    const unit = unitPriceFor(oferta, PriceList.CASH);
+    expect(unit.toString()).toBe('3500');
+    expect(unit.mul(2).toString()).toBe('7000');
+  });
+
+  it('sin promo cobra el efectivo', () => {
+    expect(
+      unitPriceFor({ ...oferta, promoPrice: null }, PriceList.CASH).toString(),
+    ).toBe('4000');
+  });
+
+  it('a precio efectivo (efectivo, débito, transferencia o QR) se puede vender', () => {
+    expect(cashOnlyWithCard([comun, oferta], PriceList.CASH)).toBeNull();
+  });
+
+  it('a precio tarjeta sin prendas solo contado se puede vender', () => {
+    expect(cashOnlyWithCard([comun], PriceList.CARD)).toBeNull();
+  });
+
+  it('CA-29.4: con crédito, 400 CASH_ONLY_ITEM con la primera prenda solo contado', () => {
+    const error = cashOnlyWithCard(
+      [comun, oferta, { ...oferta, productName: 'Otra oferta' }],
+      PriceList.CARD,
+    );
+    expect(error?.getResponse()).toEqual({
+      statusCode: 400,
+      code: 'CASH_ONLY_ITEM',
+      message:
+        'Oferta liquidación es solo contado: no se puede cobrar con crédito',
+    });
+  });
+
+  it('a precio tarjeta sin precio tarjeta es un error del sistema', () => {
+    expect(() => unitPriceFor(oferta, PriceList.CARD)).toThrow();
   });
 });

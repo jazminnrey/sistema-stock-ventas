@@ -5,6 +5,10 @@ export interface CreateProductBody {
   code: string
   name: string
   categoryId: number
+  /** `null` o ausente = sin proveedor; en el PATCH, `null` lo saca (contrato S4 §3.10.2). */
+  supplierId?: number | null
+  /** "Solo contado": con `true` no se mandan `cardSurchargePct` ni `cardPrice` (S4 §3.10.2). */
+  cashOnly?: boolean
   cost?: number | null
   cashPrice: number
   cardSurchargePct?: number
@@ -23,13 +27,13 @@ export interface VariantBody {
   stock: number
 }
 
-/** Una fila del historial de precios (contrato S2 §2). */
+/** Una fila del historial de precios (contrato S2 §2; tarjeta y % en `null` si era solo contado, S4 §2). */
 export interface PriceHistoryRow {
   cost: number | null
   cashPrice: number
-  cardPrice: number
+  cardPrice: number | null
   promoPrice: number | null
-  cardSurchargePct: number
+  cardSurchargePct: number | null
   changedBy: { id: number; name: string }
   /** ISO UTC. */
   changedAt: string

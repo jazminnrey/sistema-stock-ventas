@@ -70,7 +70,14 @@ function HistoryCard({ row }: { row: PriceHistoryRow }) {
         <dd>{money(row.cashPrice)}</dd>
         <dt className="text-muted">Tarjeta</dt>
         <dd>
-          {money(row.cardPrice)} (+{percent(row.cardSurchargePct)}%)
+          {/* Sin precio tarjeta: la prenda era "solo contado" (HU-29, decisión de jazmin). */}
+          {row.cardPrice === null || row.cardSurchargePct === null ? (
+            'Solo contado'
+          ) : (
+            <>
+              {money(row.cardPrice)} (+{percent(row.cardSurchargePct)}%)
+            </>
+          )}
         </dd>
         <dt className="text-muted">Promo</dt>
         <dd>{row.promoPrice === null ? 'Sin promo' : money(row.promoPrice)}</dd>

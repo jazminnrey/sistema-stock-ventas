@@ -20,6 +20,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:import": "node --experimental-strip-types prisma/import-planilla.ts",
     "postinstall": "prisma generate",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json --runInBand"
   },
@@ -52,6 +53,7 @@
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "csv-parse": "^7.0.3",
     "jest": "^30.5.2",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.2",

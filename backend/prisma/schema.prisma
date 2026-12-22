@@ -31,6 +31,7 @@ enum SizeKind {
   LETTER   // XS, S, M, L, XL...
   NUMBER   // 36 a 60
   ONE_SIZE // talle único
+  UNASSIGNED // "Sin talle": solo el stock importado de la planilla (S4 §3.7)
 }
 
 /// Dónde se hizo la venta (RF-26). Córdoba descuenta del mismo stock.

@@ -4,7 +4,7 @@ import {
   type FieldErrors,
   type UseFormRegister,
 } from 'react-hook-form'
-import { useSizes } from '@/shared/api/catalog'
+import { selectableSizes, useSizes } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
 import { Field } from './Field'
 import { describedBy, errorClass, inputClass } from './styles'
@@ -14,7 +14,7 @@ interface Props {
   control: Control<ProductFormValues>
   register: UseFormRegister<ProductFormValues>
   errors: FieldErrors<ProductFormValues>['variants']
-  /** Error del servidor sobre las variantes (DUPLICATE_VARIANT, SIZE_NOT_FOUND). */
+  /** Error del servidor sobre las variantes (DUPLICATE_VARIANT, SIZE_NOT_FOUND, UNASSIGNED_SIZE_NOT_ALLOWED). */
   serverError: string | null
 }
 
@@ -45,7 +45,7 @@ export function VariantsEditor({ control, register, errors, serverError }: Props
                 {...register(`variants.${i}.sizeId`)}
               >
                 <option value="">{sizes.isPending ? 'Cargando…' : 'Elegí'}</option>
-                {sizes.data?.map((s) => (
+                {selectableSizes(sizes.data).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}
                   </option>

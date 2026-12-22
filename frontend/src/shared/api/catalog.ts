@@ -6,7 +6,8 @@ import { api } from './client'
  * talles, categorías y proveedores (S4 §3.10, HU-29).
  */
 
-export type SizeKind = 'LETTER' | 'NUMBER' | 'ONE_SIZE'
+/** `UNASSIGNED` = "Sin talle", solo para el stock importado de la planilla (S4 §3.7, HU-16). */
+export type SizeKind = 'LETTER' | 'NUMBER' | 'ONE_SIZE' | 'UNASSIGNED'
 
 export interface Size {
   id: number
@@ -71,6 +72,14 @@ export function useSizes() {
     // Los talles son los del seed: no cambian desde la app.
     staleTime: Infinity,
   })
+}
+
+/**
+ * Talles que se pueden elegir al cargar una prenda o un talle nuevo: todos menos "Sin talle", que es
+ * solo para el stock que vino de la planilla (S4 §3.7, CA-16.3). En Stock sí se filtra por él.
+ */
+export function selectableSizes(sizes: Size[] | undefined): Size[] {
+  return (sizes ?? []).filter((s) => s.kind !== 'UNASSIGNED')
 }
 
 export const suppliersKey = ['suppliers'] as const

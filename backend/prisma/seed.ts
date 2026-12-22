@@ -2,7 +2,8 @@
 // Es idempotente: se puede correr varias veces sin duplicar nada.
 //
 // - Configuración del local (recargo de tarjeta 35%, aviso de poco stock).
-// - Catálogo de talles: letras, números del 34 al 60 y talle único.
+// - Catálogo de talles: letras, números del 34 al 60, talle único y "Sin talle" (solo para la
+//   importación de la planilla, contrato S4 §3.7; también lo crea su migración).
 // - Usuaria jefa inicial (datos en el .env; la contraseña nunca se commitea).
 // - Con SEED_DEMO_DATA=true, empleada y prendas de prueba (solo desarrollo).
 import 'dotenv/config';
@@ -46,6 +47,7 @@ async function seedSizes() {
       kind: SizeKind.NUMBER,
       sortOrder: 100 + i,
     })),
+    { label: 'Sin talle', kind: SizeKind.UNASSIGNED, sortOrder: 1000 },
   ];
   for (const size of sizes) {
     await prisma.size.upsert({

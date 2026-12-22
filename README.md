@@ -49,6 +49,7 @@ Entrá con la usuaria jefa del seed. La pantalla de inicio muestra si el servido
 | backend | `npm run lint` | Linter (oxlint) |
 | backend | `npm run db:migrate -- --name algo` | Nueva migración después de cambiar `schema.prisma` |
 | backend | `npx prisma studio` | Ver y editar la base en el navegador |
+| backend | `npm run db:import -- --file <planilla.csv> --categories <categorias.csv> --user <usuario> [--skip <código>] [--apply]` | Importar la planilla una vez (HU-16, contrato S4 §3.8). Sin `--apply` solo muestra qué haría. Los CSV reales no van al repo |
 | frontend | `npm run lint` / `npm run build` | Linter y build |
 
 GitHub Actions corre lint, pruebas y build en cada Pull Request a `main`.

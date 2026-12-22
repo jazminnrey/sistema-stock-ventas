@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export interface SizeView {
   id: number;
   label: string;
-  kind: 'LETTER' | 'NUMBER' | 'ONE_SIZE';
+  kind: 'LETTER' | 'NUMBER' | 'ONE_SIZE' | 'UNASSIGNED';
   sortOrder: number;
 }
 
@@ -22,7 +22,7 @@ const CATEGORIES_LOCK_KEY = 2001;
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Los talles del seed, por `sortOrder`: Único, letras, números. */
+  /** Los talles del seed, por `sortOrder`: Único, letras, números y "Sin talle" al final (S4 §3.7). */
   listSizes(): Promise<SizeView[]> {
     return this.prisma.size.findMany({
       select: { id: true, label: true, kind: true, sortOrder: true },

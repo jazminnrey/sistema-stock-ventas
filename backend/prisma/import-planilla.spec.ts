@@ -104,7 +104,7 @@ describe('import-planilla', () => {
   });
 
   describe('readArgs', () => {
-    it('lee los argumentos y --skip repetido', () => {
+    it('lee --skip y --cash-only repetidos por separado', () => {
       expect(
         readArgs([
           '--file',
@@ -117,6 +117,10 @@ describe('import-planilla', () => {
           'CB105-05',
           '--skip',
           'CB01-01',
+          '--cash-only',
+          'CB88-11',
+          '--cash-only',
+          'CB88-12',
           '--apply',
         ]),
       ).toEqual({
@@ -124,6 +128,7 @@ describe('import-planilla', () => {
         categories: 'c.csv',
         user: 'maria',
         skip: ['CB105-05', 'CB01-01'],
+        cashOnly: ['CB88-11', 'CB88-12'],
         apply: true,
       });
     });

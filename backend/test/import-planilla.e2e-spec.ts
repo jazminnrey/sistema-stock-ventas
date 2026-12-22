@@ -58,6 +58,7 @@ describe('Importar la planilla (HU-16)', () => {
     categories: CATEGORIES,
     user: 'jefa',
     skip: [],
+    cashOnly: [],
     apply: false,
     ...extra,
   });
@@ -386,6 +387,38 @@ describe('Importar la planilla (HU-16)', () => {
       }
       // CA-16.2: el stock total importado es el de la planilla.
       expect(units).toBe(31);
+    });
+
+    it('--cash-only evita el recargo solo si falta tarjeta y conserva el historial', async () => {
+      const cashOnly = [' cb04-01 ', 'CB01-01', 'CB01-05', 'CB105-05'];
+      const args = options({ cashOnly, skip: ['CB105-05'] });
+      const before = await counts();
+      const preview = await runImport(prisma, args);
+      expect(await counts()).toEqual(before);
+      expect(preview.cashOnlyCodes).toEqual(['CB04-01', 'CB104-01']);
+      expect(preview.warnings.some((w) => w.row === 6)).toBe(false);
+
+      const saved = await runImport(prisma, { ...args, apply: true });
+      expect(saved).toEqual({ ...preview, applied: true });
+      const product = await prisma.product.findFirstOrThrow({
+        where: { code: 'CB04-01' },
+        include: { priceHistory: true, variants: true },
+      });
+      const prices = { cardPrice: null, cardSurchargePct: null };
+      expect(product).toMatchObject({
+        ...prices,
+        cashOnly: true,
+        priceHistory: [prices],
+        variants: [{ stock: 1 }],
+      });
+      expect(product.cashPrice.toString()).toBe('12150');
+      expect(product.promoPrice?.toString()).toBe('9600');
+      expect(product.priceHistory[0].promoPrice).toEqual(product.promoPrice);
+      const regular = await prisma.product.findFirstOrThrow({
+        where: { code: 'CB01-01' },
+      });
+      expect(regular.cashOnly).toBe(false);
+      expect(regular.cardPrice?.toString()).toBe('13500');
     });
 
     it('--skip saltea ese código y lo lista', async () => {

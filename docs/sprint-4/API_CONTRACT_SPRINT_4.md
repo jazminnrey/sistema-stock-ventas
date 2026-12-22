@@ -283,7 +283,7 @@ No es un endpoint: es un script del backend que se corre **una vez**, desde la P
 Neon, igual que el seed de María (`docs/PUBLICAR.md`).
 
 ```text
-npm run db:import -- --file <CSV de la planilla> --categories <CSV de categorías> --user <usuario> [--skip <código>]... [--apply]
+npm run db:import -- --file <CSV de la planilla> --categories <CSV de categorías> --user <usuario> [--skip <código>]... [--cash-only <código>]... [--apply]
 ```
 
 - Sin `--apply` no guarda nada: muestra qué haría. Con `--apply` guarda **todo en una transacción**: o entra todo
@@ -292,6 +292,11 @@ npm run db:import -- --file <CSV de la planilla> --categories <CSV de categoría
   está dada de baja o no es `OWNER`, termina con error y no guarda nada. En producción, `maria`; en local, el del
   seed (§8 #37).
 - `--skip` (opcional, se puede repetir): saltea ese código y lo lista (§8 #34).
+- `--cash-only` (opcional, se puede repetir): para cada código indicado sin precio tarjeta, importa la prenda
+  como solo contado, sin calcular recargo. Se compara en mayúsculas y sin espacios en los bordes, respetando
+  los guiones. Conserva el precio efectivo y la promo. Si la planilla ya tiene precio tarjeta, se respeta.
+  Se mantienen las exclusiones (incluido `--skip`) y la regla del grupo 104 (§8 #36). El informe lista los
+  códigos que entran como solo contado. La jefa puede habilitar crédito después (§3.10.2).
 - **Los dos archivos tienen datos reales: quedan fuera del repo.** Ni se commitean ni van a las pruebas; las
   pruebas usan un CSV ficticio.
 
@@ -318,7 +323,7 @@ app se crea en la misma transacción; si existe, sin importar mayúsculas, se us
 equivalencia; stock 0; sin precio efectivo; monto o cantidad que no se entiende; código repetido en la planilla o ya
 cargado en la app.
 
-**Avisos** (la fila entra igual): sin precio tarjeta (se calcula con 35%); promo mayor o igual al efectivo; costo
+**Avisos** (la fila entra igual): sin precio tarjeta cuando corresponde calcular el 35% (§8 #20); promo mayor o igual al efectivo; costo
 mayor que el efectivo o menor al 5%; recargo menor a 10% o mayor a 60%; proveedor que es solo un número (entra sin
 proveedor). Un recargo fuera de 0 a 200 saltea la fila, porque la base no lo acepta.
 
@@ -594,7 +599,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, 
 | 17 | Categoría | Sale del **grupo del código** (`CB01-…` y `CB-01-…` → grupo 01), con un CSV de equivalencias grupo → categoría que arma jazmin con la jefa (§9 P2). La columna CATEGORIA de la planilla va al nombre, no a la categoría | La columna CATEGORIA tiene 446 valores distintos ("REMERA", "REME MORLEY EMI"…): es más un nombre corto que una categoría. Hay unos 46 grupos |
 | 18 | Nombre | CATEGORIA + " " + DESCRIPCION, sin espacios dobles, como está escrito (hasta 120). Si falta la descripción, solo CATEGORIA | Las dos columnas juntas describen la prenda ("JEAN WID LEG NEGRO…") |
 | 19 | Sin precio | Las prendas sin precio efectivo ni tarjeta (23, 5 con stock) **no se importan**: la prueba las lista para que la jefa complete la planilla o las cargue a mano. Los precios siguen obligatorios | Hacerlos opcionales (como la rama vieja) obliga a cambiar ventas, stock y precios |
-| 20 | Precios | Salvo el grupo 104 (#36). Efectivo y tarjeta tal cual. `cardSurchargePct` = (tarjeta ÷ efectivo − 1) × 100, con 2 decimales. Sin precio tarjeta (10 prendas): efectivo × 1,35 redondeado a $10, con 35% (S2 #8). Promo vacía o 0: sin promo. Costo vacío o 0: sin costo (S2 #7). Avisa las promos mayores o iguales al efectivo | En la planilla el % varía (35, 33,3, 28…); así la prenda guarda el suyo |
+| 20 | Precios | Salvo solo contado (#36). Efectivo y tarjeta tal cual. `cardSurchargePct` = (tarjeta ÷ efectivo − 1) × 100, con 2 decimales. Sin precio tarjeta: efectivo × 1,35 redondeado a $10, con 35% (S2 #8). Promo vacía o 0: sin promo. Costo vacío o 0: sin costo (S2 #7). Avisa las promos mayores o iguales al efectivo | En la planilla el % varía (35, 33,3, 28…); así cada prenda guarda su recargo |
 | 21 | Stock | CANTIDAD vacía = 0. Con stock > 0: una variante "Sin talle", sin color, con ese stock y su movimiento `INITIAL_LOAD` ("Importado de la planilla"). Con stock 0 o vacío: la prenda no se importa y se lista (§9 P3, respondida por la clienta) | RF-15. Cuando vuelva a entrar una de esas prendas, la jefa la da de alta con sus talles |
 | 22 | Planilla vieja | **Opción B, elegida por jazmin (22/12/2026):** se importan temporada, artículo, cantidades y precio a una tabla y se muestran con búsqueda, como la demo (§3.9). Los números van como están; entran solo las filas con código CB y algún dato. La opción A (enlace de solo lectura en Google Drive) quedó descartada | RF-16 pide solo lectura; los nombres de clientas de la planilla no se copian (RNF-13). Aprobada |
 | 23 | Proveedor como tabla | **Aprobada por jazmin (21/12).** Tabla `suppliers` y `products.supplier_id` opcional | Para que el filtro no se parta por cómo se escribió el nombre. "Fuera de alcance" sigue igual: del proveedor solo se guarda el nombre (sin pedidos, pagos ni cuentas) |
@@ -610,7 +615,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, 
 | 33 | HU-29: precios por cantidad | **Aprobada por jazmin (21/12).** La jefa carga el total por cantidad (§3.11.2) | CB104-01: una sale $4.000 y 2 salen $7.000. Con la promo de hoy, una sola se cobraría $3.500 |
 | 34 | HU-16: 105-05 | Sin caso especial en el código. La clienta lo corrige en la planilla y entra como cualquier fila. Si el día de la carga no lo corrigió, se corre con `--skip CB105-05` y se carga después volviendo a correr el script | La planilla dice 10 unidades y la nota de al lado, 7 pantalones y 7 sacos: no hay que adivinar |
 | 35 | HU-16: PROVEEDOR | Nombre normalizado como la #25. Si existe, sin importar mayúsculas, se usa ese; si no, se crea en la misma transacción. Vacío o solo un número = sin proveedor. No se unifican nombres parecidos: se listan al final | Hay 138 nombres distintos, varios repetidos mal escritos ("FREDOM", "FREDON", "FREDPM"). La app todavía no edita proveedores: conviene corregirlos antes en la planilla |
-| 36 | HU-16: "solo contado" | Solo el **grupo 104** (ofertas): `cashOnly`, sin precio tarjeta ni %, y **sin promo**. El 2 por $7.000 lo carga la jefa en la app cuando esté §3.11. Las demás filas sin precio tarjeta siguen la #20 (35%) | De las 10 filas sin precio tarjeta, solo CB104-01 es oferta. Las otras 9 son pantalones, sacos y una remera a los que les falta el dato |
+| 36 | HU-16: "solo contado" | El **grupo 104** (ofertas) entra siempre como `cashOnly` y **sin promo**. El 2 por $7.000 lo carga la jefa en la app (§3.11). También entran como `cashOnly` los códigos indicados con `--cash-only` que no tengan precio tarjeta, conservando su promo. En ambos casos, precio tarjeta y recargo quedan en `null`. Las demás filas sin precio tarjeta siguen la #20 (35%) | Decisión de jazmin: la jefa completará los precios de tarjeta de las ocho prendas seleccionadas desde la app. Los códigos reales quedan fuera del repo |
 | 37 | HU-16: usuaria | `--user` obligatorio, tiene que ser una `OWNER` activa | Elegir "la primera jefa" podría firmar con otra persona |
 | 38 | HU-16: categorías | Grupo sin equivalencia: la fila se saltea y se lista. Categoría que no está en la app: se crea. `NO IMPORTAR` para el grupo 12 | Los nombres ya los confirmó la clienta. Un grupo olvidado se ve en la prueba y se agrega al archivo |
 | 39 | HU-16: formato del CSV | Separador y montos como dice §3.8, con `csv-parse` | En la planilla hay formatos de moneda distintos y 2 precios escritos como texto ("$9600") |

@@ -12,6 +12,12 @@ export interface VariantView {
   status: StockStatus;
 }
 
+/** Llevando `quantity` unidades de la prenda se cobra `totalPrice` en total (contrato S4 §3.11.2). */
+export interface QuantityPriceView {
+  quantity: number;
+  totalPrice: number;
+}
+
 export interface ProductPublic {
   id: number;
   code: string;
@@ -25,6 +31,8 @@ export interface ProductPublic {
   /** `null` solo si `cashOnly`. */
   cardPrice: number | null;
   promoPrice: number | null;
+  /** De menor a mayor cantidad; `[]` si no tiene. */
+  quantityPrices: QuantityPriceView[];
   active: boolean;
   totalStock: number;
   variants: VariantView[];
@@ -40,6 +48,10 @@ export interface ProductOwner extends ProductPublic {
 export const productInclude = {
   category: { select: { id: true, name: true } },
   supplier: { select: { id: true, name: true } },
+  quantityPrices: {
+    select: { quantity: true, totalPrice: true },
+    orderBy: { quantity: 'asc' },
+  },
   variants: {
     include: { size: true },
     orderBy: [{ size: { sortOrder: 'asc' } }, { color: 'asc' }],
@@ -113,6 +125,10 @@ export function toProductView(
     cashPrice: money(product.cashPrice),
     cardPrice: moneyOrNull(product.cardPrice),
     promoPrice: moneyOrNull(product.promoPrice),
+    quantityPrices: product.quantityPrices.map((q) => ({
+      quantity: q.quantity,
+      totalPrice: money(q.totalPrice),
+    })),
     active: product.active,
     totalStock:
       totalStock ??

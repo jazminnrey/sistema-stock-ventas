@@ -3,7 +3,7 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useCreateSale, usePreview } from './api'
-import { creditText, METHOD_LABEL, sizeAndColor } from './labels'
+import { CASH_ONLY_METHODS, creditText, METHOD_LABEL, sizeAndColor } from './labels'
 import { fromApi, toApi, toCents } from './money-input'
 import { type PaymentRow, PaymentPicker } from './PaymentPicker'
 import { type CartLine, ProductPicker } from './ProductPicker'
@@ -111,6 +111,15 @@ export function NewSalePage() {
     )
   }
 
+  // El preview no recibe los medios: con débito o transferencia ya elegidos y una prenda "solo contado", se
+  // avisa acá para no enterarse recién al confirmar (HU-29, decisión de jazmin). Decide el backend. Con
+  // crédito no hace falta: el preview ya responde CASH_ONLY_ITEM.
+  const cashOnlyLine = cart.find((line) => line.cashOnly)
+  const cashOnlyNotice =
+    cashOnlyLine && !isCredit && rows.some((row) => !CASH_ONLY_METHODS.includes(row.method))
+      ? `${cashOnlyLine.productName} es solo contado: se paga con efectivo o QR`
+      : null
+
   const priceOf = (variantId: number) =>
     preview.data?.items.find((item) => item.variantId === variantId)
 
@@ -202,9 +211,16 @@ export function NewSalePage() {
                         </p>
                         <p className="text-sm text-muted">
                           Talle {sizeAndColor(line.sizeLabel, line.color)}
-                          {price && ` · ${money(price.unitPrice)} c/u`}
-                          {/* Con crédito se cobra el precio tarjeta, no la promo (§8 #3). */}
-                          {line.promo && !isCredit && ' (promo)'}
+                          {/* Con precios por cantidad, el total de la línea: el de cada una puede venir
+                              redondeado. Con crédito va el precio tarjeta (S4 §3.11.2), no la promo (§8 #3). */}
+                          {line.hasQuantityPrices && !isCredit ? (
+                            price && ` · ${money(price.lineTotal)} en total`
+                          ) : (
+                            <>
+                              {price && ` · ${money(price.unitPrice)} c/u`}
+                              {line.promo && !isCredit && ' (promo)'}
+                            </>
+                          )}
                         </p>
                       </div>
                       <button
@@ -233,8 +249,13 @@ export function NewSalePage() {
             }}
             installmentAmount={preview.data?.installmentAmount ?? null}
             totalCents={totalCents}
-            creditDisabled={cart.some((line) => line.cashOnly)}
+            cashOnly={cashOnlyLine !== undefined}
           />
+          {cashOnlyNotice && (
+            <p role="alert" className={alertClass}>
+              {cashOnlyNotice}
+            </p>
+          )}
 
           <div
             aria-live="polite"
@@ -283,7 +304,7 @@ export function NewSalePage() {
 
           {/* Si el resumen ya muestra el mismo problema (por ejemplo, otra vendió antes y ya no alcanza),
               no se repite acá. */}
-          {error && !preview.isError && (
+          {error && !preview.isError && error !== cashOnlyNotice && (
             <p role="alert" className={alertClass}>
               {error}
             </p>

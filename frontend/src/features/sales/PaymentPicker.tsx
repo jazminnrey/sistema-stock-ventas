@@ -1,6 +1,13 @@
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
-import { INSTALLMENTS, type Installments, installmentsText, METHOD_LABEL, METHODS } from './labels'
+import {
+  CASH_ONLY_METHODS,
+  INSTALLMENTS,
+  type Installments,
+  installmentsText,
+  METHOD_LABEL,
+  METHODS,
+} from './labels'
 import { amountError, toCents, toField } from './money-input'
 import { field, optionClass, secondaryButton } from './styles'
 import type { PaymentMethod } from './types'
@@ -23,10 +30,10 @@ interface Props {
   /** Total de la venta en centavos, para completar "Lo que falta". `null` mientras no hay preview. */
   totalCents: bigint | null
   /**
-   * Hay una prenda "solo contado" en el carrito: "Crédito" se apaga (HU-29, decisión de jazmin). Igual lo
-   * decide el backend: si el crédito ya estaba elegido, el preview responde CASH_ONLY_ITEM.
+   * Hay una prenda "solo contado" en el carrito: se apagan todos menos Efectivo y QR (S4 §3.11.1). Un medio
+   * que ya estaba elegido no se cambia solo; igual lo decide el backend (CASH_ONLY_ITEM).
    */
-  creditDisabled?: boolean
+  cashOnly?: boolean
 }
 
 /**
@@ -38,16 +45,18 @@ export function PaymentPicker({
   onChange,
   installmentAmount,
   totalCents,
-  creditDisabled = false,
+  cashOnly = false,
 }: Props) {
   const mixed = rows.length > 1
   const update = (index: number, change: Partial<PaymentRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)))
   const used = rows.map((row) => row.method)
+  const isDisabled = (m: PaymentMethod) => cashOnly && !CASH_ONLY_METHODS.includes(m)
+  // Sin medios libres (por ejemplo, solo contado con efectivo y QR ya puestos) no se ofrece otro.
+  const nextMethod = METHODS.find((m) => !used.includes(m) && !isDisabled(m))
 
   function addRow() {
-    const method = METHODS.find((m) => !used.includes(m) && !(creditDisabled && m === 'CREDIT'))
-    if (method) onChange([...rows, { method, amount: '', installments: 1 }])
+    if (nextMethod) onChange([...rows, { method: nextMethod, amount: '', installments: 1 }])
   }
 
   /** Completa la fila con lo que falta cobrar, sin contar lo que ya tenía escrito. */
@@ -96,7 +105,7 @@ export function PaymentPicker({
               key={m}
               type="button"
               aria-pressed={row.method === m}
-              disabled={creditDisabled && m === 'CREDIT'}
+              disabled={isDisabled(m)}
               onClick={() => update(0, { method: m })}
               className={cn(optionClass(row.method === m), 'disabled:opacity-50')}
             >
@@ -130,11 +139,7 @@ export function PaymentPicker({
                   className={field}
                 >
                   {METHODS.filter((m) => m === row.method || !used.includes(m)).map((m) => (
-                    <option
-                      key={m}
-                      value={m}
-                      disabled={creditDisabled && m === 'CREDIT' && row.method !== m}
-                    >
+                    <option key={m} value={m} disabled={isDisabled(m) && row.method !== m}>
                       {METHOD_LABEL[m]}
                     </option>
                   ))}
@@ -189,7 +194,7 @@ export function PaymentPicker({
           </div>
         )
       })}
-      {rows.length < MAX_PAYMENTS && (
+      {rows.length < MAX_PAYMENTS && nextMethod && (
         <button type="button" onClick={addRow} className={secondaryButton}>
           Agregar otro medio
         </button>

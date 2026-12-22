@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsInt,
@@ -33,6 +34,19 @@ export const NotNullIfPresent = () =>
 /** Código: sin espacios en los bordes y en mayúsculas (§8 #1). */
 export const normalizeCode = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toUpperCase() : value;
+
+/** Cuánto se cobra en total por llevar `quantity` unidades de la prenda (contrato S4 §3.11.2). */
+export class QuantityPriceDto {
+  @IsInt()
+  @Min(2)
+  @Max(99)
+  quantity: number;
+
+  @IsNumber(MONEY)
+  @IsPositive()
+  @Max(MAX_AMOUNT)
+  totalPrice: number;
+}
 
 /** Contrato S2 §3.3.3. */
 export class CreateProductDto {
@@ -96,6 +110,14 @@ export class CreateProductDto {
   @IsPositive()
   @Max(MAX_AMOUNT)
   promoPrice?: number | null;
+
+  /** Precios por cantidad (contrato S4 §3.11.2): hasta 10, sin repetir la cantidad. */
+  @NotNullIfPresent()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => QuantityPriceDto)
+  quantityPrices?: QuantityPriceDto[];
 
   @NotNullIfPresent()
   @IsArray()

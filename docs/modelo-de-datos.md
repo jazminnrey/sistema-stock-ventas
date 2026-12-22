@@ -72,13 +72,14 @@ S4 §3.10.
   `card_surcharge_pct` quedan en `NULL` (las dos columnas pasaron a opcionales, también en
   `product_price_history`). CHECK: `cash_only = (card_price IS NULL)`, así una prenda común nunca queda
   sin precio tarjeta por error, y `(card_price IS NULL) = (card_surcharge_pct IS NULL)` en las dos tablas.
-- **Venta:** si alguna línea es `cash_only`, la venta no acepta pagos `CREDIT` (400 `CASH_ONLY_ITEM`). La clienta
-  contestó P5 (21/12): tampoco débito ni transferencia, solo efectivo o QR. Falta programarlo (S4 §3.11.1). Es
-  una regla del servicio, no de la base.
-- **Precios por cantidad (aprobado, falta programarlo; S4 §3.11.2):** tabla `product_quantity_prices`
+- **Venta:** si alguna línea es `cash_only`, la venta solo acepta pagos `CASH` y `QR` (400 `CASH_ONLY_ITEM`;
+  S4 §3.11.1). Es una regla del servicio, no de la base.
+- **Precios por cantidad (migración `precios_por_cantidad`; S4 §3.11.2):** tabla `product_quantity_prices`
   (`product_id`, `quantity`, `total_price`), única por prenda y cantidad, con CHECK `quantity >= 2` y
   `total_price > 0`. Se guarda el total y no el precio por unidad para que cierre exacto. `product_price_history`
-  suma `quantity_prices jsonb not null default '[]'`. El total de la venta pasa a ser la suma de `line_total`.
+  suma `quantity_prices jsonb not null default '[]'`, con la forma de la API
+  (`[{ "quantity": 2, "totalPrice": 7000 }]`). El total de la venta es la suma de `line_total`:
+  `unit_price` puede estar redondeado a 2 decimales.
 - **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
   `product_price_history`.
 

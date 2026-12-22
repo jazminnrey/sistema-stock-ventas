@@ -3,7 +3,10 @@ import { Prisma, SizeKind, StockMovementType, UserRole } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateProductDto } from './dto/create-product.dto.js';
+import type {
+  CreateProductDto,
+  QuantityPriceDto,
+} from './dto/create-product.dto.js';
 import type { ListProductsQuery } from './dto/list-products.query.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
 import { resolveCardPricing } from './pricing.js';
@@ -12,6 +15,7 @@ import {
   toProductView,
   type ProductOwner,
   type ProductPublic,
+  type QuantityPriceView,
 } from './product-view.js';
 
 /** Contrato S2 §2; precio tarjeta y % pueden ser `null` por "solo contado" (S4 §3.10.2). */
@@ -21,6 +25,8 @@ export interface PriceHistoryRow {
   cardPrice: number | null;
   promoPrice: number | null;
   cardSurchargePct: number | null;
+  /** Los que quedaron con ese cambio (S4 §3.11.2). */
+  quantityPrices: QuantityPriceView[];
   changedBy: { id: number; name: string };
   changedAt: string;
 }
@@ -95,6 +101,27 @@ function supplierNotFound(): ApiException {
     'No existe ese proveedor',
   );
 }
+
+/**
+ * Precios por cantidad del pedido, de menor a mayor (S4 §3.11.2). Una cantidad repetida: 400
+ * DUPLICATE_QUANTITY_PRICE.
+ */
+function sortedQuantityPrices(list: QuantityPriceDto[]): QuantityPriceView[] {
+  if (new Set(list.map((q) => q.quantity)).size !== list.length) {
+    throw new ApiException(
+      HttpStatus.BAD_REQUEST,
+      'DUPLICATE_QUANTITY_PRICE',
+      'Hay dos precios para la misma cantidad',
+    );
+  }
+  return list
+    .map(({ quantity, totalPrice }) => ({ quantity, totalPrice }))
+    .sort((a, b) => a.quantity - b.quantity);
+}
+
+/** Lo que se guarda en `product_price_history.quantity_prices`: igual que en la API. */
+const quantityPricesJson = (list: QuantityPriceView[]) =>
+  list.map(({ quantity, totalPrice }) => ({ quantity, totalPrice }));
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -273,6 +300,8 @@ export class ProductsService {
       );
     }
 
+    const quantityPrices = sortedQuantityPrices(dto.quantityPrices ?? []);
+
     try {
       const id = await this.prisma.$transaction(async (tx) => {
         const settings = await storeSettings(tx);
@@ -311,6 +340,7 @@ export class ProductsService {
             ...prices,
           },
         });
+        await this.saveQuantityPrices(tx, product.id, quantityPrices);
         for (const v of variants) {
           const variant = await tx.productVariant.create({
             data: { productId: product.id, ...v },
@@ -329,7 +359,12 @@ export class ProductsService {
           }
         }
         await tx.productPriceHistory.create({
-          data: { productId: product.id, ...prices, changedById: actor.id },
+          data: {
+            productId: product.id,
+            ...prices,
+            quantityPrices: quantityPricesJson(quantityPrices),
+            changedById: actor.id,
+          },
         });
         return product.id;
       });
@@ -344,6 +379,7 @@ export class ProductsService {
    * PATCH /products/:id (§3.3.4). No toca variantes ni stock. Si cambia el efectivo o el % y no
    * viene el precio tarjeta, se recalcula; cambiar solo la promo no lo recalcula (§8 #9). Si cambia
    * algún precio, el costo o el %, se agrega una fila al historial en la misma transacción.
+   * `quantityPrices` reemplaza la lista entera; si no viene, no cambia (S4 §3.11.2).
    * Proveedor y "solo contado": contrato S4 §3.10.2 (precio tarjeta en `resolveCardPricing`).
    */
   async update(
@@ -355,8 +391,13 @@ export class ProductsService {
       await this.prisma.$transaction(async (tx) => {
         // Una edición por prenda a la vez: el historial queda en orden.
         await tx.$queryRaw`SELECT id FROM products WHERE id = ${id} FOR UPDATE`;
-        const current = await tx.product.findUnique({ where: { id } });
+        const current = await tx.product.findUnique({
+          where: { id },
+          include: { quantityPrices: { orderBy: { quantity: 'asc' } } },
+        });
         if (!current) throw productNotFound();
+        const newQuantityPrices =
+          dto.quantityPrices && sortedQuantityPrices(dto.quantityPrices);
         if (dto.categoryId !== undefined) {
           await this.ensureActiveCategory(tx, dto.categoryId);
         }
@@ -403,9 +444,31 @@ export class ProductsService {
             ...prices,
           },
         });
+        const quantityPrices =
+          newQuantityPrices ??
+          current.quantityPrices.map((q) => ({
+            quantity: q.quantity,
+            totalPrice: q.totalPrice.toNumber(),
+          }));
+        const quantityPricesChanged =
+          quantityPrices.length !== current.quantityPrices.length ||
+          quantityPrices.some((q, i) => {
+            const old = current.quantityPrices[i];
+            return (
+              q.quantity !== old.quantity ||
+              !old.totalPrice.equals(q.totalPrice)
+            );
+          });
+        if (quantityPricesChanged) {
+          await tx.productQuantityPrice.deleteMany({
+            where: { productId: id },
+          });
+          await this.saveQuantityPrices(tx, id, quantityPrices);
+        }
         // Cambiar "solo contado" siempre cambia el precio tarjeta (pasa a null o deja de serlo): queda en el
         // historial. Cambiar solo el proveedor, no (S4 §3.10.2).
         const pricesChanged =
+          quantityPricesChanged ||
           !sameDecimal(prices.cost, current.cost) ||
           !sameDecimal(prices.cashPrice, current.cashPrice) ||
           !sameDecimal(prices.cardPrice, current.cardPrice) ||
@@ -413,7 +476,12 @@ export class ProductsService {
           !sameDecimal(prices.cardSurchargePct, current.cardSurchargePct);
         if (pricesChanged) {
           await tx.productPriceHistory.create({
-            data: { productId: id, ...prices, changedById: actor.id },
+            data: {
+              productId: id,
+              ...prices,
+              quantityPrices: quantityPricesJson(quantityPrices),
+              changedById: actor.id,
+            },
           });
         }
       });
@@ -445,6 +513,7 @@ export class ProductsService {
       cardPrice: numberOrNull(row.cardPrice),
       promoPrice: numberOrNull(row.promoPrice),
       cardSurchargePct: numberOrNull(row.cardSurchargePct),
+      quantityPrices: row.quantityPrices as unknown as QuantityPriceView[],
       changedBy: row.changedBy,
       changedAt: row.changedAt.toISOString(),
     }));
@@ -467,6 +536,21 @@ export class ProductsService {
     });
     if (count === 0) throw productNotFound();
     return (await this.findOne(id, UserRole.OWNER)) as ProductOwner;
+  }
+
+  private async saveQuantityPrices(
+    tx: Tx,
+    productId: number,
+    list: QuantityPriceView[],
+  ) {
+    if (list.length === 0) return;
+    await tx.productQuantityPrice.createMany({
+      data: list.map(({ quantity, totalPrice }) => ({
+        productId,
+        quantity,
+        totalPrice: decimal(totalPrice),
+      })),
+    });
   }
 
   private async ensureActiveCategory(tx: Tx, categoryId: number) {

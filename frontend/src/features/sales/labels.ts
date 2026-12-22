@@ -11,6 +11,9 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
 /** Medios de pago en el orden de la demo (sin vales: contrato S3 §8 #2). */
 export const METHODS: PaymentMethod[] = ['CASH', 'TRANSFER', 'QR', 'DEBIT', 'CREDIT']
 
+/** Con una prenda "solo contado" se paga solo con estos, solos o juntos (contrato S4 §3.11.1). */
+export const CASH_ONLY_METHODS: PaymentMethod[] = ['CASH', 'QR']
+
 /** Cuotas del crédito, todas al mismo precio tarjeta (contrato S3 §9 P1). */
 export const INSTALLMENTS = [1, 3, 6] as const
 export type Installments = (typeof INSTALLMENTS)[number]

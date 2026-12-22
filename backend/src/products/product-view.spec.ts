@@ -32,6 +32,7 @@ const product = {
   cashPrice: d(12000),
   cardPrice: d(16200),
   promoPrice: null,
+  quantityPrices: [{ quantity: 2, totalPrice: d(20000) }],
   cardSurchargePct: d(35),
   active: true,
   createdAt: new Date(),
@@ -77,6 +78,14 @@ describe('toProductView (RF-19)', () => {
       2,
     );
     expect(view).toMatchObject({ cost: null, promoPrice: null });
+  });
+});
+
+describe('toProductView con precios por cantidad (contrato S4 §3.11.2)', () => {
+  it.each([UserRole.OWNER, UserRole.EMPLOYEE])('a %s se los manda', (role) => {
+    expect(toProductView(product, role, 2).quantityPrices).toEqual([
+      { quantity: 2, totalPrice: 20000 },
+    ]);
   });
 });
 

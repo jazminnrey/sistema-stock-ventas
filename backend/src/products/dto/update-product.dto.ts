@@ -1,5 +1,7 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsInt,
   IsNotEmpty,
@@ -10,12 +12,14 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import {
   MAX_AMOUNT,
   MONEY,
   normalizeCode,
   NotNullIfPresent,
+  QuantityPriceDto,
 } from './create-product.dto.js';
 import { MAX_INT } from './variant-input.dto.js';
 
@@ -84,4 +88,12 @@ export class UpdateProductDto {
   @IsPositive()
   @Max(MAX_AMOUNT)
   promoPrice?: number | null;
+
+  /** Precios por cantidad (contrato S4 §3.11.2). Reemplaza la lista entera: `[]` los quita. */
+  @NotNullIfPresent()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => QuantityPriceDto)
+  quantityPrices?: QuantityPriceDto[];
 }

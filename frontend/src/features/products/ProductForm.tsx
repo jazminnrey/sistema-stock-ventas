@@ -22,6 +22,7 @@ import {
   valuesFrom,
   type ProductFormValues,
 } from './form'
+import { QuantityPricesEditor } from './QuantityPricesEditor'
 import { SupplierSelect } from './SupplierSelect'
 import { VariantsEditor } from './VariantsEditor'
 
@@ -50,6 +51,11 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
   })
   const { errors, dirtyFields } = form.formState
   const [variantsError, setVariantsError] = useState<string | null>(null)
+  const [quantityPricesError, setQuantityPricesError] = useState<string | null>(null)
+  // Los precios por cantidad guardados: se mandan solo si cambiaron.
+  const [savedQuantityPrices, setSavedQuantityPrices] = useState(
+    () => (product ? valuesFrom(product) : emptyProduct).quantityPrices,
+  )
 
   // En el alta, el % arranca con el del local (RF-17), como en el prototipo.
   const settings = useStoreSettings()
@@ -75,11 +81,15 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
   const save = useMutation({
     mutationFn: (values: ProductFormValues) =>
       product
-        ? updateProduct(product.id, toUpdateBody(values, dirtyFields))
+        ? updateProduct(product.id, toUpdateBody(values, dirtyFields, savedQuantityPrices))
         : createProduct(toCreateBody(values)),
     onSuccess: (saved) => {
       // Quedan cargados los valores que guardó el backend (por ejemplo, el precio tarjeta calculado).
-      if (editing) form.reset(valuesFrom(saved))
+      if (editing) {
+        const values = valuesFrom(saved)
+        form.reset(values)
+        setSavedQuantityPrices(values.quantityPrices)
+      }
       onSaved(saved)
     },
     onError: (error) => {
@@ -102,6 +112,9 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
         case 'SIZE_NOT_FOUND':
         case 'UNASSIGNED_SIZE_NOT_ALLOWED':
           setVariantsError(message)
+          break
+        case 'DUPLICATE_QUANTITY_PRICE':
+          setQuantityPricesError(message)
           break
         case 'VALIDATION_ERROR':
           form.setError('root', { message })
@@ -142,6 +155,7 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
       onSubmit={form.handleSubmit((values) => {
         onSubmitStart()
         setVariantsError(null)
+        setQuantityPricesError(null)
         save.mutate(values)
       })}
     >
@@ -205,14 +219,14 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
         )}
       />
 
-      {/* "Solo contado" (HU-29): sin precio tarjeta ni recargo; no se cobra con crédito. */}
+      {/* "Solo contado" (HU-29): sin precio tarjeta ni recargo; se paga con efectivo o QR. */}
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold text-brand-ink">
         <input
           type="checkbox"
           className="size-5 accent-brand-dark"
           {...form.register('cashOnly')}
         />
-        Solo contado (sin crédito)
+        Solo contado (solo efectivo o QR)
       </label>
 
       <div className="flex flex-wrap gap-3">
@@ -253,6 +267,14 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
           ))}
         </datalist>
       </div>
+
+      <QuantityPricesEditor
+        control={form.control}
+        register={form.register}
+        errors={errors.quantityPrices}
+        serverError={quantityPricesError}
+        cashOnly={cashOnly}
+      />
 
       {!editing && (
         <VariantsEditor

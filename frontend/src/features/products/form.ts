@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { amount, surchargePct, toInput, toNumber } from '@/shared/lib/amount'
-import type { ProductOwner } from '@/shared/api/catalog'
+import type { ProductOwner, QuantityPrice } from '@/shared/api/catalog'
 import type { CreateProductBody, UpdateProductBody, VariantBody } from './types'
 
 export const variantSchema = z.object({
@@ -11,6 +11,18 @@ export const variantSchema = z.object({
     .refine((v) => v.trim().length <= 30, 'El color puede tener hasta 30 caracteres'),
   stock: z.string().trim().regex(/^\d+$/, 'La cantidad tiene que ser un número entero, 0 o más'),
 })
+
+/** Precio por cantidad (contrato S4 §3.11.2). Si se repite una cantidad, lo dice el backend. */
+export const quantityPriceSchema = z.object({
+  quantity: z.string().refine((raw) => {
+    const value = raw.trim()
+    return /^\d+$/.test(value) && Number(value) >= 2 && Number(value) <= 99
+  }, 'La cantidad tiene que ser un entero de 2 a 99'),
+  totalPrice: amount({ required: 'Ingresá el total', positive: true }),
+})
+
+/** Hasta 10 por prenda (S4 §3.11.2). */
+export const MAX_QUANTITY_PRICES = 10
 
 export const productSchema = z.object({
   // El backend saca los espacios de los bordes y lo pasa a mayúsculas (§8 #1).
@@ -33,11 +45,15 @@ export const productSchema = z.object({
   cardSurchargePct: surchargePct().optional(),
   cardPrice: amount({ positive: true }).optional(),
   promoPrice: amount({ positive: true }),
+  quantityPrices: z.array(quantityPriceSchema),
   variants: z.array(variantSchema),
 })
 
 export type ProductFormValues = z.infer<typeof productSchema>
 export type VariantFormValues = z.infer<typeof variantSchema>
+export type QuantityPriceFormValues = z.infer<typeof quantityPriceSchema>
+
+export const emptyQuantityPrice: QuantityPriceFormValues = { quantity: '', totalPrice: '' }
 
 export const emptyVariant: VariantFormValues = {
   sizeId: '',
@@ -56,6 +72,7 @@ export const emptyProduct: ProductFormValues = {
   cardSurchargePct: '',
   cardPrice: '',
   promoPrice: '',
+  quantityPrices: [],
   variants: [],
 }
 
@@ -71,11 +88,18 @@ export function valuesFrom(product: ProductOwner): ProductFormValues {
     cardSurchargePct: toInput(product.cardSurchargePct),
     cardPrice: toInput(product.cardPrice),
     promoPrice: toInput(product.promoPrice),
+    quantityPrices: product.quantityPrices.map((q) => ({
+      quantity: String(q.quantity),
+      totalPrice: toInput(q.totalPrice),
+    })),
     variants: [],
   }
 }
 
 const optional = (value: string | undefined) => (value?.trim() ? toNumber(value) : undefined)
+
+const toQuantityPrices = (rows: QuantityPriceFormValues[]): QuantityPrice[] =>
+  rows.map((q) => ({ quantity: Number(q.quantity), totalPrice: toNumber(q.totalPrice) }))
 
 export function toVariantBody(v: VariantFormValues): VariantBody {
   const color = v.color.trim()
@@ -103,6 +127,7 @@ export function toCreateBody(v: ProductFormValues): CreateProductBody {
     cardSurchargePct: v.cashOnly ? undefined : optional(v.cardSurchargePct),
     cardPrice: v.cashOnly ? undefined : optional(v.cardPrice),
     promoPrice: optional(v.promoPrice),
+    quantityPrices: toQuantityPrices(v.quantityPrices),
     variants: v.variants.map(toVariantBody),
   }
 }
@@ -114,9 +139,14 @@ type Dirty = Partial<Record<keyof ProductFormValues, unknown>>
  * precio tarjeta, el backend lo recalcula. Costo y promo vacíos se mandan en `null` (se borran);
  * el precio tarjeta y el % vacíos no se mandan. `supplierId` vacío se manda en `null` (se saca el
  * proveedor). Con "solo contado" no se mandan precio tarjeta ni %; al volver a común, el backend los
- * calcula con lo que venga o con el % del local (S4 §3.10.2, §8 #28).
+ * calcula con lo que venga o con el % del local (S4 §3.10.2, §8 #28). Los precios por cantidad van con la
+ * lista entera, y solo si son distintos de `savedQuantityPrices`, los guardados (S4 §3.11.2).
  */
-export function toUpdateBody(v: ProductFormValues, dirty: Dirty): UpdateProductBody {
+export function toUpdateBody(
+  v: ProductFormValues,
+  dirty: Dirty,
+  savedQuantityPrices: QuantityPriceFormValues[],
+): UpdateProductBody {
   const body: UpdateProductBody = {}
   if (dirty.code) body.code = v.code
   if (dirty.name) body.name = v.name
@@ -132,5 +162,9 @@ export function toUpdateBody(v: ProductFormValues, dirty: Dirty): UpdateProductB
     if (dirty.cardPrice && cardPrice !== undefined) body.cardPrice = cardPrice
   }
   if (dirty.promoPrice) body.promoPrice = optional(v.promoPrice) ?? null
+  const quantityPrices = toQuantityPrices(v.quantityPrices)
+  if (JSON.stringify(quantityPrices) !== JSON.stringify(toQuantityPrices(savedQuantityPrices))) {
+    body.quantityPrices = quantityPrices
+  }
   return body
 }

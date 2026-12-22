@@ -36,6 +36,7 @@ export type ErrorCode =
   | 'SUPPLIER_NAME_TAKEN'
   | 'SUPPLIER_NOT_FOUND'
   | 'CASH_ONLY_ITEM'
+  | 'DUPLICATE_QUANTITY_PRICE'
   | 'UNASSIGNED_SIZE_NOT_ALLOWED';
 
 /** Cuerpo de todo error de la API (contrato S1 §5). */

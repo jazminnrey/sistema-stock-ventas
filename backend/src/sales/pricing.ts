@@ -23,7 +23,7 @@ export function unitPriceFor(
     case PriceList.CASH:
       return product.promoPrice ?? product.cashPrice;
     case PriceList.CARD:
-      // cashOnlyWithCard lo frena antes; si llega acá, es un error del sistema, no del pedido.
+      // cashOnlyError lo frena antes; si llega acá, es un error del sistema, no del pedido.
       if (product.cardPrice === null) {
         throw new Error('Prenda solo contado con precio tarjeta');
       }
@@ -61,21 +61,129 @@ export function installmentAmount(
     .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP);
 }
 
+/** Medios que acepta una venta con alguna prenda "solo contado" (contrato S4 §3.11.1, CA-29.4). */
+const CASH_ONLY_METHODS: PaymentMethod[] = [
+  PaymentMethod.CASH,
+  PaymentMethod.QR,
+];
+
+/** Si todos los pagos son en efectivo o QR, solos o combinados. */
+export function acceptsCashOnly(
+  payments: { method: PaymentMethod }[],
+): boolean {
+  return payments.every((p) => CASH_ONLY_METHODS.includes(p.method));
+}
+
 /**
- * Contrato S4 §3.10.3 (CA-29.4): una venta o un preview a precio tarjeta (es decir, con crédito) no puede
- * llevar prendas "solo contado". Devuelve el 400 CASH_ONLY_ITEM con la primera, en el orden de las líneas,
- * o `null` si se puede seguir. Débito, transferencia, QR y efectivo se aceptan (§8 #31, P5 abierta).
+ * 400 CASH_ONLY_ITEM con la primera prenda "solo contado", en el orden de las líneas, o `null` si no hay
+ * ninguna. Se usa cuando los medios (o la lista del preview) no la aceptan.
  */
-export function cashOnlyWithCard(
+export function cashOnlyError(
   lines: { cashOnly: boolean; productName: string }[],
-  priceList: PriceList,
 ): ApiException | null {
-  if (priceList !== PriceList.CARD) return null;
   const line = lines.find((l) => l.cashOnly);
   if (!line) return null;
   return new ApiException(
     HttpStatus.BAD_REQUEST,
     'CASH_ONLY_ITEM',
-    `${line.productName} es solo contado: no se puede cobrar con crédito`,
+    `${line.productName} es solo contado: se paga con efectivo o QR`,
   );
+}
+
+/** "Llevando `quantity` unidades de la prenda, `totalPrice` en total" (contrato S4 §3.11.2). */
+export interface QuantityPrice {
+  quantity: number;
+  totalPrice: Prisma.Decimal;
+}
+
+/**
+ * Total de `quantity` unidades de una prenda (§3.11.2): si esa cantidad exacta está cargada, su precio; si
+ * no, la combinación más barata entre las cargadas (se pueden repetir) y unidades sueltas.
+ */
+export function quantityTotal(
+  quantity: number,
+  unitPrice: Prisma.Decimal,
+  quantityPrices: QuantityPrice[],
+): Prisma.Decimal {
+  const exact = quantityPrices.find((q) => q.quantity === quantity);
+  if (exact) return exact.totalPrice;
+  // best[n] = lo más barato para n unidades.
+  const best = [new Prisma.Decimal(0)];
+  for (let n = 1; n <= quantity; n++) {
+    best[n] = best[n - 1].add(unitPrice);
+    for (const q of quantityPrices) {
+      if (q.quantity > n) continue;
+      const total = best[n - q.quantity].add(q.totalPrice);
+      if (total.lessThan(best[n])) best[n] = total;
+    }
+  }
+  return best[quantity];
+}
+
+/**
+ * Reparte el total de una prenda entre sus líneas según la cantidad de cada una, redondeando hacia abajo a
+ * pesos; la última lleva lo que falta, así la suma da exacto (§3.11.2).
+ */
+export function splitTotal(
+  total: Prisma.Decimal,
+  quantities: number[],
+): Prisma.Decimal[] {
+  const units = quantities.reduce((acc, q) => acc + q, 0);
+  const parts = quantities
+    .slice(0, -1)
+    .map((q) =>
+      total.mul(q).div(units).toDecimalPlaces(0, Prisma.Decimal.ROUND_DOWN),
+    );
+  return [...parts, total.sub(sum(parts))];
+}
+
+/** Una línea a cobrar: la cantidad y los precios de su prenda. */
+interface PriceableLine {
+  quantity: number;
+  variant: ProductPrices & {
+    productId: number;
+    quantityPrices: QuantityPrice[];
+  };
+}
+
+/**
+ * Precio de cada línea, en el mismo orden. Los precios por cantidad son solo de la lista `CASH` y suman las
+ * unidades de la prenda en toda la venta, sin importar talle ni color (§3.11.2). Con ellos, `unitPrice` es
+ * `lineTotal` ÷ cantidad, con 2 decimales; sin ellos, `lineTotal` es `unitPrice` × cantidad.
+ */
+export function priceItems<T extends PriceableLine>(
+  lines: T[],
+  priceList: PriceList,
+): (T & { unitPrice: Prisma.Decimal; lineTotal: Prisma.Decimal })[] {
+  const byProduct = new Map<number, T[]>();
+  if (priceList === PriceList.CASH) {
+    for (const line of lines) {
+      const { productId, quantityPrices } = line.variant;
+      if (quantityPrices.length === 0) continue;
+      byProduct.set(productId, [...(byProduct.get(productId) ?? []), line]);
+    }
+  }
+  const lineTotals = new Map<T, Prisma.Decimal>();
+  for (const group of byProduct.values()) {
+    const { variant } = group[0];
+    const quantities = group.map((l) => l.quantity);
+    const total = quantityTotal(
+      quantities.reduce((acc, q) => acc + q, 0),
+      unitPriceFor(variant, priceList),
+      variant.quantityPrices,
+    );
+    const parts = splitTotal(total, quantities);
+    group.forEach((line, i) => lineTotals.set(line, parts[i]));
+  }
+  return lines.map((line) => {
+    const lineTotal = lineTotals.get(line);
+    if (lineTotal === undefined) {
+      const unitPrice = unitPriceFor(line.variant, priceList);
+      return { ...line, unitPrice, lineTotal: unitPrice.mul(line.quantity) };
+    }
+    const unitPrice = lineTotal
+      .div(line.quantity)
+      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    return { ...line, unitPrice, lineTotal };
+  });
 }

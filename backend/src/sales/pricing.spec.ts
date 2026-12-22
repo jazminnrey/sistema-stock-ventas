@@ -1,8 +1,12 @@
 import { PaymentMethod, Prisma, PriceList } from '@prisma/client';
 import {
-  cashOnlyWithCard,
+  acceptsCashOnly,
+  cashOnlyError,
   installmentAmount,
+  priceItems,
   priceListFor,
+  quantityTotal,
+  splitTotal,
   sum,
   unitPriceFor,
 } from './pricing.js';
@@ -86,7 +90,7 @@ describe('installmentAmount', () => {
   });
 });
 
-describe('"solo contado" (contrato S4 §3.10.3, HU-29)', () => {
+describe('"solo contado" (contrato S4 §3.10.3 y §3.11.1, HU-29)', () => {
   // Datos ficticios, con los montos del ejemplo del plan (CB104-01: $3.500 cada una, 2 por $7.000).
   const oferta = {
     cashPrice: d(4000),
@@ -109,28 +113,146 @@ describe('"solo contado" (contrato S4 §3.10.3, HU-29)', () => {
     ).toBe('4000');
   });
 
-  it('a precio efectivo (efectivo, débito, transferencia o QR) se puede vender', () => {
-    expect(cashOnlyWithCard([comun, oferta], PriceList.CASH)).toBeNull();
-  });
-
-  it('a precio tarjeta sin prendas solo contado se puede vender', () => {
-    expect(cashOnlyWithCard([comun], PriceList.CARD)).toBeNull();
-  });
-
-  it('CA-29.4: con crédito, 400 CASH_ONLY_ITEM con la primera prenda solo contado', () => {
-    const error = cashOnlyWithCard(
-      [comun, oferta, { ...oferta, productName: 'Otra oferta' }],
-      PriceList.CARD,
+  it.each<[PaymentMethod[], boolean]>([
+    [['CASH'], true],
+    [['QR'], true],
+    [['CASH', 'QR'], true],
+    [['DEBIT'], false],
+    [['CREDIT'], false],
+    [['TRANSFER'], false],
+    [['CASH', 'DEBIT'], false],
+    [['QR', 'TRANSFER'], false],
+  ])('CA-29.4: pagar con %j se acepta: %s', (methods, expected) => {
+    expect(acceptsCashOnly(methods.map((method) => ({ method })))).toBe(
+      expected,
     );
+  });
+
+  it('sin prendas solo contado no hay error', () => {
+    expect(cashOnlyError([comun])).toBeNull();
+  });
+
+  it('CA-29.4: 400 CASH_ONLY_ITEM con la primera prenda solo contado', () => {
+    const error = cashOnlyError([
+      comun,
+      oferta,
+      { ...oferta, productName: 'Otra oferta' },
+    ]);
     expect(error?.getResponse()).toEqual({
       statusCode: 400,
       code: 'CASH_ONLY_ITEM',
-      message:
-        'Oferta liquidación es solo contado: no se puede cobrar con crédito',
+      message: 'Oferta liquidación es solo contado: se paga con efectivo o QR',
     });
   });
 
   it('a precio tarjeta sin precio tarjeta es un error del sistema', () => {
     expect(() => unitPriceFor(oferta, PriceList.CARD)).toThrow();
+  });
+});
+
+describe('precios por cantidad (contrato S4 §3.11.2, HU-29)', () => {
+  const por = (quantity: number, totalPrice: number) => ({
+    quantity,
+    totalPrice: d(totalPrice),
+  });
+
+  it.each([
+    [1, 4000],
+    [2, 7000],
+    [3, 11000],
+    [4, 14000],
+    [5, 18000],
+  ])(
+    'CA-29.6: a $4.000 y 2 por $7.000, llevar %i sale %i',
+    (quantity, total) => {
+      expect(quantityTotal(quantity, d(4000), [por(2, 7000)]).toNumber()).toBe(
+        total,
+      );
+    },
+  );
+
+  it('la cantidad exacta manda, aunque otra combinación sea más barata', () => {
+    const list = [por(2, 7000), por(3, 11500)];
+    expect(quantityTotal(3, d(4000), list).toNumber()).toBe(11500);
+  });
+
+  it('elige la combinación más barata, no la que usa la cantidad más grande', () => {
+    // 6 = 3 + 3 ($18.000) y no 5 + 1 ($19.500) ni 2 + 2 + 2 ($21.000).
+    const list = [por(2, 7000), por(3, 9000), por(5, 15500)];
+    expect(quantityTotal(6, d(4000), list).toNumber()).toBe(18000);
+  });
+
+  it('un precio por cantidad más caro que las sueltas no entra en la combinación', () => {
+    expect(quantityTotal(3, d(4000), [por(2, 9000)]).toNumber()).toBe(12000);
+  });
+
+  it('reparte hacia abajo a pesos y la última línea lleva lo que falta', () => {
+    const parts = splitTotal(d(10000), [1, 1, 1]);
+    expect(parts.map((p) => p.toNumber())).toEqual([3333, 3333, 3334]);
+    expect(splitTotal(d('7000.50'), [2, 1]).map(String)).toEqual([
+      '4667',
+      '2333.5',
+    ]);
+  });
+
+  const variant = (productId: number, quantityPrices = [por(2, 7000)]) => ({
+    productId,
+    cashPrice: d(4000),
+    cardPrice: d(5400),
+    promoPrice: null,
+    quantityPrices,
+  });
+  const priced = (
+    lines: Parameters<typeof priceItems>[0],
+    list: PriceList = PriceList.CASH,
+  ) =>
+    priceItems(lines, list).map((l) => [
+      l.unitPrice.toNumber(),
+      l.lineTotal.toNumber(),
+    ]);
+
+  it('CA-29.6: suma las líneas de la misma prenda y no mezcla prendas distintas', () => {
+    expect(
+      priced([
+        { quantity: 1, variant: variant(1) },
+        { quantity: 1, variant: variant(2) },
+        { quantity: 1, variant: variant(1) },
+      ]),
+    ).toEqual([
+      [3500, 3500],
+      [4000, 4000],
+      [3500, 3500],
+    ]);
+  });
+
+  it('unitPrice es lineTotal ÷ cantidad, con 2 decimales', () => {
+    expect(priced([{ quantity: 3, variant: variant(1) }])).toEqual([
+      [3666.67, 11000],
+    ]);
+  });
+
+  it('las unidades sueltas van a la promo si tiene', () => {
+    const conPromo = { ...variant(1), promoPrice: d(3800) };
+    expect(priced([{ quantity: 3, variant: conPromo }])).toEqual([
+      [3600, 10800],
+    ]);
+  });
+
+  it('CA-29.7: a precio tarjeta no se miran', () => {
+    expect(
+      priced([{ quantity: 2, variant: variant(1) }], PriceList.CARD),
+    ).toEqual([[5400, 10800]]);
+  });
+
+  it('CA-29.5: sin precios por cantidad, como siempre', () => {
+    expect(
+      priced([
+        { quantity: 2, variant: variant(1, []) },
+        { quantity: 1, variant: variant(1, []) },
+      ]),
+    ).toEqual([
+      [4000, 8000],
+      [4000, 4000],
+    ]);
   });
 });

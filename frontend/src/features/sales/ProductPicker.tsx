@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Variant } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
-import { money } from '@/shared/lib/format'
+import { money, quantityPricesText } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useProduct, useProductSearch } from './api'
 import { sizeAndColor } from './labels'
@@ -15,8 +15,10 @@ export interface CartLine {
   sizeLabel: string
   color: string
   promo: boolean
-  /** "Solo contado": con ella en el carrito no se ofrece crédito (HU-29, decisión de jazmin). */
+  /** "Solo contado": con ella en el carrito solo se ofrecen efectivo y QR (S4 §3.11.1). */
   cashOnly: boolean
+  /** Tiene precios por cantidad: el carrito muestra el total de la línea (HU-29, decisión de jazmin). */
+  hasQuantityPrices: boolean
 }
 
 interface Props {
@@ -85,6 +87,7 @@ export function ProductPicker({ cart, onAdd }: Props) {
       color: selected.color,
       promo: product.data.promoPrice !== null,
       cashOnly: product.data.cashOnly,
+      hasQuantityPrices: product.data.quantityPrices.length > 0,
     })
     setQuantity('1')
     setError(null)
@@ -174,6 +177,11 @@ export function ProductPicker({ cart, onAdd }: Props) {
                       ? `${money(product.data.promoPrice)} (promo)`
                       : money(product.data.cashPrice)}
                   </p>
+                  {product.data.quantityPrices.length > 0 && (
+                    <p className="text-sm text-muted">
+                      {quantityPricesText(product.data.quantityPrices)}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

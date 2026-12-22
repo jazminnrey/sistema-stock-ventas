@@ -6,8 +6,8 @@ planilla y la planilla vieja.
 
 > **Borrador.** Todo lo que el plan no define está en la §8 como *propuesta*: **no está aprobado** hasta que
 > jazmin lo apruebe. Lo que depende de la clienta está en la §9. Una regla
-> *propuesta* no se programa sin preguntar. **Excepción:** HU-29 (§3.10 y decisiones #23 a #31) está aprobada
-> por jazmin desde el 21/12/2026.
+> *propuesta* no se programa sin preguntar. **Excepción:** están aprobadas por jazmin desde el
+> 21/12/2026 HU-29 (§3.10, §3.11 y decisiones #23 a #33) y HU-16 (§3.7, §3.8 y decisiones #14 a #21 y #34 a #40).
 
 **Fuente de verdad del backend y del frontend** para todo lo de este sprint. Lo anterior sigue vigente:
 
@@ -275,7 +275,7 @@ Orden y textos (aprobados por jazmin en HU-13):
   Sin talle es solo para el stock que vino de la planilla". El formulario de prendas no lo ofrece.
 - Una variante "Sin talle" se vende, se ajusta, se anula y se da de baja (con stock 0) como cualquier otra.
 
-### 3.8 Importar la planilla (HU-16; RF-15) — §8 #15 a #21
+### 3.8 Importar la planilla (HU-16; RF-15) — §8 #15 a #21 y #34 a #40
 
 No es un endpoint: es un script del backend que se corre **una vez**, desde la PC de jazmin contra la base de
 Neon, igual que el seed de María (`docs/PUBLICAR.md`).
@@ -523,8 +523,8 @@ Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAIL
 
 Ninguna sale del plan: las propone este borrador. **Ninguna está aprobada** hasta que jazmin lo diga. Mismo
 número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, de HU-29, están
-**aprobadas por jazmin (21/12/2026)**, igual que las #32 y #33. Las #14 a #21 y #34 a #40, de HU-16, esperan su
-respuesta (§9 J8).
+**aprobadas por jazmin (21/12/2026)**, igual que las #32 y #33. También las #14 a #21 y
+#34 a #40, de HU-16 (§9 J8).
 
 | # | Tema | Propuesta | Por qué |
 |---|---|---|---|
@@ -584,7 +584,7 @@ respuesta (§9 J8).
 | J5 | El menú pasa a 8 pestañas. En el celular, ¿se deja la barra que se desliza o va un menú desplegable? (HU-15) | Dejar la barra. **Respondida por jazmin (20/12/2026): se deja la barra que se desliza** |
 | J6 | ¿Se borra la rama `feature/HU-25-importar-planilla`? (§6) | Sí, al terminar HU-16 |
 | J7 | ¿Aprobás las decisiones #24 a #30 de HU-29? ¿El Excel de prendas suma la columna "Proveedor"? (#30) | Aprobarlas; la columna, después. **Respondida por jazmin (21/12/2026): aprobadas, sin columna nueva** |
-| J8 | HU-16: ¿aprobás las decisiones #14 a #21 y #34 a #40? | Sí |
+| J8 | HU-16: ¿aprobás las decisiones #14 a #21 y #34 a #40? **Respondida (21/12):** aprobadas. Primero HU-16, después §3.11 | — |
 
 ### 9.2 Para la clienta
 

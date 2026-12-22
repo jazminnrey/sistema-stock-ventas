@@ -21,7 +21,8 @@ del día", `id="v-caja"`, solo la parte de ventas y "Por forma de pago"; "Ventas
 > **Borrador v1 (17/12/2026).** Los criterios de aceptación (CA) salen del texto de los RF. Lo que el plan no
 > define está **propuesto** en la sección 2 (y en el contrato, §8): **no está aprobado** hasta que jazmin lo
 > diga. Las preguntas abiertas están en la sección 3. `/historia` frena si un criterio depende de algo sin
-> aprobar.
+> aprobar. **Excepción:** HU-29 y HU-16 están aprobadas por jazmin desde el 21/12/2026 (contrato, §8 #14 a #21 y
+> #23 a #40).
 
 **Jira:** CB Sprint 4 (fechas a confirmar, §3 J2). HU-12 = CB-14, HU-13 = CB-15, HU-14 = CB-16, HU-15 = CB-17,
 HU-16 = CB-18, HU-17 = CB-19. Subtareas por operación (sección 4): RF-13 = CB-64, RF-14 = CB-65, RF-27 =
@@ -39,7 +40,7 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-13 | frontend | jazmin | `feature/HU-13-historial-ventas` | `frontend/src/features/sales/`, `frontend/src/features/stock/` (botón exportar) | Hecho (PR #23) |
 | HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho (PR #24) |
 | HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
-| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer (contrato §3.8, decisiones #34 a #40) |
+| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer. Contrato aprobado el 21/12: §3.7, §3.8, decisiones #14 a #21 y #34 a #40 |
 | HU-17 | frontend (opción A) | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer (espera J4) |
 | HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Primera parte hecha (PR #35). Falta: solo efectivo o QR, y precios por cantidad (contrato §3.11) |
 | HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Por hacer |
@@ -248,7 +249,8 @@ P4 de la clienta.
 ## 2. Decisiones del sprint (propuestas)
 
 **Ninguna está aprobada.** Las propone este documento porque el plan no las define; jazmin las aprueba o
-cambia. El detalle y el porqué están en el contrato, §8.
+cambia. **Excepción:** las #14 a #21 (HU-16) están aprobadas desde el 21/12/2026, igual que las #23 a #40 del
+contrato. El detalle y el porqué están en el contrato, §8.
 
 | # | Tema | Propuesta | Historia |
 |---|---|---|---|
@@ -387,7 +389,7 @@ también lo crea. El alta de prenda y de variante responde 400 `UNASSIGNED_SIZE_
 el formulario no lo muestra.
 
 **RF-15 · Importar la planilla.** `backend/prisma/import-planilla.ts` y el script `db:import` en
-`backend/package.json`. Lee CSV sin dependencias nuevas. Reglas de cada columna en el contrato, §8 #16 a #21.
+`backend/package.json`. Lee el CSV con `csv-parse` (devDependency). Reglas de cada columna en el contrato, §3.8 y §8 #16 a #21 y #34 a #39.
 Los CSV reales quedan fuera del repo; las pruebas usan uno ficticio en `backend/test/`. Antes de `--apply` en
 producción, jazmin revisa la salida de la prueba con la jefa.
 

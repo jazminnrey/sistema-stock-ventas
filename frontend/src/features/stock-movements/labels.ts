@@ -1,4 +1,4 @@
-import type { SaleChannel, StockMovement, StockMovementType } from './types'
+import type { LegacySeason, SaleChannel, StockMovement, StockMovementType } from './types'
 
 /** Nombre de cada tipo en pantalla (HISTORIAS_SPRINT_4 §2.1). */
 export const TYPE_LABEL: Record<StockMovementType, string> = {
@@ -65,3 +65,10 @@ export const MOVEMENT_OPTIONS = [
 ] as const
 
 export type MovementOption = (typeof MOVEMENT_OPTIONS)[number]
+
+/** Temporadas de la planilla vieja (§3.9.1), con los nombres y el orden del filtro de la demo. */
+export const LEGACY_SEASON_LABEL: Record<LegacySeason, string> = {
+  SUMMER_2022_2023: 'Verano 2022/2023',
+  SHEET_2023_2026: 'Planilla 2023-2026',
+}
+export const LEGACY_SEASONS: LegacySeason[] = ['SUMMER_2022_2023', 'SHEET_2023_2026']

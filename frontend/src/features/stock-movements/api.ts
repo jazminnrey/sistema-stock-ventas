@@ -7,7 +7,14 @@ import {
 } from '@tanstack/react-query'
 import type { ProductOwner, ProductPublic } from '@/shared/api/catalog'
 import { api } from '@/shared/api/client'
-import type { MovementFilters, Page, StockMovement, StockMovementInput } from './types'
+import type {
+  LegacyStock,
+  LegacyStockFilters,
+  MovementFilters,
+  Page,
+  StockMovement,
+  StockMovementInput,
+} from './types'
 
 /** Llamadas de movimientos de stock (contrato S4 §3.1 y §3.2) y lo de prendas que usa la pantalla (S2 §3.3). */
 
@@ -28,6 +35,24 @@ export function useStockMovements(filters: MovementFilters) {
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
     placeholderData: keepPreviousData,
     // Un 400 (por ejemplo, "desde" posterior a "hasta") no se arregla reintentando: se muestra enseguida.
+    retry: false,
+  })
+}
+
+/** Planilla vieja "ROPA STOCK" (§3.9.1), solo la jefa, de a 50 y en el orden de la planilla. */
+export function useLegacyStock(filters: LegacyStockFilters) {
+  return useInfiniteQuery({
+    queryKey: ['legacy-stock', filters],
+    queryFn: async ({ pageParam }) =>
+      (
+        await api.get<Page<LegacyStock>>('/legacy-stock', {
+          params: { ...filters, page: pageParam, pageSize: PAGE_SIZE },
+        })
+      ).data,
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    placeholderData: keepPreviousData,
     retry: false,
   })
 }

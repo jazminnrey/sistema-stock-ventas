@@ -31,6 +31,29 @@ export interface StockMovement {
   createdAt: string
 }
 
+/** Hojas de la planilla vieja "ROPA STOCK" (§3.9.1). */
+export type LegacySeason = 'SHEET_2023_2026' | 'SUMMER_2022_2023'
+
+/** Una fila de la planilla vieja (§3.9.1). Los números van como están en la planilla; `null` = vacío. */
+export interface LegacyStock {
+  id: number
+  season: LegacySeason
+  article: string
+  /** Ingresaron. */
+  received: number | null
+  /** Vendidas. */
+  sold: number | null
+  price: number | null
+  /** Quedaron. */
+  remaining: number | null
+}
+
+/** Filtros de GET /legacy-stock (§3.9.1). Los vacíos no se mandan. */
+export interface LegacyStockFilters {
+  q?: string
+  season?: LegacySeason
+}
+
 /** Respuesta paginada (contrato S2 §2). */
 export interface Page<T> {
   items: T[]

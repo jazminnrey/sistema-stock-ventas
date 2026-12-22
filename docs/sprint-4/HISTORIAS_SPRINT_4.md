@@ -41,8 +41,8 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho (PR #24) |
 | HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
 | HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer. Contrato aprobado el 21/12: §3.7, §3.8, decisiones #14 a #21 y #34 a #40 |
-| HU-17 | backend | jazmin | `feature/HU-17-planilla-vieja` | `backend/src/legacy-stock/` (módulo nuevo), `backend/prisma/` (migración e `import-legacy-stock.ts`) | Hecho en la rama; falta el PR y la carga real |
-| HU-17 | frontend | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Por hacer |
+| HU-17 | backend | jazmin | `feature/HU-17-planilla-vieja` | `backend/src/legacy-stock/` (módulo nuevo), `backend/prisma/` (migración e `import-legacy-stock.ts`) | Hecho (rama `feature/HU-17-planilla-vieja`); falta la carga real |
+| HU-17 | frontend | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Hecho (rama `feature/HU-17-planilla-vieja`) |
 | HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Primera parte hecha (PR #35). Falta: solo efectivo o QR, y precios por cantidad (contrato §3.11) |
 | HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Por hacer |
 
@@ -218,8 +218,8 @@ P4 de la clienta.
 | Tarea | Estimación | Estado |
 |---|---|---|
 | Backend: tabla `legacy_stock`, `GET /legacy-stock` y script `db:import-legacy`, con pruebas | — | Hecho |
-| Frontend: tarjeta "Archivo de la planilla vieja" en Historial, solo jefa, con el texto, la búsqueda, el filtro de temporada y la tabla de la demo | — | Por hacer |
-| Revisar que la empleada no la ve en la pantalla | — | Por hacer |
+| Frontend: tarjeta "Archivo de la planilla vieja" en Historial, solo jefa, con el texto, la búsqueda, el filtro de temporada y la tabla de la demo | — | Hecho |
+| Revisar que la empleada no la ve en la pantalla | — | Hecho |
 | Carga real de las dos hojas: primero sin `--apply`, después con `--apply` | — | Por hacer |
 
 ### Criterios de aceptación

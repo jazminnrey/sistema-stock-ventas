@@ -12,6 +12,10 @@ export function money(value: number) {
   return `$\u00a0${Number.isInteger(value) ? pesos.format(value) : pesosWithCents.format(value)}`
 }
 
+/** Precios por cantidad (HU-29): "2 por $ 7.000 · 3 por $ 10.000". */
+export const quantityPricesText = (list: { quantity: number; totalPrice: number }[]) =>
+  list.map((q) => `${q.quantity} por ${money(q.totalPrice)}`).join(' · ')
+
 /** Un %: 35 → "35", 27.5 → "27,5". */
 export const percent = (value: number) => pesos.format(value)
 

@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog'
-import { formatDateTime, money, percent } from '@/shared/lib/format'
+import { formatDateTime, money, percent, quantityPricesText } from '@/shared/lib/format'
 import { usePriceHistory } from './api'
 import { errorClass, ghostButton } from './styles'
 import type { PriceHistoryRow } from './types'
@@ -81,6 +81,12 @@ function HistoryCard({ row }: { row: PriceHistoryRow }) {
         </dd>
         <dt className="text-muted">Promo</dt>
         <dd>{row.promoPrice === null ? 'Sin promo' : money(row.promoPrice)}</dd>
+        <dt className="text-muted">Por cantidad</dt>
+        <dd>
+          {row.quantityPrices.length === 0
+            ? 'Sin precios por cantidad'
+            : quantityPricesText(row.quantityPrices)}
+        </dd>
       </dl>
     </li>
   )

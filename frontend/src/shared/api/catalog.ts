@@ -39,6 +39,12 @@ export interface Variant {
   status: StockStatus
 }
 
+/** Llevando `quantity` unidades de la prenda se cobra `totalPrice` en total (contrato S4 §3.11.2). */
+export interface QuantityPrice {
+  quantity: number
+  totalPrice: number
+}
+
 /** Lo que ve cualquier usuaria: sin costo ni % de recargo (RF-19). */
 export interface ProductPublic {
   id: number
@@ -47,12 +53,14 @@ export interface ProductPublic {
   category: Category
   /** `null` = sin proveedor (contrato S4 §3.10.2). */
   supplier: Supplier | null
-  /** "Solo contado": sin precio tarjeta, no se cobra con crédito (S4 §3.10.2). */
+  /** "Solo contado": sin precio tarjeta, se paga con efectivo o QR (S4 §3.10.2 y §3.11.1). */
   cashOnly: boolean
   cashPrice: number
   /** `null` solo si `cashOnly`. */
   cardPrice: number | null
   promoPrice: number | null
+  /** De menor a mayor cantidad; `[]` si no tiene. */
+  quantityPrices: QuantityPrice[]
   active: boolean
   totalStock: number
   variants: Variant[]

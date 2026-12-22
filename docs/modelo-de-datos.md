@@ -10,7 +10,7 @@ Fuente de verdad: `backend/prisma/schema.prisma`. Esta página explica el porqu�
 | `sessions` | Tokens de renovación (hasheados) de cada sesión abierta. Se revocan al cambiar la contraseña o dar de baja. | RF-02, RF-05 |
 | `store_settings` | Una sola fila: recargo de tarjeta por defecto (35%) y mínimo para avisar poco stock. | RF-12, RF-17 |
 | `categories` | Categorías de prendas. | RF-07, RF-11 |
-| `sizes` | Catálogo de talles con su orden: letras, números 34 a 60, talle único. | RF-10 |
+| `sizes` | Catálogo de talles con su orden: letras, números 34 a 60, talle único y "Sin talle" (solo para la importación de la planilla, HU-16). | RF-10, RF-15 |
 | `suppliers` | Proveedores de las prendas: solo el nombre (único sin importar mayúsculas). | RF-07, RF-11 |
 | `products` | Prenda: código (puede ser el de barras), nombre, categoría, proveedor (opcional), costo, precio efectivo, tarjeta, promo, el % de recargo de su carga y si es "solo contado". | RF-07 a RF-09, RF-17 a RF-19 |
 | `product_variants` | Prenda + talle + color, con su stock. Clave única (prenda, talle, color). | RF-10, RF-11 |
@@ -77,6 +77,18 @@ S4 §3.10.
   hasta que la clienta conteste P5 (S4 §8 #31).
 - **Costo:** sigue siendo uno por prenda; cuando cambia en otra carga, la jefa lo edita y el cambio queda en
   `product_price_history`.
+
+## Talle "Sin talle" (HU-16, migraciones `size_kind_unassigned` y `talle_sin_talle`)
+
+API en el contrato S4 §3.7. El stock de la planilla no tiene talle: cada prenda importada queda con una
+variante "Sin talle", sin color.
+
+- **Enum:** `SizeKind` suma `UNASSIGNED`. El talle "Sin talle" (`sort_order` 1000, al final) lo crea la
+  segunda migración y también el seed. Son dos migraciones porque PostgreSQL no deja usar un valor nuevo de
+  un enum en la misma transacción que lo agrega.
+- **Regla del servicio, no de la base:** el alta de prendas y la de talles no lo aceptan
+  (400 `UNASSIGNED_SIZE_NOT_ALLOWED`). La importación (`prisma/import-planilla.ts`) escribe directo en la
+  base. Una variante "Sin talle" se vende, se ajusta, se anula y se da de baja como cualquier otra.
 
 ## Sprint 5 · Ampliación propuesta de la etapa 1
 

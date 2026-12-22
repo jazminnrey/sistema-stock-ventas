@@ -50,7 +50,7 @@ export async function createUser(
 
 /**
  * Talles y configuración del local, como los deja el seed (contrato S2 §3.1): Único, XS a XXXL y 34 a
- * 60 de a 2; recargo 35% y mínimo de stock 2.
+ * 60 de a 2, y "Sin talle" (S4 §3.7, lo crea su migración); recargo 35% y mínimo de stock 2.
  */
 export async function seedCatalog(prisma: PrismaService) {
   await prisma.storeSettings.create({
@@ -71,6 +71,7 @@ export async function seedCatalog(prisma: PrismaService) {
         kind: SizeKind.NUMBER,
         sortOrder: 100 + i,
       })),
+      { label: 'Sin talle', kind: SizeKind.UNASSIGNED, sortOrder: 1000 },
     ],
   });
 }

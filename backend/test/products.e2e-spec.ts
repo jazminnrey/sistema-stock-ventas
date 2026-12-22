@@ -93,7 +93,7 @@ describe('Prendas, talles y colores (HU-03)', () => {
   it('lista los talles ordenados para las dos usuarias (§3.1)', async () => {
     for (const as of [asOwner, asEmployee]) {
       const res = await as(http().get('/api/sizes')).expect(200);
-      expect(res.body).toHaveLength(22);
+      expect(res.body).toHaveLength(23);
       expect(
         res.body.slice(0, 3).map((s: { label: string }) => s.label),
       ).toEqual(['Único', 'XS', 'S']);
@@ -103,7 +103,11 @@ describe('Prendas, talles y colores (HU-03)', () => {
         kind: 'ONE_SIZE',
         sortOrder: 0,
       });
-      expect(res.body.at(-1).label).toBe('60');
+      expect(res.body.at(-1)).toMatchObject({
+        label: 'Sin talle',
+        kind: 'UNASSIGNED',
+        sortOrder: 1000,
+      });
     }
   });
 

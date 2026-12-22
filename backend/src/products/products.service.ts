@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma, StockMovementType, UserRole } from '@prisma/client';
+import { Prisma, SizeKind, StockMovementType, UserRole } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -68,6 +68,15 @@ export function sizeNotFound(): ApiException {
     HttpStatus.BAD_REQUEST,
     'SIZE_NOT_FOUND',
     'No existe ese talle',
+  );
+}
+
+/** S4 §3.7: "Sin talle" es solo para el stock que vino de la planilla (HU-16). */
+export function unassignedSizeNotAllowed(): ApiException {
+  return new ApiException(
+    HttpStatus.BAD_REQUEST,
+    'UNASSIGNED_SIZE_NOT_ALLOWED',
+    'El talle Sin talle es solo para el stock que vino de la planilla',
   );
 }
 
@@ -486,8 +495,13 @@ export class ProductsService {
   private async ensureSizes(tx: Tx, sizeIds: number[]) {
     const unique = [...new Set(sizeIds)];
     if (unique.length === 0) return;
-    const found = await tx.size.count({ where: { id: { in: unique } } });
-    if (found !== unique.length) throw sizeNotFound();
+    const found = await tx.size.findMany({
+      where: { id: { in: unique } },
+      select: { kind: true },
+    });
+    if (found.length !== unique.length) throw sizeNotFound();
+    if (found.some((size) => size.kind === SizeKind.UNASSIGNED))
+      throw unassignedSizeNotAllowed();
   }
 
   /**

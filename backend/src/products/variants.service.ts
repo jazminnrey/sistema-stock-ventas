@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { StockMovementType } from '@prisma/client';
+import { SizeKind, StockMovementType } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -9,6 +9,7 @@ import {
   productNotFound,
   sizeNotFound,
   storeSettings,
+  unassignedSizeNotAllowed,
 } from './products.service.js';
 
 /** Talles y colores de una prenda (RF-10; contrato S2 §3.4). */
@@ -35,6 +36,7 @@ export class VariantsService {
       if (locked.length === 0) throw productNotFound();
       const size = await tx.size.findUnique({ where: { id: dto.sizeId } });
       if (!size) throw sizeNotFound();
+      if (size.kind === SizeKind.UNASSIGNED) throw unassignedSizeNotAllowed();
 
       const existing = await tx.productVariant.findFirst({
         where: {

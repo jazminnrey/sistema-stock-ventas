@@ -1,341 +1,344 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { api, apiErrorCode, apiErrorMessage } from '@/shared/api/client'
+import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatDay, money } from '@/shared/lib/format'
-import { type PaymentMethod, METHOD_LABEL } from '@/shared/lib/payments'
-import { ProductPicker, type CartLine } from '@/shared/components/ProductPicker'
+import { METHOD_LABEL } from '@/shared/lib/payments'
+import { card, field, alertClass, secondaryButton, optionClass } from '@/shared/lib/styles'
+import { useSession } from '@/features/auth/session-context'
+import { Abono } from './Abono'
 import {
-  card,
-  field,
-  alertClass,
-  primaryButton,
-  secondaryButton,
-  optionClass,
-} from '@/shared/lib/styles'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/shared/components/ui/dialog'
-import { useCash } from '@/features/cash/api'
-import {
+  useCustomerDetail,
   useRecords,
   useReservationsEnabled,
-  useOperation,
-  type Command,
-  type Customer,
+  useUpdateCustomer,
+  type Debtor,
   type Entry,
 } from './api'
-const statusLabel = { PENDING: 'Pendiente', PAID: 'Saldada', CANCELLED: 'Cancelada' }
-type Submit = (path: string, body: Record<string, unknown>, summary: string) => void
+import { useConfirmed, type Submit } from './Operation'
 
-function Abono({
-  max,
-  submit,
-  label,
-}: {
-  max: number
-  submit: (data: Record<string, unknown>, info: string) => void
-  label: string
-}) {
-  const cash = useCash()
-  const [method, setMethod] = useState<PaymentMethod>('CASH')
-  const blocked = method === 'CASH' && cash.data?.session?.status !== 'OPEN'
+const statusLabel = { PENDING: 'Pendientes', PAID: 'Saldadas', CANCELLED: 'Canceladas' }
+const stateLabel = { PENDING: 'Pendiente', PAID: 'Saldada', CANCELLED: 'Cancelada' }
+// Para buscar sin importar mayúsculas ni acentos ("sofia" encuentra "Sofía").
+const plain = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+const kindLabel = { ACCOUNT: 'Cuenta', RESERVATION: 'Seña', UNKNOWN: 'Revisar origen' }
+type Tab = 'DEBTORS' | keyof typeof statusLabel
+
+/** Una seña o cuenta, con sus abonos, su venta y lo que se puede hacer si está pendiente. */
+function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
+  // Anular un fiado es solo de la jefa (contrato S7); el backend igual responde 403 a la empleada.
+  const isOwner = useSession().user?.role === 'OWNER'
+  const account = r.kind === 'ACCOUNT'
+  const word = account ? 'Anular venta a cuenta' : 'Cancelar seña'
   return (
-    <form
-      className="grid gap-3"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const form = new FormData(e.currentTarget),
-          amount = Number(form.get('amount'))
-        submit(
-          {
-            payment: {
-              method,
-              amount,
-              ...(method === 'CREDIT' && { installments: Number(form.get('installments')) }),
-            },
-            ...(method === 'CASH' && { cashSessionId: cash.data?.session?.id }),
-          },
-          money(amount) + ' · ' + METHOD_LABEL[method],
-        )
-      }}
-    >
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label>
-          Importe del abono
-          <input
-            className={field}
-            name="amount"
-            type="number"
-            inputMode="decimal"
-            min="0.01"
-            max={max}
-            step="0.01"
-            required
-          />
-        </label>
-        <label>
-          Medio de pago
-          <select
-            className={field}
-            value={method}
-            onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+    <details className={card}>
+      <summary className="cursor-pointer">
+        <strong>
+          #{r.id} · {r.customer.name} · {kindLabel[r.kind]}
+        </strong>
+        <p>
+          {formatDateTime(r.createdAt)} ·{' '}
+          {r.status === 'PENDING' ? 'Falta ' + money(r.balance) : stateLabel[r.status]}
+        </p>
+      </summary>
+      <div className="mt-4 grid gap-3">
+        <p className="break-words">{r.description}</p>
+        {r.deliveredAt && (
+          <p className="font-semibold">
+            Prenda entregada el {formatDateTime(r.deliveredAt)}
+            {r.deliveredBy ? ' por ' + r.deliveredBy.name : ''}
+          </p>
+        )}
+        <p>
+          Total {money(r.total)} · Abonado {money(r.paid)}
+        </p>
+        {r.legacy && (
+          <p className="text-sm">
+            Importada de Cuentas. Sin vínculo automático con stock. Revisá la prenda antes de
+            entregarla o liberarla.
+          </p>
+        )}
+        {r.originalPayments && (
+          <p className="whitespace-pre-line break-words text-sm">{r.originalPayments}</p>
+        )}
+        {r.payments.map((p) => (
+          <p key={p.id}>
+            {formatDateTime(p.createdAt)} · {METHOD_LABEL[p.method]} · {money(p.amount)}
+          </p>
+        ))}
+        {r.saleId && (
+          <Link to={'/ventas/' + r.saleId} className="underline">
+            Ver venta #{r.saleId}
+          </Link>
+        )}
+        {r.credit && (
+          <p>
+            Saldo a favor #{r.credit.id} · {money(r.paid)} · vence el{' '}
+            {formatDay(r.credit.expiresOn)}
+          </p>
+        )}
+        {r.kind === 'RESERVATION' && r.status !== 'CANCELLED' && !r.deliveredAt && (
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() =>
+              submit(
+                '/' + r.id + '/deliver',
+                {},
+                'Marcar como entregada la seña #' +
+                  r.id +
+                  ' de ' +
+                  r.customer.name +
+                  (r.status === 'PAID'
+                    ? '. Ya está pagada.'
+                    : '. Falta cobrar ' +
+                      money(r.balance) +
+                      '. Después ya no se puede cancelar la seña.'),
+              )
+            }
           >
-            {Object.entries(METHOD_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        {method === 'CREDIT' && (
-          <label>
-            Cuotas
-            <select className={field} name="installments">
-              {[1, 3, 6].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
+            Prenda entregada
+          </button>
+        )}
+        {r.status === 'PENDING' && (
+          <>
+            <Abono
+              key={r.balance}
+              max={r.balance}
+              label="Registrar abono"
+              submit={(body, info) =>
+                submit(
+                  '/' + r.id + '/payments',
+                  body,
+                  'Abono #' + r.id + ' · ' + r.customer.name + ' · ' + info,
+                )
+              }
+            />
+            {((r.kind === 'RESERVATION' && !r.deliveredAt) || (account && isOwner)) && (
+              <details>
+                <summary className="cursor-pointer font-semibold">{word}</summary>
+                <form
+                  className="grid gap-2 pt-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    submit(
+                      '/' + r.id + '/cancel',
+                      { reason: new FormData(e.currentTarget).get('reason') },
+                      word +
+                        ' #' +
+                        r.id +
+                        ' de ' +
+                        r.customer.name +
+                        (r.paid > 0 ? ' y reconocer ' + money(r.paid) + ' a favor.' : '.') +
+                        (r.legacy
+                          ? ' Revisá el stock manualmente.'
+                          : account
+                            ? ' Las prendas vuelven al stock.'
+                            : ' Se liberan las prendas.'),
+                    )
+                  }}
+                >
+                  <label>
+                    Motivo
+                    <input className={field} name="reason" maxLength={250} required />
+                  </label>
+                  <button className={secondaryButton}>{word}</button>
+                </form>
+              </details>
+            )}
+          </>
         )}
       </div>
-      {blocked && (
-        <a href="/caja" target="_blank" rel="noopener noreferrer" className="underline">
-          Abrí caja o revisá el turno para cobrar efectivo ↗
-        </a>
-      )}
-      <button disabled={blocked || max <= 0} className={primaryButton}>
-        {label}
-      </button>
-    </form>
+    </details>
   )
 }
 
-function NewReservation({
-  customers,
-  customerId,
-  select,
-  submit,
-}: {
-  customers: Customer[]
-  customerId: number
-  select: (id: number) => void
-  submit: Submit
-}) {
-  const [cart, setCart] = useState<CartLine[]>([])
-  const [search, setSearch] = useState('')
-  const items = cart.map(({ variantId, quantity }) => ({ variantId, quantity }))
-  const quote = useQuery({
-    queryKey: ['reservations', 'preview', items],
-    enabled: items.length > 0,
-    retry: false,
-    queryFn: async () =>
-      (
-        await api.post<{
-          total: number
-          lines: { variantId: number; unitPrice: number; label: string; quantity: number }[]
-        }>('/reservations/preview', { items })
-      ).data,
-  })
-  const customer = customers.find((c) => c.id === customerId)
+/** Ficha de la clienta (RF-29, RF-31): datos editables, deuda, abono a la deuda y sus registros. */
+function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
+  const detail = useCustomerDetail(id)
+  const update = useUpdateCustomer()
+  const [editing, setEditing] = useState(false)
+  if (detail.isPending) return <p>Consultando…</p>
+  if (detail.isError)
+    return (
+      <p role="alert" className={alertClass}>
+        {apiErrorMessage(detail.error)}
+      </p>
+    )
+  const c = detail.data
   return (
     <section className={card + ' grid gap-4'}>
-      <h2 className="text-xl font-semibold">Nueva seña</h2>
-      <p>
-        Se congela el precio efectivo sin promo. Podés recibir varios pagos por cualquier medio.
-        Entregá la prenda recién al completar el total.
-      </p>
-      <label>
-        Buscar clienta
-        <input
-          className={field}
-          value={search}
-          placeholder="Nombre o teléfono"
-          onChange={(e) => {
-            setSearch(e.target.value)
-            select(0)
-          }}
-        />
-      </label>
-      <select
-        aria-label="Clienta"
-        className={field}
-        value={customerId}
-        onChange={(e) => select(Number(e.target.value))}
-      >
-        <option value={0}>Elegí una clienta</option>
-        {customers
-          .filter(
-            (c) =>
-              c.phone &&
-              (c.id === customerId ||
-                (c.name + ' ' + c.phone).toLowerCase().includes(search.toLowerCase())),
-          )
-          .map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} · {c.phone}
-            </option>
-          ))}
-      </select>
-      <details>
-        <summary className="cursor-pointer font-semibold">Registrar clienta</summary>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="font-serif text-xl font-semibold">{c.name}</h2>
+          <p className="text-sm text-muted">{c.phone ?? 'Sin teléfono'}</p>
+        </div>
+        <strong className="font-serif text-2xl">Debe {money(c.debt)}</strong>
+      </div>
+      {editing ? (
         <form
-          className="mt-3 grid gap-2"
+          className="grid gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             const form = new FormData(e.currentTarget)
-            submit(
-              '/customers',
-              { name: form.get('name'), phone: form.get('phone') },
-              'Registrar a ' + form.get('name') + ' · ' + form.get('phone'),
+            update.mutate(
+              {
+                id,
+                name: String(form.get('name')).trim(),
+                phone: String(form.get('phone')).trim(),
+              },
+              { onSuccess: () => setEditing(false) },
             )
           }}
         >
           <label>
             Nombre
-            <input required className={field} name="name" maxLength={100} />
+            <input required className={field} name="name" maxLength={100} defaultValue={c.name} />
           </label>
           <label>
-            Teléfono
-            <input required type="tel" className={field} name="phone" maxLength={40} />
-          </label>
-          <button className={secondaryButton}>Guardar clienta</button>
-        </form>
-      </details>
-      <ProductPicker
-        reservation
-        cart={cart}
-        onAdd={(line) =>
-          setCart((old) =>
-            old.some((i) => i.variantId === line.variantId)
-              ? old.map((i) =>
-                  i.variantId === line.variantId
-                    ? { ...i, quantity: i.quantity + line.quantity }
-                    : i,
-                )
-              : [...old, line],
-          )
-        }
-      />
-      {cart.map((i) => (
-        <div className="flex justify-between gap-3" key={i.variantId}>
-          <span>
-            {i.quantity} × {i.productName} · {i.sizeLabel} {i.color}{' '}
-            {quote.data &&
-              ' · c/u ' +
-                money(quote.data.lines.find((l) => l.variantId === i.variantId)!.unitPrice)}
-          </span>
-          <button
-            className="underline"
-            onClick={() => setCart(cart.filter((x) => x.variantId !== i.variantId))}
-          >
-            Quitar
-          </button>
-        </div>
-      ))}
-      {quote.isError && <p className={alertClass}>{apiErrorMessage(quote.error)}</p>}
-      {quote.data && (
-        <>
-          <strong>Total acordado · {money(quote.data.total)}</strong>
-          {customer ? (
-            <Abono
-              max={quote.data.total}
-              label="Registrar seña"
-              submit={(payment, info) =>
-                submit(
-                  '',
-                  { customerId, items, total: quote.data.total, ...payment },
-                  customer.name + ' · Total ' + money(quote.data.total) + ' · Recibís ' + info,
-                )
-              }
+            Teléfono (opcional)
+            <input
+              type="tel"
+              className={field}
+              name="phone"
+              maxLength={40}
+              defaultValue={c.phone ?? ''}
             />
-          ) : (
-            <p>Elegí o registrá una clienta para continuar.</p>
+          </label>
+          {update.isError && (
+            <p role="alert" className={alertClass}>
+              {apiErrorMessage(update.error)}
+            </p>
           )}
-        </>
+          <div className="flex gap-2">
+            <button className={secondaryButton} disabled={update.isPending}>
+              {update.isPending ? 'Guardando…' : 'Guardar'}
+            </button>
+            <button type="button" className="underline" onClick={() => setEditing(false)}>
+              Volver
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button
+          type="button"
+          className="justify-self-start underline"
+          onClick={() => setEditing(true)}
+        >
+          Editar datos
+        </button>
       )}
+      {c.debt > 0 && (
+        <div className="grid gap-2 border-t border-brand-line/70 pt-4">
+          <h3 className="font-semibold">Registrar abono a la deuda</h3>
+          <p className="text-sm text-muted">Se descuenta primero de la cuenta más vieja.</p>
+          <Abono
+            key={c.debt}
+            max={c.debt}
+            label="Registrar abono"
+            submit={(body, info) =>
+              submit('/customers/' + id + '/payments', body, 'Abono de ' + c.name + ' · ' + info)
+            }
+          />
+        </div>
+      )}
+      <div className="grid gap-3 border-t border-brand-line/70 pt-4">
+        <h3 className="font-semibold">Cuentas y señas</h3>
+        {c.records.length === 0 && <p>No tiene registros.</p>}
+        {c.records.map((r) => (
+          <RecordCard key={r.id} r={r} submit={submit} />
+        ))}
+      </div>
     </section>
   )
 }
+
 export function ReservationsPage() {
   const enabled = useReservationsEnabled()
-  const customers = useRecords<Customer>('/customers', !!enabled.data?.enabled)
-  const list = useRecords<Entry>('', !!enabled.data?.enabled)
-  const [customerId, select] = useState(0)
-  const [filter, setFilter] = useState('PENDING')
+  const on = !!enabled.data?.enabled
+  const list = useRecords<Entry>('', on)
+  const debtors = useRecords<Debtor>('/debtors', on)
+  const [tab, setTab] = useState<Tab>('DEBTORS')
   const [search, setSearch] = useState('')
-  const [command, setCommand] = useState<Command | null>(null)
+  const [customerId, setCustomerId] = useState<number | null>(null)
   const [message, setMessage] = useState('')
-  const [lost, setLost] = useState(false)
-  const action = useOperation()
-  const submit: Submit = (path, data, summary) => {
-    action.reset()
-    setMessage('')
-    setCommand({ path, data: { ...data, requestId: crypto.randomUUID() }, summary })
-  }
-  function confirm() {
-    if (!command || action.isPending) return
-    action.mutate(command, {
-      onSuccess: (r) => {
-        setCommand(null)
-        setLost(false)
-        if (command.path === '/customers') {
-          select(r.id)
-          setMessage('Clienta registrada y seleccionada.')
-          return
-        }
-        setFilter(r.status ?? 'PENDING')
-        setSearch('')
-        setMessage(
-          'Registro #' +
-            r.id +
-            ' · ' +
-            (r.status === 'PAID'
-              ? 'Pago completo.'
-              : r.status === 'CANCELLED'
-                ? 'Seña cancelada.' + (r.creditId ? ' Saldo a favor #' + r.creditId : '')
-                : 'Abono guardado. Falta ' + money(r.balance ?? 0)),
-        )
-      },
-      onError: (err) => {
-        const code = apiErrorCode(err)
-        if (!code || code === 'INTERNAL_ERROR') {
-          setLost(true)
-          return
-        }
-        setCommand(null)
-        setLost(false)
-      },
-    })
-  }
+  const op = useConfirmed((r, cmd) => {
+    if (cmd.path.endsWith('/deliver')) {
+      setMessage(
+        'Registro #' +
+          r.id +
+          ' · Prenda entregada.' +
+          (r.status === 'PAID' ? '' : ' El saldo sigue pendiente.'),
+      )
+      return
+    }
+    if (cmd.path.startsWith('/customers/')) {
+      setMessage(
+        r.debt === 0
+          ? 'Abono guardado. La clienta no debe nada.'
+          : 'Abono guardado. Debe ' + money(r.debt ?? 0) + '.',
+      )
+      return
+    }
+    setMessage(
+      'Registro #' +
+        r.id +
+        ' · ' +
+        (r.status === 'PAID'
+          ? 'Pago completo.' +
+            (list.data?.find((e) => e.id === r.id)?.kind === 'RESERVATION'
+              ? ' Cuando se lleve la prenda, tocá «Prenda entregada» en «Saldadas».'
+              : '')
+          : r.status === 'CANCELLED'
+            ? (cmd.summary.startsWith('Anular') ? 'Venta a cuenta anulada.' : 'Seña cancelada.') +
+              (r.creditId ? ' Saldo a favor #' + r.creditId : '')
+            : 'Abono guardado. Falta ' + money(r.balance ?? 0)),
+    )
+  })
   if (enabled.isPending) return <p>Consultando…</p>
-  if (!enabled.data?.enabled) return <p>Cuentas y señas todavía no está habilitado.</p>
-  const rows = list.data?.filter(
-    (r) =>
-      r.status === filter &&
-      [r.customer.name, r.customer.phone, r.description, '#' + r.id]
-        .join(' ')
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+  if (!on) return <p>Cuentas y señas todavía no está habilitado.</p>
+  const text = plain(search.trim())
+  const match = (r: Entry) =>
+    plain([r.customer.name, r.customer.phone, r.description, '#' + r.id].join(' ')).includes(text)
+  const rows = list.data?.filter((r) => r.status === tab && match(r))
+  const people = debtors.data?.filter((d) =>
+    plain([d.customer.name, d.customer.phone].join(' ')).includes(text),
   )
+  // Si lo que buscan está en otra pestaña (por ejemplo, una seña en Pendientes), se avisa.
+  const elsewhere = text
+    ? (Object.keys(statusLabel) as Entry['status'][])
+        .filter((k) => k !== tab)
+        .map((k) => [k, list.data?.filter((r) => r.status === k && match(r)).length ?? 0] as const)
+        .filter(([, n]) => n > 0)
+    : []
+  const tabs: [Tab, string][] = [
+    ['DEBTORS', 'Clientas con deuda'],
+    ...Object.entries(statusLabel),
+  ] as [Tab, string][]
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-4 text-brand-ink">
       <h1 className="page-title">Cuentas y señas</h1>
+      <p className="text-sm text-muted">
+        Para una seña o una cuenta nueva, cargá la venta en{' '}
+        <Link to="/ventas/nueva" className="underline">
+          Nueva venta
+        </Link>{' '}
+        y elegí «Seña» o «A cuenta».
+      </p>
       <div className="flex flex-wrap gap-2">
-        {Object.entries({ ...statusLabel, NEW: 'Nueva seña' }).map(([k, v]) => (
+        {tabs.map(([k, v]) => (
           <button
             type="button"
-            className={optionClass(filter === k)}
+            className={optionClass(tab === k)}
             key={k}
             onClick={() => {
-              setFilter(k)
+              setTab(k)
+              setCustomerId(null)
               setMessage('')
-              action.reset()
+              op.action.reset()
             }}
           >
             {v}
@@ -347,161 +350,98 @@ export function ReservationsPage() {
           {message}
         </p>
       )}
-      {action.isError && !command && (
+      {op.action.isError && !op.pending && (
         <p role="alert" className={alertClass}>
-          {apiErrorMessage(action.error)}
+          {apiErrorMessage(op.action.error)}
         </p>
       )}
-      {(list.isError || customers.isError) && (
+      {(list.isError || debtors.isError) && (
         <p className={alertClass}>No se pudieron consultar los registros. Actualizá la pantalla.</p>
       )}
-      {filter === 'NEW' ? (
-        <NewReservation
-          customers={customers.data ?? []}
-          customerId={customerId}
-          select={select}
-          submit={submit}
-        />
+      {customerId !== null ? (
+        <>
+          <button
+            type="button"
+            className="justify-self-start underline"
+            onClick={() => setCustomerId(null)}
+          >
+            ← Volver a la lista
+          </button>
+          <CustomerCard id={customerId} submit={op.submit} />
+        </>
       ) : (
         <>
           <input
             className={field}
             type="search"
             aria-label="Buscar"
-            placeholder="Nombre, teléfono, prenda o número"
+            placeholder={
+              tab === 'DEBTORS' ? 'Nombre o teléfono' : 'Nombre, teléfono, prenda o número'
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          {rows?.length === 0 && <p>No hay registros para mostrar.</p>}
-          {rows?.map((r) => (
-            <details key={r.id} className={card}>
-              <summary className="cursor-pointer">
-                <strong>
-                  #{r.id} · {r.customer.name} ·{' '}
-                  {r.kind === 'ACCOUNT'
-                    ? 'Cuenta'
-                    : r.kind === 'RESERVATION'
-                      ? 'Seña'
-                      : 'Revisar origen'}
-                </strong>
-                <p>
-                  {formatDateTime(r.createdAt)} ·{' '}
-                  {r.status === 'PENDING' ? 'Falta ' + money(r.balance) : statusLabel[r.status]}
-                </p>
-              </summary>
-              <div className="mt-4 grid gap-3">
-                <p className="break-words">{r.description}</p>
-                <p>
-                  Total {money(r.total)} · Abonado {money(r.paid)}
-                </p>
-                {r.legacy && (
-                  <p className="text-sm">
-                    Importada de Cuentas. Sin vínculo automático con stock. Revisá la prenda antes
-                    de entregarla o liberarla.
-                  </p>
-                )}
-                {r.originalPayments && (
-                  <p className="whitespace-pre-line break-words text-sm">{r.originalPayments}</p>
-                )}
-                {r.payments.map((p) => (
-                  <p key={p.id}>
-                    {formatDateTime(p.createdAt)} · {METHOD_LABEL[p.method]} · {money(p.amount)}
-                  </p>
-                ))}
-                {r.saleId && (
-                  <Link to={'/ventas/' + r.saleId} className="underline">
-                    Ver venta #{r.saleId}
-                  </Link>
-                )}
-                {r.credit && (
-                  <p>
-                    Saldo a favor #{r.credit.id} · {money(r.paid)} · vence el{' '}
-                    {formatDay(r.credit.expiresOn)}
-                  </p>
-                )}
-                {r.status === 'PENDING' && (
-                  <>
-                    <Abono
-                      max={r.balance}
-                      label="Registrar abono"
-                      submit={(body, info) =>
-                        submit(
-                          '/' + r.id + '/payments',
-                          body,
-                          'Abono #' + r.id + ' · ' + r.customer.name + ' · ' + info,
-                        )
-                      }
-                    />
-                    {r.kind === 'RESERVATION' && (
-                      <details>
-                        <summary className="cursor-pointer font-semibold">Cancelar seña</summary>
-                        <form
-                          className="grid gap-2 pt-2"
-                          onSubmit={(e) => {
-                            e.preventDefault()
-                            submit(
-                              '/' + r.id + '/cancel',
-                              { reason: new FormData(e.currentTarget).get('reason') },
-                              'Cancelar seña #' +
-                                r.id +
-                                ' de ' +
-                                r.customer.name +
-                                ' y reconocer ' +
-                                money(r.paid) +
-                                ' a favor.' +
-                                (r.legacy
-                                  ? ' Revisá el stock manualmente.'
-                                  : ' Se liberan las prendas.'),
-                            )
-                          }}
-                        >
-                          <label>
-                            Motivo
-                            <input className={field} name="reason" maxLength={250} required />
-                          </label>
-                          <button className={secondaryButton}>Cancelar seña</button>
-                        </form>
-                      </details>
-                    )}
-                  </>
-                )}
-              </div>
-            </details>
-          ))}
+          {tab === 'DEBTORS' && (
+            <p className="text-sm text-muted">
+              Acá están los fiados. Las señas están en «Pendientes».
+            </p>
+          )}
+          {elsewhere.length > 0 && (
+            <p className="flex flex-wrap items-baseline gap-2 text-sm">
+              También hay resultados en:
+              {elsewhere.map(([k, n]) => (
+                <button
+                  type="button"
+                  key={k}
+                  className="font-semibold underline"
+                  onClick={() => setTab(k)}
+                >
+                  {statusLabel[k]} ({n})
+                </button>
+              ))}
+            </p>
+          )}
+          {tab === 'DEBTORS' ? (
+            <>
+              {people?.length === 0 && <p>No hay clientas con deuda.</p>}
+              {people?.map((d) => (
+                <button
+                  type="button"
+                  key={d.customer.id}
+                  onClick={() => setCustomerId(d.customer.id)}
+                  className={card + ' flex items-baseline justify-between gap-3 text-left'}
+                >
+                  <span>
+                    <strong>{d.customer.name}</strong>
+                    <small className="block text-muted">
+                      {d.count === 1 ? '1 cuenta' : d.count + ' cuentas'} · desde{' '}
+                      {formatDateTime(d.oldest)}
+                    </small>
+                  </span>
+                  <strong className="whitespace-nowrap">{money(d.debt)}</strong>
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              {rows?.length === 0 && <p>No hay registros para mostrar.</p>}
+              {rows?.map((r) => (
+                <div key={r.id} className="grid gap-1">
+                  <RecordCard r={r} submit={op.submit} />
+                  <button
+                    type="button"
+                    className="justify-self-start text-sm underline"
+                    onClick={() => setCustomerId(r.customer.id)}
+                  >
+                    Ver ficha de {r.customer.name}
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
         </>
       )}
-      {command && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !lost && !action.isPending) setCommand(null)
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Revisá la operación</DialogTitle>
-              <DialogDescription>{command.summary}</DialogDescription>
-            </DialogHeader>
-            {lost && (
-              <p role="alert">No se pudo confirmar el resultado. Reintentá el mismo pedido.</p>
-            )}
-            <DialogFooter>
-              {!lost && (
-                <button
-                  className={secondaryButton}
-                  disabled={action.isPending}
-                  onClick={() => setCommand(null)}
-                >
-                  Volver
-                </button>
-              )}
-              <button disabled={action.isPending} className={primaryButton} onClick={confirm}>
-                {lost ? 'Reintentar' : 'Confirmar'}
-              </button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      {op.dialog}
     </section>
   )
 }

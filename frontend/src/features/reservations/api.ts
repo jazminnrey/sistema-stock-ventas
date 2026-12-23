@@ -15,6 +15,9 @@ export type Entry = {
   paid: number
   balance: number
   saleId: number | null
+  // Solo señas: cuándo y quién entregó la prenda (puede ser antes de terminar de pagarla).
+  deliveredAt: string | null
+  deliveredBy: { id: number; name: string } | null
   credit: { id: number; expiresOn: string } | null
   originalPayments: string | null
   payments: {
@@ -61,5 +64,37 @@ export function useOperation() {
         ),
       )
     },
+  })
+}
+export type Kind = 'RESERVATION' | 'ACCOUNT'
+export type Debtor = { customer: Customer; debt: number; count: number; oldest: string }
+export type CustomerDetail = Customer & { debt: number; records: Entry[] }
+export type Quote = {
+  total: number
+  lines: { variantId: number; unitPrice: number; label: string; quantity: number }[]
+}
+/** Precio de una seña (efectivo sin promo) o de una cuenta (tarjeta normal). Lo calcula el backend. */
+export function useQuote(kind: Kind, items: { variantId: number; quantity: number }[]) {
+  return useQuery({
+    queryKey: ['reservations', 'preview', kind, items],
+    enabled: items.length > 0,
+    retry: false,
+    queryFn: async () => (await api.post<Quote>('/reservations/preview', { kind, items })).data,
+  })
+}
+export function useCustomerDetail(id: number | null) {
+  const { user } = useSession()
+  return useQuery({
+    queryKey: ['reservations', user?.id, 'customer', id],
+    enabled: id !== null,
+    queryFn: async () => (await api.get<CustomerDetail>('/reservations/customers/' + id)).data,
+  })
+}
+export function useUpdateCustomer() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...body }: { id: number; name: string; phone: string }) =>
+      (await api.patch<Customer>('/reservations/customers/' + id, body)).data,
+    onSettled: () => client.invalidateQueries({ queryKey: ['reservations'] }),
   })
 }

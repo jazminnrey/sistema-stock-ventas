@@ -6,10 +6,12 @@ import type { Submit } from './types'
 export function OutflowForm({
   sessionId,
   expense,
+  reserve,
   submit,
 }: {
   sessionId: number
   expense: boolean
+  reserve: boolean
   submit: Submit
 }) {
   const [source, setSource] = useState('DRAWER')
@@ -43,7 +45,7 @@ export function OutflowForm({
         Origen
         <select className={field} value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="DRAWER">Caja</option>
-          <option value="RESERVE">Chanchito</option>
+          {reserve && <option value="RESERVE">Chanchito</option>}
         </select>
       </label>
       <Amount label="Importe" />

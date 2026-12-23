@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException, validationError } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { dayRange, isDay, todayInArgentina } from '../common/date-range.js';
 import {
   balance,
   current,
@@ -95,8 +96,52 @@ async function view(tx: Tx) {
     openedBy: s.openedBy,
     openingCount: s.openingCount.toNumber(),
     expected: (await balance(tx, s)).toNumber(),
+    otherMethods: await otherMethods(tx, s.openedAt),
     pendingClose: a ? attemptView(a) : null,
   };
+}
+/**
+ * Lo cobrado desde la apertura con medios que no son billetes (débito, crédito, transferencia, QR): no
+ * está en la caja y no se cuenta al cerrar, se muestra para que no lo busquen en el cajón. Suma ventas
+ * (sin las que salen de saldar una seña o cuenta, que ya se contaron en cada abono), cambios y abonos.
+ */
+async function otherMethods(tx: Tx, since: Date) {
+  const notCash = { not: 'CASH' as const };
+  const [sales, exchanges, deposits] = await Promise.all([
+    tx.salePayment.groupBy({
+      by: ['method'],
+      where: {
+        method: notCash,
+        sale: {
+          createdAt: { gte: since },
+          status: 'COMPLETED',
+          reservation: null,
+        },
+      },
+      _sum: { amount: true },
+    }),
+    tx.exchangePayment.groupBy({
+      by: ['method'],
+      where: { method: notCash, exchange: { createdAt: { gte: since } } },
+      _sum: { amount: true },
+    }),
+    tx.reservationPayment.groupBy({
+      by: ['method'],
+      where: { method: notCash, createdAt: { gte: since } },
+      _sum: { amount: true },
+    }),
+  ]);
+  const totals = new Map<string, Prisma.Decimal>();
+  for (const row of [...sales, ...exchanges, ...deposits])
+    totals.set(
+      row.method,
+      (totals.get(row.method) ?? new Prisma.Decimal(0)).plus(
+        row._sum.amount ?? 0,
+      ),
+    );
+  return [...totals.entries()]
+    .filter(([, total]) => total.gt(0))
+    .map(([method, total]) => ({ method, total: total.toNumber() }));
 }
 @Injectable()
 export class CashService {
@@ -123,6 +168,104 @@ export class CashService {
           : {}),
       };
     });
+  }
+  /**
+   * Historial de caja de un día (HU-28, contrato S7 "Historial de caja"): turnos abiertos ese día con su
+   * apertura, cada movimiento con el efectivo que queda en la caja después, y el cierre. La empleada ve
+   * solo el día de hoy y nada que no pase por la caja (los movimientos solo del chanchito).
+   */
+  async history(user: AuthUser, date?: string) {
+    if (!enabled()) conflict('CASH_NOT_ENABLED');
+    const isOwner = user.role === 'OWNER';
+    const today = todayInArgentina();
+    const day = date ?? today;
+    if (!isDay(day)) throw validationError(['Revisá la fecha']);
+    if (!isOwner && day !== today)
+      throw new ApiException(
+        403,
+        'FORBIDDEN',
+        'Solo la jefa puede ver los días anteriores',
+      );
+    const sessions = await this.db.cashSession.findMany({
+      where: { openedAt: dayRange(day, day) },
+      orderBy: { id: 'asc' },
+      include: {
+        openedBy: person,
+        closedBy: person,
+        attempts: {
+          orderBy: { id: 'asc' },
+          include: { countedBy: person, approvedBy: person },
+        },
+        movements: {
+          orderBy: { id: 'asc' },
+          include: {
+            createdBy: person,
+            salePayment: { select: { saleId: true } },
+            exchangePayment: { select: { exchangeId: true } },
+            reservationPayment: { select: { reservationId: true } },
+            original: {
+              select: { salePayment: { select: { saleId: true } } },
+            },
+          },
+        },
+      },
+    });
+    return {
+      date: day,
+      sessions: sessions.map((s) => {
+        let drawer = s.openingCount;
+        const movements = s.movements.flatMap((m) => {
+          const delta =
+            m.destination === 'DRAWER'
+              ? m.amount
+              : m.source === 'DRAWER'
+                ? m.amount.neg()
+                : new Prisma.Decimal(0);
+          if (delta.isZero() && !isOwner) return [];
+          drawer = drawer.plus(delta);
+          return [
+            {
+              id: m.id,
+              createdAt: m.createdAt,
+              kind: m.kind,
+              source: m.source,
+              destination: m.destination,
+              amount: m.amount.toNumber(),
+              drawerAfter: drawer.toNumber(),
+              reason: m.reason,
+              createdBy: m.createdBy,
+              saleId:
+                m.salePayment?.saleId ??
+                m.original?.salePayment?.saleId ??
+                null,
+              exchangeId: m.exchangePayment?.exchangeId ?? null,
+              reservationId: m.reservationPayment?.reservationId ?? null,
+            },
+          ];
+        });
+        const attempts = s.attempts.map((a) => ({
+          ...attemptView(a),
+          approvedBy: a.approvedBy,
+          approvedAt: a.approvedAt,
+          replaced: a.replacedAt !== null,
+        }));
+        return {
+          id: s.id,
+          shift: s.shift,
+          status: s.closedAt ? 'CLOSED' : s.status,
+          openedAt: s.openedAt,
+          openedBy: s.openedBy,
+          openingCount: s.openingCount.toNumber(),
+          openingReason: s.reason,
+          closedAt: s.closedAt,
+          closedBy: s.closedBy,
+          movements,
+          // Lo que debería haber ahora (o lo que había al cerrar), según la apertura y los movimientos.
+          expected: drawer.toNumber(),
+          attempts,
+        };
+      }),
+    };
   }
   async alerts() {
     if (!enabled()) conflict('CASH_NOT_ENABLED');
@@ -155,7 +298,6 @@ export class CashService {
   }
   open(user: AuthUser, dto: OpenDto) {
     return this.write(user, 'open', dto, async (tx) => {
-      if (!(await tx.cashReserve.count())) conflict('RESERVE_NOT_INITIALIZED');
       const last = await tx.cashSession.findFirst({ orderBy: { id: 'desc' } });
       if (last && !last.closedAt) conflict('CASH_SESSION_EXISTS');
       const prior = last ? await latest(tx, last.id) : null;

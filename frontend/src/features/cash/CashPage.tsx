@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, money } from '@/shared/lib/format'
@@ -20,24 +20,26 @@ import { CashAlerts } from './CashAlerts'
 import { OutflowForm } from './OutflowForm'
 import { TransferForm } from './TransferForm'
 import type { Command, Submit } from './types'
-const actions = [
-  'Registrar retiro',
-  'Registrar gasto',
-  'Pasar al chanchito',
-  'Volver a caja',
-  'Cerrar caja',
-]
+const actions = ['Registrar retiro', 'Registrar gasto', 'Pasar al chanchito', 'Volver a caja']
 export function CashPage() {
   const owner = useSession().user?.role === 'OWNER'
   const query = useCash()
   const action = useCashAction()
   const [command, setCommand] = useState<Command | null>(null)
-  // Desde el botón "Cerrar caja" del inicio se llega con ?accion=cerrar y ya queda elegido el cierre.
-  const [params] = useSearchParams()
-  const [choice, setChoice] = useState(params.get('accion') === 'cerrar' ? actions[4] : '')
+  const [choice, setChoice] = useState('')
   const [notice, setNotice] = useState('')
   const [needReason, setNeedReason] = useState(false)
   const [lost, setLost] = useState(false)
+  // Desde el botón "Cerrar caja" del inicio se llega con ?accion=cerrar: bajamos hasta el cierre.
+  const [params] = useSearchParams()
+  const closing = params.get('accion') === 'cerrar'
+  const ready = !!query.data?.session
+  useEffect(() => {
+    if (!closing || !ready) return
+    const form = document.getElementById('cerrar-caja')
+    form?.scrollIntoView({ block: 'center' })
+    form?.querySelector('input')?.focus()
+  }, [closing, ready])
   const data = query.data,
     s = data?.session
   const submit: Submit = (path, body, summary) => {
@@ -83,7 +85,12 @@ export function CashPage() {
   if (!data.enabled) return <p>Caja todavía no está habilitada.</p>
   return (
     <section className="mx-auto grid w-full max-w-2xl gap-5 text-brand-ink">
-      <h1 className="page-title">Caja del día</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="page-title">Caja del día</h1>
+        <Link to="/caja/historial" className="font-semibold underline">
+          Ver historial de caja
+        </Link>
+      </div>
       {notice && (
         <p role="status" className={card}>
           {notice}
@@ -94,30 +101,22 @@ export function CashPage() {
           {apiErrorMessage(action.error)}
         </p>
       )}
-      {data.reserveInitialized && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className={card}>
-            <p className="text-sm font-semibold">Efectivo esperado en caja</p>
-            <strong className="font-serif text-3xl">
-              {s ? money(s.expected) : 'Sin turno abierto'}
-            </strong>
-          </div>
-          {owner && data.reserveAmount != null && (
-            <div className={card}>
-              <p className="text-sm font-semibold">Chanchito</p>
-              <strong className="font-serif text-3xl">{money(data.reserveAmount)}</strong>
-            </div>
-          )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className={card}>
+          <p className="text-sm font-semibold">Esperado en la caja (billetes y monedas)</p>
+          <strong className="font-serif text-3xl">
+            {s ? money(s.expected) : 'Sin turno abierto'}
+          </strong>
         </div>
-      )}
+        {owner && data.reserveInitialized && data.reserveAmount != null && (
+          <div className={card}>
+            <p className="text-sm font-semibold">Chanchito</p>
+            <strong className="font-serif text-3xl">{money(data.reserveAmount)}</strong>
+          </div>
+        )}
+      </div>
       <div className={card}>
-        {!data.reserveInitialized ? (
-          owner ? (
-            <ReserveSetup submit={submit} />
-          ) : (
-            <p>Pedile a la jefa que inicialice el chanchito.</p>
-          )
-        ) : !s ? (
+        {!s ? (
           <OpenShift reason={needReason} submit={submit} />
         ) : (
           <div className="grid gap-4" key={s.id}>
@@ -132,13 +131,14 @@ export function CashPage() {
             {s.status === 'OPEN' && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {actions.map((a, i) =>
-                  i === 3 && !owner ? null : (
+                  // Los pases con el chanchito aparecen recién cuando la jefa lo configuró.
+                  (i >= 2 && !data.reserveInitialized) || (i === 3 && !owner) ? null : (
                     <button
                       type="button"
                       key={a}
                       className={optionClass(a === choice)}
                       onClick={() => {
-                        setChoice(a)
+                        setChoice(choice === a ? '' : a)
                         setNotice('')
                         action.reset()
                       }}
@@ -149,18 +149,12 @@ export function CashPage() {
                 )}
               </div>
             )}
-            {s.pendingClose || choice === actions[4] ? (
-              <CloseShift
-                session={s}
-                owner={owner}
-                submit={submit}
-                key={s.pendingClose?.attemptId ?? 0}
-              />
-            ) : choice === actions[0] || choice === actions[1] ? (
+            {s.pendingClose ? null : choice === actions[0] || choice === actions[1] ? (
               <OutflowForm
                 key={choice}
                 sessionId={s.id}
                 expense={choice === actions[1]}
+                reserve={data.reserveInitialized}
                 submit={submit}
               />
             ) : choice === actions[2] || choice === actions[3] ? (
@@ -171,9 +165,27 @@ export function CashPage() {
                 submit={submit}
               />
             ) : null}
+            <hr className="border-brand-line" />
+            <CloseShift
+              session={s}
+              owner={owner}
+              submit={submit}
+              key={s.pendingClose?.attemptId ?? 0}
+            />
           </div>
         )}
       </div>
+      {owner && !data.reserveInitialized && (
+        // El chanchito se configura una sola vez, al empezar a usar el sistema. No frena la caja.
+        <details className={card}>
+          <summary className="cursor-pointer font-semibold">
+            Configurar el chanchito (se hace una sola vez)
+          </summary>
+          <div className="mt-4">
+            <ReserveSetup submit={submit} />
+          </div>
+        </details>
+      )}
       {owner && <CashAlerts submit={submit} />}
       {command && (
         <Dialog

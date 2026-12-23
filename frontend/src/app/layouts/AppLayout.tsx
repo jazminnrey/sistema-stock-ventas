@@ -6,6 +6,7 @@ import type { Role } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { Backdrop } from './Backdrop'
 import { Dock } from './Dock'
+import { BackButton } from '@/shared/components/BackButton'
 
 const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }
 
@@ -73,6 +74,7 @@ export function AppLayout() {
               narrow ? 'max-w-3xl' : detail ? 'max-w-4xl' : 'max-w-[1260px]',
             )}
           >
+            <BackButton />
             <Outlet />
           </div>
         )}

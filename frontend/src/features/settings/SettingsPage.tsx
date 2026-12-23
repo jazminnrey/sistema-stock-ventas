@@ -10,6 +10,7 @@ import {
   useStoreSettings,
   type StoreSettings,
 } from '@/shared/api/settings'
+import { ClosedDaysCard } from './ClosedDaysCard'
 import { surchargePct, toInput, toNumber } from '@/shared/lib/amount'
 
 const THRESHOLD_MESSAGE = 'Ingresá un número entero de 0 a 100'
@@ -46,6 +47,7 @@ export function SettingsPage() {
         </p>
       )}
       {settings.data && <SettingsForm settings={settings.data} />}
+      <ClosedDaysCard />
     </section>
   )
 }

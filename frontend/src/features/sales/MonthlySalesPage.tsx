@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { apiErrorMessage } from '@/shared/api/client'
 import { money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+import { METHOD_LABEL, METHODS, type PaymentMethod } from '@/shared/lib/payments'
 import { useMonthlySales } from './api'
-import { METHOD_LABEL, METHODS, salesText } from './labels'
-import { alertClass, card, field } from './styles'
-import type { MonthSummary, PaymentMethod } from './types'
+import { salesText } from './labels'
+import { alertClass, card, field } from '@/shared/lib/styles'
+import type { MonthSummary } from './types'
 
 /** Primer año con ventas en la app (contrato S4 §3.5). */
 const FIRST_YEAR = 2026
@@ -256,6 +257,14 @@ function ByMethod({ month, name }: { month: MonthSummary; name: string }) {
           <span className="block text-sm text-muted">también suman en el total</span>
         </p>
         <b className="whitespace-nowrap">{money(month.cordoba.amount)}</b>
+      </div>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
+        <p>
+          Diferencia cobrada en cambios{' '}
+          <span className="text-muted">({month.exchanges.count})</span>
+          <span className="block text-sm text-muted">ya suman en el total</span>
+        </p>
+        <b className="whitespace-nowrap">{money(month.exchanges.collected)}</b>
       </div>
     </div>
   )

@@ -1,10 +1,11 @@
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDay, money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+import { METHOD_LABEL, METHODS, type PaymentMethod } from '@/shared/lib/payments'
 import { useDaySummary } from './api'
-import { METHOD_LABEL, METHODS, salesText } from './labels'
-import { alertClass, card } from './styles'
-import type { DaySummary, PaymentMethod } from './types'
+import { salesText } from './labels'
+import { alertClass, card } from '@/shared/lib/styles'
+import type { DaySummary } from './types'
 
 /**
  * Tarjeta "Por forma de pago" (RF-39; contrato S4 §3.4; demo `v-caja`, sin la caja). Muestra el día entero:
@@ -67,6 +68,10 @@ function Body({ data, isToday }: { data: DaySummary; isToday: boolean }) {
       <div className="mt-3 flex flex-col gap-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
         <p>
           Córdoba: {money(cordoba.amount)} ({salesText(cordoba.count)})
+        </p>
+        <p>
+          Cambios: {data.exchanges.count} ({money(data.exchanges.collected)} de diferencia), ya
+          suman en el total
         </p>
         <p className="text-muted">
           Anuladas: {data.voided.count} ({money(data.voided.amount)}), no suman

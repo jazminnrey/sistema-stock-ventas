@@ -11,7 +11,7 @@ import {
 } from '@/shared/components/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 import { useVoidSale } from './api'
-import { alertClass, field, primaryButton, secondaryButton } from './styles'
+import { alertClass, field, primaryButton, secondaryButton } from '@/shared/lib/styles'
 
 interface Props {
   saleId: number
@@ -48,7 +48,7 @@ export function VoidSaleDialog({ saleId, onVoided, onClose }: Props) {
           <input
             autoFocus
             maxLength={200}
-            placeholder="Ej.: cambio de talle, error de carga"
+            placeholder="Ej.: error de carga"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && confirm()}

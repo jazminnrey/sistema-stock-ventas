@@ -2,13 +2,19 @@ import { useMemo, useState } from 'react'
 import { apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+import {
+  CASH_ONLY_METHODS,
+  creditText,
+  METHOD_LABEL,
+  sizeAndColor,
+  type SalePaymentInput,
+} from '@/shared/lib/payments'
 import { useCreateSale, usePreview } from './api'
-import { CASH_ONLY_METHODS, creditText, METHOD_LABEL, sizeAndColor } from './labels'
-import { fromApi, toApi, toCents } from './money-input'
-import { type PaymentRow, PaymentPicker } from './PaymentPicker'
-import { type CartLine, ProductPicker } from './ProductPicker'
-import { alertClass, card, field, optionClass, primaryButton } from './styles'
-import type { SaleChannel, SalePaymentInput } from './types'
+import { fromApi, toApi, toCents } from '@/shared/lib/money-input'
+import { type PaymentRow, PaymentPicker } from '@/shared/components/PaymentPicker'
+import { type CartLine, ProductPicker } from '@/shared/components/ProductPicker'
+import { alertClass, card, field, optionClass, primaryButton } from '@/shared/lib/styles'
+import type { SaleChannel } from './types'
 
 /**
  * /ventas/nueva (RF-21 a RF-24; contrato S3 §3.1 y §3.2). En 3 pasos (RNF-01): elegir prendas, elegir el pago

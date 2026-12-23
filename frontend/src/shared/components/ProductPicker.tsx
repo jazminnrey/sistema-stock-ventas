@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
-import type { Variant } from '@/shared/api/catalog'
+import { useEffect, useId, useState } from 'react'
+import { useProduct, useProductSearch, type Variant } from '@/shared/api/catalog'
 import { apiErrorMessage } from '@/shared/api/client'
 import { money, quantityPricesText } from '@/shared/lib/format'
+import { sizeAndColor } from '@/shared/lib/payments'
+import { field, secondaryButton } from '@/shared/lib/styles'
 import { cn } from '@/shared/lib/utils'
-import { useProduct, useProductSearch } from './api'
-import { sizeAndColor } from './labels'
-import { field, secondaryButton } from './styles'
 
 /** Una línea del carrito, con lo que hace falta para mostrarla antes de que llegue el preview. */
 export interface CartLine {
@@ -24,6 +23,8 @@ export interface CartLine {
 interface Props {
   cart: CartLine[]
   onAdd: (line: CartLine) => void
+  /** Para una prenda que se devuelve (HU-26): se elige cualquier talle, también los agotados. */
+  ignoreStock?: boolean
 }
 
 const QUANTITY_MESSAGE = 'La cantidad tiene que ser un entero de 1 a 999'
@@ -33,7 +34,8 @@ const QUANTITY_MESSAGE = 'La cantidad tiene que ser un entero de 1 a 999'
  * Los talles muestran cuántas quedan descontando lo que ya está en el carrito; los agotados no se eligen.
  * El backend igual revisa el stock al vender.
  */
-export function ProductPicker({ cart, onAdd }: Props) {
+export function ProductPicker({ cart, onAdd, ignoreStock = false }: Props) {
+  const errorId = useId()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [productId, setProductId] = useState<number | null>(null)
@@ -50,7 +52,7 @@ export function ProductPicker({ cart, onAdd }: Props) {
   const product = useProduct(productId)
 
   const inCart = (id: number) => cart.find((line) => line.variantId === id)?.quantity ?? 0
-  const left = (v: Variant) => v.stock - inCart(v.id)
+  const left = (v: Variant) => (ignoreStock ? Infinity : v.stock - inCart(v.id))
   const variants = product.data?.variants.filter((v) => v.active) ?? []
   const selected =
     variants.find((v) => v.id === variantId && left(v) > 0) ??
@@ -138,7 +140,7 @@ export function ProductPicker({ cart, onAdd }: Props) {
                         <span className="font-semibold text-brand-ink">{p.name}</span>
                         <span className="block text-sm text-muted">
                           {p.code}
-                          {p.totalStock === 0 && ' · Agotada'}
+                          {p.totalStock === 0 && !ignoreStock && ' · Agotada'}
                         </span>
                       </span>
                       <span className="shrink-0 text-right text-brand-ink">
@@ -206,7 +208,8 @@ export function ProductPicker({ cart, onAdd }: Props) {
                     >
                       {variants.map((v) => (
                         <option key={v.id} value={v.id} disabled={left(v) <= 0}>
-                          {sizeAndColor(v.size.label, v.color)} ({Math.max(left(v), 0)})
+                          {sizeAndColor(v.size.label, v.color)}
+                          {!ignoreStock && ` (${Math.max(left(v), 0)})`}
                         </option>
                       ))}
                     </select>
@@ -217,14 +220,14 @@ export function ProductPicker({ cart, onAdd }: Props) {
                       type="number"
                       inputMode="numeric"
                       min={1}
-                      max={selected ? Math.max(left(selected), 1) : undefined}
+                      max={selected && !ignoreStock ? Math.max(left(selected), 1) : undefined}
                       value={quantity}
                       onChange={(e) => {
                         setQuantity(e.target.value)
                         setError(null)
                       }}
                       aria-invalid={error ? true : undefined}
-                      aria-describedby={error ? 'sale-quantity-error' : undefined}
+                      aria-describedby={error ? errorId : undefined}
                       className={field}
                     />
                   </label>
@@ -239,15 +242,17 @@ export function ProductPicker({ cart, onAdd }: Props) {
                 </div>
               )}
               {error && (
-                <p id="sale-quantity-error" role="alert" className="text-sm text-red-700">
+                <p id={errorId} role="alert" className="text-sm text-red-700">
                   {error}
                 </p>
               )}
-              <p className="text-sm text-muted">
-                {soldOut || !selected
-                  ? 'Esta prenda está agotada en todos los talles.'
-                  : `Quedan ${Math.max(left(selected), 0)} en talle ${sizeAndColor(selected.size.label, selected.color)}.`}
-              </p>
+              {!ignoreStock && (
+                <p className="text-sm text-muted">
+                  {soldOut || !selected
+                    ? 'Esta prenda está agotada en todos los talles.'
+                    : `Quedan ${Math.max(left(selected), 0)} en talle ${sizeAndColor(selected.size.label, selected.color)}.`}
+                </p>
+              )}
             </>
           )}
         </div>

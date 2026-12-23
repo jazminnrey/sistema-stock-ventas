@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   ChartColumn,
   Ellipsis,
   History,
@@ -48,16 +49,20 @@ const MENU: Item[] = [
   },
   { to: '/historial', label: 'Historial', icon: History, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
   { to: '/ventas', label: 'Ventas', icon: ReceiptText, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
+  {
+    to: '/cambios',
+    label: 'Cambios',
+    icon: ArrowLeftRight,
+    roles: ['OWNER', 'EMPLOYEE'],
+    group: 1,
+  },
   { to: '/ventas-por-mes', label: 'Ventas por mes', icon: ChartColumn, roles: ['OWNER'], group: 2 },
   { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['OWNER'], group: 2 },
   { to: '/configuracion', label: 'Configuración', icon: Settings, roles: ['OWNER'], group: 2 },
 ]
 
-/** Barra del celular: cinco lugares, Vender al medio. La jefa tiene lo demás en "Más". */
-const MOBILE: Record<Role, string[]> = {
-  OWNER: ['/', '/stock', '/ventas/nueva', '/ventas'],
-  EMPLOYEE: ['/', '/stock', '/ventas/nueva', '/historial', '/ventas'],
-}
+/** Barra del celular: cuatro apartados, con Vender al medio, y lo demás en "Más" (HU-26). */
+const MOBILE = ['/', '/stock', '/ventas/nueva', '/ventas']
 const MOBILE_LABEL: Record<string, string> = { '/ventas/nueva': 'Vender' }
 
 // Lupa, como el Dock de la Mac: cada ícono crece según lo cerca que pasa el mouse, con un resorte suave.
@@ -70,6 +75,7 @@ function isCurrent(to: string, pathname: string) {
   if (to === '/') return pathname === '/'
   if (to === '/ventas') return pathname === '/ventas' || /^\/ventas\/\d+$/.test(pathname)
   if (to === '/stock') return pathname === '/stock' || pathname.startsWith('/prendas')
+  if (to === '/cambios') return pathname.startsWith('/cambios')
   return pathname === to
 }
 
@@ -82,8 +88,8 @@ export function Dock({ role }: { role: Role }) {
   const { pathname } = useLocation()
   const [more, setMore] = useState(false)
   const items = MENU.filter((item) => item.roles.includes(role))
-  const mobile = MOBILE[role].map((to) => MENU.find((m) => m.to === to)!)
-  const extra = role === 'OWNER' ? items.filter((m) => !MOBILE.OWNER.includes(m.to)) : []
+  const mobile = MOBILE.map((to) => MENU.find((m) => m.to === to)!)
+  const extra = items.filter((m) => !MOBILE.includes(m.to))
   const extraOpen = extra.some((m) => isCurrent(m.to, pathname))
 
   // Al cambiar de pantalla se cierra "Más".
@@ -182,7 +188,7 @@ export function Dock({ role }: { role: Role }) {
       {/* Celular */}
       {more && (
         <div className="fixed inset-x-3 bottom-[92px] z-30 grid gap-1 rounded-2xl border border-white/90 bg-[rgb(255_250_245/0.95)] p-3.5 shadow-[0_12px_30px_rgb(71_44_25/0.2)] backdrop-blur-xl md:hidden">
-          <p className="mb-1 text-xs text-muted">Administración</p>
+          {role === 'OWNER' && <p className="mb-1 text-xs text-muted">Administración</p>}
           {extra.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

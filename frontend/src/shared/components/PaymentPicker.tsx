@@ -1,5 +1,5 @@
 import { money } from '@/shared/lib/format'
-import { cn } from '@/shared/lib/utils'
+import { amountError, toCents, toField } from '@/shared/lib/money-input'
 import {
   CASH_ONLY_METHODS,
   INSTALLMENTS,
@@ -7,10 +7,10 @@ import {
   installmentsText,
   METHOD_LABEL,
   METHODS,
-} from './labels'
-import { amountError, toCents, toField } from './money-input'
-import { field, optionClass, secondaryButton } from './styles'
-import type { PaymentMethod } from './types'
+  type PaymentMethod,
+} from '@/shared/lib/payments'
+import { field, optionClass, secondaryButton } from '@/shared/lib/styles'
+import { cn } from '@/shared/lib/utils'
 
 /** Un medio de pago de la venta. `amount` es lo escrito; con un solo medio no se usa (va el total). */
 export interface PaymentRow {

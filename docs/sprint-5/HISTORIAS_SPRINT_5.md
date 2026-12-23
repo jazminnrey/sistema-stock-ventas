@@ -7,8 +7,8 @@
 | Historia | Capa | Responsable | Rama | Carpeta | Estado |
 |---|---|---|---|---|---|
 | HU-10 (revisión) | backend | jazmin | Por definir | `backend/src/sales/` | Por hacer |
-| HU-26, parte 1 | backend | jazmin | `feature/HU-26-cambios` | `backend/src/exchanges/` (módulo nuevo) | Por hacer |
-| HU-26, parte 1 | frontend | jazmin | Por definir | Por definir | Por hacer |
+| HU-26, parte 1 | backend | jazmin | `feature/HU-26-cambios` | `backend/src/exchanges/` (módulo nuevo) | Hecho (rama `feature/HU-26-cambios`) |
+| HU-26, parte 1 | frontend | jazmin | `feature/HU-26-cambios` | `frontend/src/features/exchanges/` (nueva) | Hecho (rama `feature/HU-26-cambios`) |
 | HU-26, parte 2 (usar el saldo) | backend y frontend | jazmin | Por definir | Por definir | Falta detallar el contrato (§7) |
 
 ## HU-10 · Revisar la anulación completa (entregada en Sprint 3)

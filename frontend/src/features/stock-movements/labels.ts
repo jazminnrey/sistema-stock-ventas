@@ -7,14 +7,18 @@ export const TYPE_LABEL: Record<StockMovementType, string> = {
   SALE: 'Venta',
   SALE_VOID: 'Anulación',
   INITIAL_LOAD: 'Carga inicial',
+  EXCHANGE_RETURN: 'Devolución',
+  EXCHANGE_DELIVERY: 'Entrega por cambio',
 }
 
-/** Opciones del filtro "Tipo", en el orden de §2.1 (sin seña, venta a cuenta ni devolución). */
+/** Opciones del filtro "Tipo", en el orden de §2.1 (sin seña ni venta a cuenta), con los de un cambio (HU-26). */
 export const TYPE_FILTER: StockMovementType[] = [
   'RESTOCK',
   'ADJUSTMENT',
   'SALE',
   'SALE_VOID',
+  'EXCHANGE_RETURN',
+  'EXCHANGE_DELIVERY',
   'INITIAL_LOAD',
 ]
 

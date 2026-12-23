@@ -1,6 +1,13 @@
 /** Tipos de movimientos de stock, iguales al contrato S4 §2. */
 
-export type StockMovementType = 'INITIAL_LOAD' | 'RESTOCK' | 'ADJUSTMENT' | 'SALE' | 'SALE_VOID'
+export type StockMovementType =
+  | 'INITIAL_LOAD'
+  | 'RESTOCK'
+  | 'ADJUSTMENT'
+  | 'SALE'
+  | 'SALE_VOID'
+  | 'EXCHANGE_RETURN'
+  | 'EXCHANGE_DELIVERY'
 
 /** Contrato S3 §2. */
 export type SaleChannel = 'STORE' | 'CORDOBA'
@@ -27,6 +34,8 @@ export interface StockMovement {
   variant: { id: number; size: { id: number; label: string }; color: string }
   /** Solo en SALE y SALE_VOID. */
   sale: { id: number; channel: SaleChannel } | null
+  /** Solo en EXCHANGE_RETURN y EXCHANGE_DELIVERY (contrato S5 §3.7). */
+  exchange: { id: number } | null
   /** ISO UTC. */
   createdAt: string
 }

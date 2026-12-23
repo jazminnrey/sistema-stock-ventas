@@ -1,4 +1,5 @@
-import type { PaymentMethod, SaleChannel, SaleStatus } from './types'
+import type { PaymentMethod } from '@/shared/lib/payments'
+import type { SaleChannel, SaleStatus } from './types'
 
 /**
  * Filtros de la lista de ventas (contrato S4 §3.3), guardados en la URL para que "Volver" desde el detalle

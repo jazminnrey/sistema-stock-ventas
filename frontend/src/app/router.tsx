@@ -1,6 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireSession } from '@/features/auth/RequireSession'
+import { ExchangePage } from '@/features/exchanges/ExchangePage'
+import { ExchangesPage } from '@/features/exchanges/ExchangesPage'
+import { NewExchangePage } from '@/features/exchanges/NewExchangePage'
 import { HomePage } from '@/features/home/HomePage'
 import { NewProductPage, ProductPage } from '@/features/products/ProductFormPage'
 import { MonthlySalesPage } from '@/features/sales/MonthlySalesPage'
@@ -41,6 +44,10 @@ export const router = createBrowserRouter([
       { path: '/ventas/nueva', element: <NewSalePage /> },
       { path: '/ventas', element: <SalesPage /> },
       { path: '/ventas/:id', element: <SalePage /> },
+      // Cambios y saldos: todas (contrato S5 §1); la lista de cambios, solo la jefa.
+      { path: '/cambios', element: <ExchangesPage /> },
+      { path: '/cambios/nuevo', element: <NewExchangePage /> },
+      { path: '/cambios/:id', element: <ExchangePage /> },
       // Prendas y configuración: solo la jefa (contrato S2 §4). El backend igual responde 403 a la empleada.
       ...(
         [

@@ -40,13 +40,13 @@ CB-66, RF-39 = CB-67, RF-41 = CB-68, RF-40 = CB-69, RNF-03 = CB-70, RF-15.1 = CB
 | HU-13 | frontend | jazmin | `feature/HU-13-historial-ventas` | `frontend/src/features/sales/`, `frontend/src/features/stock/` (botón exportar) | Hecho (PR #23) |
 | HU-14 | backend y frontend | jazmin | `feature/HU-14-ventas-por-mes` | `backend/src/sales/`, `frontend/src/features/sales/` | Hecho (PR #24) |
 | HU-15 | frontend | jazmin | `feature/HU-15-celular` | `frontend/src/` (todas las pantallas) | Hecho en Chrome (rama `feature/HU-15-celular`); falta probar en Safari (iPhone) |
-| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Por hacer. Contrato aprobado el 21/12: §3.7, §3.8, decisiones #14 a #21 y #34 a #40 |
+| HU-16 | backend | jazmin | `feature/HU-16-importar-planilla` | `backend/prisma/` (migración, seed y `import-planilla.ts`) | Hecho (PR #37 y #40); falta la carga real. Contrato: §3.7, §3.8, decisiones #14 a #21 y #34 a #40 |
 | HU-17 | backend | jazmin | `feature/HU-17-planilla-vieja` | `backend/src/legacy-stock/` (módulo nuevo), `backend/prisma/` (migración e `import-legacy-stock.ts`) | Hecho (rama `feature/HU-17-planilla-vieja`); falta la carga real |
 | HU-17 | frontend | jazmin | `feature/HU-17-planilla-vieja` | `frontend/src/features/stock-movements/` | Hecho (rama `feature/HU-17-planilla-vieja`) |
-| HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Primera parte hecha (PR #35). Falta: solo efectivo o QR, y precios por cantidad (contrato §3.11) |
+| HU-29 | backend y frontend | jazmin | `feature/HU-29-proveedor-solo-contado` | `backend/prisma/`, `backend/src/products/`, `backend/src/sales/`, `frontend/src/features/` | Hecho (PR #35 y #38) |
 | HU-30 | frontend | jazmin | `feature/HU-30-separar-mercaderia` | `frontend/src/features/stock-movements/` | Hecho (rama `feature/HU-30-separar-mercaderia`) |
 
-Orden de lo que falta (21/12): HU-16 → segunda parte de HU-29 → carga real de la planilla → HU-17 → HU-30.
+Lo que falta (23/12): la carga real de las dos planillas (HU-16 y HU-17), que se hace en el [Sprint 6](../sprint-6/HISTORIAS_SPRINT_6.md).
 
 Orden sugerido: HU-12 → HU-13 → HU-14 → HU-16 → HU-17 → HU-15. HU-12 primero porque sin ingresos no se puede
 reponer lo que se vende; HU-16 cuando la clienta conteste P2 a P4; HU-15 al final, para revisar en el celular
@@ -414,7 +414,7 @@ importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21
 
 **Cambios al modelo (aprobados por jazmin el 21/12/2026):** ver `docs/modelo-de-datos.md`, sección
 "Proveedor y solo contado (HU-29)". **Contrato (aprobado):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
-decisiones #23 a #30 (hecho, PR #35), y **§3.11, #32 y #33 (falta)**: solo efectivo o QR, y precios por cantidad.
+decisiones #23 a #30 (hecho, PR #35), y §3.11, #32 y #33 (hecho, PR #38): solo efectivo o QR, y precios por cantidad.
 
 **Criterios de aceptación:**
 

@@ -387,8 +387,8 @@ npm run db:import-legacy -- --file <CSV de la hoja> --season <temporada> [--appl
 ### 3.10 Proveedor y prendas "solo contado" (HU-29; RF-07, RF-11, RF-18) — §8 #23 a #31
 
 > **Aprobado por jazmin el 21/12/2026** (§8 #23 a #31, J7): tabla `suppliers` en un módulo propio, precio
-> tarjeta y % opcionales también en `product_price_history`. **Hecho en el PR #35**, que solo bloquea el
-> crédito y no trae los precios por cantidad: lo que falta está en §3.11.
+> tarjeta y % opcionales también en `product_price_history`. **Hecho en el PR #35**, que solo bloqueaba
+> el crédito y no traía los precios por cantidad: eso se hizo en el PR #38 (§3.11).
 
 #### 3.10.1 Proveedores
 
@@ -453,7 +453,7 @@ recibir `cost` ni `cardSurchargePct` (RF-19); sí recibe `supplier` y `cashOnly`
   `CREDIT` y alguna línea es de una prenda `cashOnly`: 400 `CASH_ONLY_ITEM` y no se guarda nada (CA-29.4).
 - **`POST /sales/preview`**: con `priceList: 'CARD'` y alguna línea `cashOnly`, el mismo 400 `CASH_ONLY_ITEM`
   (§8 #29). Con `CASH` funciona igual que hoy.
-- Débito y transferencia hoy se aceptan con prendas `cashOnly`. **Hay que bloquearlos** (§3.11.1): la clienta
+- Débito y transferencia tampoco se aceptan con prendas `cashOnly` desde el PR #38 (§3.11.1): la clienta
   contestó P5. La venta a cuenta es de la etapa 2.
 - El precio promo de una prenda `cashOnly` se cobra igual que en las demás: con `CASH`, `promoPrice` si tiene;
   si no, `cashPrice` (S3 §8 #3; CA-29.5).
@@ -467,10 +467,10 @@ recibir `cost` ni `cardSurchargePct` (RF-19); sí recibe `supplier` y `cashOnly`
 En `prendas-y-stock-aaaa-mm-dd.xlsx`, las celdas "Precio tarjeta" y "% recargo" de una prenda `cashOnly`
 quedan vacías. Las columnas "Proveedor" y "Solo contado" **no** se agregan en esta historia (§8 #30).
 
-### 3.11 HU-29, segunda parte: medios de pago y precios por cantidad (pendiente) — §8 #32 y #33
+### 3.11 HU-29, segunda parte: medios de pago y precios por cantidad (hecha, PR #38) — §8 #32 y #33
 
-Aprobado por jazmin el 21/12/2026. No entró en el PR #35. **Va antes de la importación real** (§3.8), porque
-CB104-01 lo necesita. Backend y frontend juntos.
+Aprobado por jazmin el 21/12/2026. No entró en el PR #35: se hizo en el PR #38 (22/12), antes de la importación real
+(§3.8), porque CB104-01 lo necesita.
 
 #### 3.11.1 Solo efectivo o QR (reemplaza la #31)
 

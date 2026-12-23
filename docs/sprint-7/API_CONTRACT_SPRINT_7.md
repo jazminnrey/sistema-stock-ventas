@@ -105,3 +105,55 @@ Agregado el 23/12/2026, con lo que pidió la clienta y decisiones tomadas a pedi
 10. El chanchito no frena la apertura de caja. Se configura una sola vez, desde la pantalla de Caja (solo la jefa).
 11. El cierre pide el total contado en la caja (billetes y monedas). Los otros medios se muestran aparte y no se cuentan.
 12. La jefa y la empleada pueden marcar una seña como entregada. Después ya no se puede cancelar.
+
+## A prueba, precio efectivo de empleadas y descontado del sueldo (HU-11, HU-20)
+
+Agregado el 23/12/2026, con lo que explicó la clienta y lo que confirmó Jazmin.
+
+**A prueba (Córdoba y empleadas)**
+- Es un registro más de `reservations`, con `kind = 'TRIAL'`. Lo cargan la jefa y las empleadas desde Nueva venta: `POST /reservations` con `{ requestId, kind: 'TRIAL', customerId, items, total, channel? }`. `channel` es `STORE` (por defecto, las empleadas) o `CORDOBA`.
+- No se cobra al salir: si viene `payment`, responde 400 "La prenda a prueba se cobra cuando decide quedársela".
+- Para el resto de los tipos, `channel: 'CORDOBA'` responde 400 "Córdoba se carga como venta o a prueba".
+- La prenda queda **apartada**: el stock baja con un movimiento `RESERVATION`, así que nadie más la puede vender. Todavía no figura como vendida.
+- Precio: el efectivo o la promo del día en que salió. Se guarda también el precio tarjeta de ese día (`reservation_items.card_unit_price`; `NULL` en las "solo contado").
+- `POST /reservations/preview` acepta `kind: 'TRIAL'` y un `customerId` opcional.
+- Respuestas: `Entry` suma `channel` y el estado `RETURNED`. `Customer` suma `cashPrice`.
+
+**Las tres salidas de una prenda a prueba pendiente** (jefa y empleadas):
+- **Pagó:** `POST /reservations/:id/payments` con un solo pago por el total. Errores:
+  - pago parcial: 400 "La prenda a prueba se paga entera, en un solo pago";
+  - crédito: 400 "A prueba se cobra a precio efectivo: no se paga con crédito".
+
+  Se registra la venta con el canal del registro (Córdoba o local) y lista `CASH`, sin volver a mover el stock. Córdoba se cobra por transferencia, como hasta ahora; la pantalla ofrece ese medio primero.
+- **Se la queda a cuenta:** `POST /reservations/:id/to-account` con `{ requestId }`. Pasa a `kind = 'ACCOUNT'`:
+  - va al precio tarjeta guardado o, si la ficha tiene `cashPrice`, conserva el precio efectivo;
+  - no vuelve a mover el stock;
+  - con una prenda "solo contado" responde 400 `CASH_ONLY_ITEM`.
+
+  Responde `{ id, kind, status, balance }`.
+- **La devolvió:** `POST /reservations/:id/return` con `{ requestId }`. El stock vuelve con `RESERVATION_RELEASE` y el registro queda `RETURNED`. Responde `{ id, status }`.
+
+Las tres responden 400 "La operación ya no está pendiente. Actualizá la lista." si el registro no está pendiente, y 400 "Solo se devuelve una prenda a prueba" (o "Solo pasa a cuenta…") si no es a prueba. Las ventas de Córdoba ya cargadas quedan igual.
+
+**Fichas con precio efectivo (Angy y Zoe)**
+- `PATCH /reservations/customers/:id` acepta `cashPrice: boolean`. **Solo la jefa**: la empleada recibe 403 `FORBIDDEN`.
+- Vale solo para el fiado: con `cashPrice`, el fiado va al precio efectivo, o a la promo si la prenda tiene. Al saldarse, la venta queda con lista `CASH`. La seña no cambia.
+
+**Descontado del sueldo**
+- Nuevo medio `PAYROLL`. Solo lo aceptan los pagos de cuentas y de prendas a prueba (`POST /reservations/:id/payments`, `POST /reservations/customers/:id/payments` y la entrega de `POST /reservations`). Una venta común lo rechaza con 400 `VALIDATION_ERROR`.
+- Lo registra **solo la jefa** (403 `FORBIDDEN`). Errores:
+  - en fichas sin `cashPrice`: 400 "Descontado del sueldo es solo para las fichas que pagan a precio efectivo";
+  - en una seña: 400 "Descontado del sueldo sirve para una prenda a prueba o para la cuenta".
+- No entra en la caja: no crea movimiento de efectivo y no figura en `session.otherMethods`.
+- En los resúmenes suma en `total` y va aparte, fuera de `byMethod`:
+  - `GET /sales/summary` suma `payroll: { count, amount }`;
+  - `GET /sales/monthly` suma, en cada mes, `payroll: { amount }`.
+
+**Fiado de las clientas del local:** no cambia. El stock se descuenta en el momento y no pasa por "A prueba".
+
+**Decisiones tomadas a pedido de Jazmin (23/12/2026)**
+13. A prueba se carga desde Nueva venta, como la seña y la cuenta, y se maneja en su pantalla "A prueba". Los colores son rojo (pagó) y celeste (la devolvió).
+14. Una prenda a prueba se paga entera, en un solo pago y sin crédito, porque está a precio efectivo.
+15. Al pasar a cuenta, el fiado usa el precio tarjeta del día en que salió la prenda, no el de hoy.
+16. El fiado de una ficha con precio efectivo toma la promo si la prenda tiene, como cualquier medio a precio efectivo (RF-18).
+17. Descontado del sueldo suma en el total de ventas y se muestra aparte; no aparece en `byMethod` ni en la caja.

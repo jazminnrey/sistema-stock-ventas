@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException, validationError } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { dayRange, isDay, todayInArgentina } from '../common/date-range.js';
 import {
   balance,
   current,
@@ -123,6 +124,104 @@ export class CashService {
           : {}),
       };
     });
+  }
+  /**
+   * Historial de caja de un día (HU-28, contrato S7 "Historial de caja"): turnos abiertos ese día con su
+   * apertura, cada movimiento con el efectivo que queda en la caja después, y el cierre. La empleada ve
+   * solo el día de hoy y nada que no pase por la caja (los movimientos solo del chanchito).
+   */
+  async history(user: AuthUser, date?: string) {
+    if (!enabled()) conflict('CASH_NOT_ENABLED');
+    const isOwner = user.role === 'OWNER';
+    const today = todayInArgentina();
+    const day = date ?? today;
+    if (!isDay(day)) throw validationError(['Revisá la fecha']);
+    if (!isOwner && day !== today)
+      throw new ApiException(
+        403,
+        'FORBIDDEN',
+        'Solo la jefa puede ver los días anteriores',
+      );
+    const sessions = await this.db.cashSession.findMany({
+      where: { openedAt: dayRange(day, day) },
+      orderBy: { id: 'asc' },
+      include: {
+        openedBy: person,
+        closedBy: person,
+        attempts: {
+          orderBy: { id: 'asc' },
+          include: { countedBy: person, approvedBy: person },
+        },
+        movements: {
+          orderBy: { id: 'asc' },
+          include: {
+            createdBy: person,
+            salePayment: { select: { saleId: true } },
+            exchangePayment: { select: { exchangeId: true } },
+            reservationPayment: { select: { reservationId: true } },
+            original: {
+              select: { salePayment: { select: { saleId: true } } },
+            },
+          },
+        },
+      },
+    });
+    return {
+      date: day,
+      sessions: sessions.map((s) => {
+        let drawer = s.openingCount;
+        const movements = s.movements.flatMap((m) => {
+          const delta =
+            m.destination === 'DRAWER'
+              ? m.amount
+              : m.source === 'DRAWER'
+                ? m.amount.neg()
+                : new Prisma.Decimal(0);
+          if (delta.isZero() && !isOwner) return [];
+          drawer = drawer.plus(delta);
+          return [
+            {
+              id: m.id,
+              createdAt: m.createdAt,
+              kind: m.kind,
+              source: m.source,
+              destination: m.destination,
+              amount: m.amount.toNumber(),
+              drawerAfter: drawer.toNumber(),
+              reason: m.reason,
+              createdBy: m.createdBy,
+              saleId:
+                m.salePayment?.saleId ??
+                m.original?.salePayment?.saleId ??
+                null,
+              exchangeId: m.exchangePayment?.exchangeId ?? null,
+              reservationId: m.reservationPayment?.reservationId ?? null,
+            },
+          ];
+        });
+        const attempts = s.attempts.map((a) => ({
+          ...attemptView(a),
+          approvedBy: a.approvedBy,
+          approvedAt: a.approvedAt,
+          replaced: a.replacedAt !== null,
+        }));
+        return {
+          id: s.id,
+          shift: s.shift,
+          status: s.closedAt ? 'CLOSED' : s.status,
+          openedAt: s.openedAt,
+          openedBy: s.openedBy,
+          openingCount: s.openingCount.toNumber(),
+          openingReason: s.reason,
+          closedAt: s.closedAt,
+          closedBy: s.closedBy,
+          movements,
+          // Lo que debería haber ahora (o lo que había al cerrar), según la apertura y los movimientos.
+          expected: drawer.toNumber(),
+          attempts,
+        };
+      }),
+    };
   }
   async alerts() {
     if (!enabled()) conflict('CASH_NOT_ENABLED');

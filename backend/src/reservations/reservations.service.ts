@@ -15,6 +15,7 @@ import {
   current,
   checkLimit,
   lock,
+  owner,
   type Tx,
 } from '../cash/reserve.service.js';
 import { cashOnlyError } from '../sales/pricing.js';
@@ -437,7 +438,11 @@ export class ReservationsService {
   cancel(user: AuthUser, id: number, dto: CancelDto) {
     return this.run(user, dto, id + '/cancel', async (tx) => {
       const r = await pending(tx, id);
-      if (r.kind !== 'RESERVATION') invalid('Solo podés cancelar una seña');
+      // Anular un fiado es como anular una venta: solo la jefa (tabla 4.9, RF-25).
+      const account = r.kind === 'ACCOUNT';
+      if (account) owner(user);
+      else if (r.kind !== 'RESERVATION')
+        invalid('Solo podés cancelar una seña o anular una cuenta');
       for (const i of r.items.sort((a, b) => a.variantId - b.variantId)) {
         const v = await tx.productVariant.update({
           where: { id: i.variantId },
@@ -447,11 +452,15 @@ export class ReservationsService {
           data: {
             variantId: v.id,
             reservationId: id,
-            type: 'RESERVATION_RELEASE',
+            type: account ? 'SALE_VOID' : 'RESERVATION_RELEASE',
             quantity: i.quantity,
             stockAfter: v.stock,
             userId: user.id,
-            reason: 'Seña #' + id + ' · ' + dto.reason,
+            reason:
+              (account ? 'Anulación de venta a cuenta #' : 'Seña #') +
+              id +
+              ' · ' +
+              dto.reason,
           },
         });
       }

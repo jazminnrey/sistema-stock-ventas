@@ -18,6 +18,12 @@ import { useConfirmed, type Submit } from './Operation'
 
 const statusLabel = { PENDING: 'Pendientes', PAID: 'Saldadas', CANCELLED: 'Canceladas' }
 const stateLabel = { PENDING: 'Pendiente', PAID: 'Saldada', CANCELLED: 'Cancelada' }
+// Para buscar sin importar mayúsculas ni acentos ("sofia" encuentra "Sofía").
+const plain = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 const kindLabel = { ACCOUNT: 'Cuenta', RESERVATION: 'Seña', UNKNOWN: 'Revisar origen' }
 type Tab = 'DEBTORS' | keyof typeof statusLabel
 
@@ -74,6 +80,29 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
             {formatDay(r.credit.expiresOn)}
           </p>
         )}
+        {r.kind === 'RESERVATION' && r.status !== 'CANCELLED' && !r.deliveredAt && (
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() =>
+              submit(
+                '/' + r.id + '/deliver',
+                {},
+                'Marcar como entregada la seña #' +
+                  r.id +
+                  ' de ' +
+                  r.customer.name +
+                  (r.status === 'PAID'
+                    ? '. Ya está pagada.'
+                    : '. Falta cobrar ' +
+                      money(r.balance) +
+                      '. Después ya no se puede cancelar la seña.'),
+              )
+            }
+          >
+            Prenda entregada
+          </button>
+        )}
         {r.status === 'PENDING' && (
           <>
             <Abono
@@ -88,27 +117,6 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
                 )
               }
             />
-            {r.kind === 'RESERVATION' && !r.deliveredAt && (
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={() =>
-                  submit(
-                    '/' + r.id + '/deliver',
-                    {},
-                    'Marcar como entregada la seña #' +
-                      r.id +
-                      ' de ' +
-                      r.customer.name +
-                      '. Falta cobrar ' +
-                      money(r.balance) +
-                      '. Después ya no se puede cancelar la seña.',
-                  )
-                }
-              >
-                Prenda entregada
-              </button>
-            )}
             {((r.kind === 'RESERVATION' && !r.deliveredAt) || (account && isOwner)) && (
               <details>
                 <summary className="cursor-pointer font-semibold">{word}</summary>
@@ -259,7 +267,12 @@ export function ReservationsPage() {
   const [message, setMessage] = useState('')
   const op = useConfirmed((r, cmd) => {
     if (cmd.path.endsWith('/deliver')) {
-      setMessage('Registro #' + r.id + ' · Prenda entregada. El saldo sigue pendiente.')
+      setMessage(
+        'Registro #' +
+          r.id +
+          ' · Prenda entregada.' +
+          (r.status === 'PAID' ? '' : ' El saldo sigue pendiente.'),
+      )
       return
     }
     if (cmd.path.startsWith('/customers/')) {
@@ -275,7 +288,10 @@ export function ReservationsPage() {
         r.id +
         ' · ' +
         (r.status === 'PAID'
-          ? 'Pago completo.'
+          ? 'Pago completo.' +
+            (list.data?.find((e) => e.id === r.id)?.kind === 'RESERVATION'
+              ? ' Cuando se lleve la prenda, tocá «Prenda entregada» en «Saldadas».'
+              : '')
           : r.status === 'CANCELLED'
             ? (cmd.summary.startsWith('Anular') ? 'Venta a cuenta anulada.' : 'Seña cancelada.') +
               (r.creditId ? ' Saldo a favor #' + r.creditId : '')
@@ -284,18 +300,20 @@ export function ReservationsPage() {
   })
   if (enabled.isPending) return <p>Consultando…</p>
   if (!on) return <p>Cuentas y señas todavía no está habilitado.</p>
-  const text = search.trim().toLowerCase()
-  const rows = list.data?.filter(
-    (r) =>
-      r.status === tab &&
-      [r.customer.name, r.customer.phone, r.description, '#' + r.id]
-        .join(' ')
-        .toLowerCase()
-        .includes(text),
-  )
+  const text = plain(search.trim())
+  const match = (r: Entry) =>
+    plain([r.customer.name, r.customer.phone, r.description, '#' + r.id].join(' ')).includes(text)
+  const rows = list.data?.filter((r) => r.status === tab && match(r))
   const people = debtors.data?.filter((d) =>
-    [d.customer.name, d.customer.phone].join(' ').toLowerCase().includes(text),
+    plain([d.customer.name, d.customer.phone].join(' ')).includes(text),
   )
+  // Si lo que buscan está en otra pestaña (por ejemplo, una seña en Pendientes), se avisa.
+  const elsewhere = text
+    ? (Object.keys(statusLabel) as Entry['status'][])
+        .filter((k) => k !== tab)
+        .map((k) => [k, list.data?.filter((r) => r.status === k && match(r)).length ?? 0] as const)
+        .filter(([, n]) => n > 0)
+    : []
   const tabs: [Tab, string][] = [
     ['DEBTORS', 'Clientas con deuda'],
     ...Object.entries(statusLabel),
@@ -363,6 +381,26 @@ export function ReservationsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          {tab === 'DEBTORS' && (
+            <p className="text-sm text-muted">
+              Acá están los fiados. Las señas están en «Pendientes».
+            </p>
+          )}
+          {elsewhere.length > 0 && (
+            <p className="flex flex-wrap items-baseline gap-2 text-sm">
+              También hay resultados en:
+              {elsewhere.map(([k, n]) => (
+                <button
+                  type="button"
+                  key={k}
+                  className="font-semibold underline"
+                  onClick={() => setTab(k)}
+                >
+                  {statusLabel[k]} ({n})
+                </button>
+              ))}
+            </p>
+          )}
           {tab === 'DEBTORS' ? (
             <>
               {people?.length === 0 && <p>No hay clientas con deuda.</p>}

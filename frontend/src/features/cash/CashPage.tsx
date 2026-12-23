@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, money } from '@/shared/lib/format'
@@ -31,7 +32,9 @@ export function CashPage() {
   const query = useCash()
   const action = useCashAction()
   const [command, setCommand] = useState<Command | null>(null)
-  const [choice, setChoice] = useState('')
+  // Desde el botón "Cerrar caja" del inicio se llega con ?accion=cerrar y ya queda elegido el cierre.
+  const [params] = useSearchParams()
+  const [choice, setChoice] = useState(params.get('accion') === 'cerrar' ? actions[4] : '')
   const [notice, setNotice] = useState('')
   const [needReason, setNeedReason] = useState(false)
   const [lost, setLost] = useState(false)

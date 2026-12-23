@@ -43,6 +43,8 @@ const MENU: Item[] = [
     group: 0,
     sale: true,
   },
+  // Caja al lado de Nueva venta: es igual de importante (pedido de jazmin, 23/12/2026).
+  { to: '/caja', label: 'Caja del día', icon: Wallet, roles: ['OWNER', 'EMPLOYEE'], group: 0 },
   { to: '/stock', label: 'Stock', icon: Shirt, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
   {
     to: '/mercaderia',
@@ -67,15 +69,14 @@ const MENU: Item[] = [
     roles: ['OWNER', 'EMPLOYEE'],
     group: 1,
   },
-  { to: '/caja', label: 'Caja del día', icon: Wallet, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
   { to: '/ventas-por-mes', label: 'Ventas por mes', icon: ChartColumn, roles: ['OWNER'], group: 2 },
   { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['OWNER'], group: 2 },
   { to: '/configuracion', label: 'Configuración', icon: Settings, roles: ['OWNER'], group: 2 },
 ]
 
-/** Barra del celular: cuatro apartados, con Vender al medio, y lo demás en "Más" (HU-26). */
-const MOBILE = ['/', '/stock', '/ventas/nueva', '/ventas']
-const MOBILE_LABEL: Record<string, string> = { '/ventas/nueva': 'Vender' }
+/** Barra del celular: Vender al medio con Caja al lado, y lo demás en "Más" (HU-26, HU-23). */
+const MOBILE = ['/', '/stock', '/ventas/nueva', '/caja', '/ventas']
+const MOBILE_LABEL: Record<string, string> = { '/ventas/nueva': 'Vender', '/caja': 'Caja' }
 
 // Lupa, como el Dock de la Mac: cada ícono crece según lo cerca que pasa el mouse, con un resorte suave.
 const BASE = 50
@@ -107,7 +108,8 @@ export function Dock({ role }: { role: Role }) {
       (item.to !== '/caja' || cash.data?.enabled) &&
       (item.to !== '/senas' || reservations.data?.enabled),
   )
-  const mobile = MOBILE.map((to) => MENU.find((m) => m.to === to)!)
+  // Solo los que esta usuaria puede ver (Caja aparece cuando está habilitada).
+  const mobile = MOBILE.flatMap((to) => items.filter((m) => m.to === to))
   const extra = items.filter((m) => !MOBILE.includes(m.to))
   const extraOpen = extra.some((m) => isCurrent(m.to, pathname))
 

@@ -139,6 +139,7 @@ export function SalePage() {
       )}
       {voiding && (
         <VoidSaleDialog
+          hasCash={s.payments.some((p) => p.method === 'CASH')}
           saleId={s.id}
           onClose={() => setVoiding(false)}
           // Vuelve a las ventas de ese día, con el aviso (decisión de jazmin).

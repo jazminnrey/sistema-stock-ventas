@@ -10,6 +10,8 @@ export interface SaleItemInput {
 }
 
 export interface CreateSaleBody {
+  requestId?: string
+  cashSessionId?: number
   items: SaleItemInput[]
   payments: SalePaymentInput[]
   channel?: SaleChannel

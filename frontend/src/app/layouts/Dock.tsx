@@ -1,4 +1,8 @@
+import { useReservationsEnabled } from '@/features/reservations/api'
+import { useCash } from '@/features/cash/api'
 import {
+  BookOpen,
+  Wallet,
   ArrowLeftRight,
   ChartColumn,
   Ellipsis,
@@ -56,6 +60,14 @@ const MENU: Item[] = [
     roles: ['OWNER', 'EMPLOYEE'],
     group: 1,
   },
+  {
+    to: '/senas',
+    label: 'Cuentas y señas',
+    icon: BookOpen,
+    roles: ['OWNER', 'EMPLOYEE'],
+    group: 1,
+  },
+  { to: '/caja', label: 'Caja del día', icon: Wallet, roles: ['OWNER', 'EMPLOYEE'], group: 1 },
   { to: '/ventas-por-mes', label: 'Ventas por mes', icon: ChartColumn, roles: ['OWNER'], group: 2 },
   { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['OWNER'], group: 2 },
   { to: '/configuracion', label: 'Configuración', icon: Settings, roles: ['OWNER'], group: 2 },
@@ -87,7 +99,14 @@ export function Dock({ role }: { role: Role }) {
   const rowRef = useRef<HTMLUListElement>(null)
   const { pathname } = useLocation()
   const [more, setMore] = useState(false)
-  const items = MENU.filter((item) => item.roles.includes(role))
+  const cash = useCash()
+  const reservations = useReservationsEnabled()
+  const items = MENU.filter(
+    (item) =>
+      item.roles.includes(role) &&
+      (item.to !== '/caja' || cash.data?.enabled) &&
+      (item.to !== '/senas' || reservations.data?.enabled),
+  )
   const mobile = MOBILE.map((to) => MENU.find((m) => m.to === to)!)
   const extra = items.filter((m) => !MOBILE.includes(m.to))
   const extraOpen = extra.some((m) => isCurrent(m.to, pathname))

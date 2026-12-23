@@ -1,3 +1,4 @@
+import { useCash } from '@/features/cash/api'
 import { Bell, ChartColumn, Layers, ShoppingBag, ShoppingCart, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
@@ -43,6 +44,7 @@ const methodsText = (s: SaleSummary) => s.methods.map((m) => METHOD_LABEL[m]).jo
  * de hoy. Los números salen de la API que ya existe; no hay métricas nuevas.
  */
 export function HomePage() {
+  const cash = useCash()
   const { user } = useSession()
   const isOwner = user?.role === 'OWNER'
   const today = todayInArgentina()
@@ -95,6 +97,14 @@ export function HomePage() {
   return (
     <>
       <section className="flex min-h-[calc(100dvh-56px)] flex-col items-center px-3.5 pt-1 pb-28 sm:px-6">
+        {isOwner && !!cash.data?.pendingAlertCount && (
+          <Link
+            to="/caja"
+            className="relative z-10 rounded-xl bg-white p-3 font-semibold text-red-800"
+          >
+            Avisos de caja ({cash.data.pendingAlertCount}) · Revisar
+          </Link>
+        )}
         <SpinningTag />
 
         <div className="enter mt-2 flex flex-col items-center text-center [animation-delay:.5s]">

@@ -1,3 +1,4 @@
+import { useCash } from '@/features/cash/api'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
@@ -37,6 +38,7 @@ function merge<T extends CartLine>(lines: T[], line: T): T[] {
  * lleva y cómo se cierra. La cuenta la hace el backend con la cotización; la pantalla no calcula.
  */
 export function NewExchangePage() {
+  const cash = useCash()
   const navigate = useNavigate()
   /** `false`: no se encontró la venta y se carga la prenda con lo que se pagó. */
   const [linked, setLinked] = useState(true)
@@ -138,6 +140,8 @@ export function NewExchangePage() {
     send({
       ...input,
       requestId: crypto.randomUUID(),
+      ...(payments.some((p) => p.method === 'CASH') &&
+        cash.data?.enabled && { cashSessionId: cash.data.session?.id }),
       reason: reason.trim(),
       amountDue: quote.amountDue,
       creditToIssue: quote.creditToIssue,
@@ -163,6 +167,16 @@ export function NewExchangePage() {
       </Link>
       <div>
         <h1 className="page-title">Registrar un cambio</h1>
+        {cash.data?.enabled && cash.data.session?.status !== 'OPEN' && (
+          <a
+            className="block rounded-xl bg-white p-3 font-semibold underline"
+            href="/caja"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir caja o revisar el turno para cobrar en efectivo ↗
+          </a>
+        )}
         <p className="mt-2 text-muted">
           Elegí qué devuelve la clienta y qué se lleva. El stock se acomoda solo.
         </p>

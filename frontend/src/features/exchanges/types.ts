@@ -41,6 +41,7 @@ export interface ExchangeInput {
 }
 
 export interface CreateExchangeBody extends ExchangeInput {
+  cashSessionId?: number
   requestId: string
   reason: string
   amountDue: number
@@ -87,7 +88,8 @@ export interface Exchange {
 export interface StoreCredit {
   /** El número que va en el papel. */
   id: number
-  exchangeId: number
+  exchangeId: number | null
+  reservationId?: number
   holderName: string
   /** Solo le llega a la jefa. */
   holderPhone?: string

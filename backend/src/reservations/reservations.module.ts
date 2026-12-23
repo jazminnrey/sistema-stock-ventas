@@ -13,7 +13,7 @@ import { CurrentUser } from '../common/decorators.js';
 import { ParseIdPipe } from '../common/validation.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import {
-  QuoteDto,
+  PreviewDto,
   CustomerDto,
   CancelDto,
   PaymentDto,
@@ -44,10 +44,11 @@ class ReservationsController {
     return this.service.customerDetail(id);
   }
   @Patch('customers/:id') update(
+    @CurrentUser() u: AuthUser,
     @Param('id', ParseIdPipe) id: number,
     @Body() d: UpdateCustomerDto,
   ) {
-    return this.service.updateCustomer(id, d);
+    return this.service.updateCustomer(u, id, d);
   }
   @Post('customers/:id/payments') payDebt(
     @CurrentUser() u: AuthUser,
@@ -62,7 +63,7 @@ class ReservationsController {
   ) {
     return this.service.customer(u, d);
   }
-  @Post('preview') @HttpCode(200) quote(@Body() d: QuoteDto) {
+  @Post('preview') @HttpCode(200) quote(@Body() d: PreviewDto) {
     return this.service.preview(d);
   }
   @Post() create(@CurrentUser() u: AuthUser, @Body() d: BookingDto) {
@@ -81,6 +82,20 @@ class ReservationsController {
     @Body() d: RequestDto,
   ) {
     return this.service.deliver(u, id, d);
+  }
+  @Post(':id/return') returnTrial(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() d: RequestDto,
+  ) {
+    return this.service.returnTrial(u, id, d);
+  }
+  @Post(':id/to-account') toAccount(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() d: RequestDto,
+  ) {
+    return this.service.trialToAccount(u, id, d);
   }
   @Post(':id/cancel') cancel(
     @CurrentUser() u: AuthUser,

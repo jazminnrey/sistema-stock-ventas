@@ -90,6 +90,12 @@ export interface DaySummary {
   voided: { count: number; amount: number }
   /** Cambios y la diferencia cobrada, que ya suma en el total y en su medio (contrato S5 §3.7). */
   exchanges: { count: number; collected: number }
+  /** Descontado del sueldo (contrato S7): suma en el total y va aparte, no en byMethod. */
+  payroll: { count: number; amount: number }
+  /** Lo de la planilla (HU-31), que ya suma en el total. Falta mientras se publica el backend nuevo. */
+  legacy?: LegacyTotals
+  /** Pagos de cuentas y señas que vinieron de la planilla, que ya suman en el total (HU-31). */
+  oldDebts?: { count: number; collected: number }
 }
 
 /** Una usuaria de la lista de GET /users (contrato S1 §3.3.1), para el filtro Vendedora (solo jefa). */
@@ -114,10 +120,46 @@ export interface MonthSummary {
   cordoba: { count: number; amount: number }
   /** Cambios y la diferencia cobrada, que ya suma en el total y en su medio (contrato S5 §3.7). */
   exchanges: { count: number; collected: number }
+  /** Descontado del sueldo (contrato S7): suma en el total y va aparte. */
+  payroll: { amount: number }
+  /** Lo de la planilla (HU-31), que ya suma en el total. Falta mientras se publica el backend nuevo. */
+  legacy?: LegacyTotals
+  /** Pagos de cuentas y señas que vinieron de la planilla, que ya suman en el total (HU-31). */
+  oldDebts?: { count: number; collected: number }
 }
 
 /** GET /sales/monthly (contrato S4 §3.5). */
 export interface MonthlySales {
   year: number
   months: MonthSummary[]
+}
+
+export interface LegacyTotals {
+  /** Prendas: la planilla no dice cuántas ventas fueron. */
+  garments: number
+  collected: number
+  /** Parte sin medio de pago en la planilla. */
+  unknownMethod: number
+}
+
+/** Una línea de la planilla (HU-31): una prenda o un cobro. */
+export interface LegacySale {
+  id: number
+  /** aaaa-mm-dd; la planilla no guarda la hora. */
+  date: string
+  seller: string
+  kind: 'SALE' | 'ACCOUNT' | 'DEPOSIT' | 'ACCOUNT_PAYMENT' | 'EXCHANGE_DIFFERENCE'
+  code: string | null
+  description: string
+  quantity: number | null
+  amount: number
+  collected: number
+  note: string | null
+  payments: { method: PaymentMethod | null; amount: number }[]
+}
+
+/** GET /sales/daily (HU-31): los días con movimiento de un mes, del más nuevo al más viejo. */
+export interface DailySales {
+  month: string
+  days: { date: string; total: number; salesCount: number; legacyGarments: number }[]
 }

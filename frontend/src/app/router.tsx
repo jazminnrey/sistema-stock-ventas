@@ -1,4 +1,5 @@
 import { ReservationsPage } from '@/features/reservations/ReservationsPage'
+import { TrialsPage } from '@/features/reservations/TrialsPage'
 import { CashPage } from '@/features/cash/CashPage'
 import { CashHistoryPage } from '@/features/cash/CashHistoryPage'
 import { createBrowserRouter, Navigate } from 'react-router'
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       // Stock: todas (contrato S2 §4); a la empleada el backend no le manda costo ni %.
       { path: '/senas', element: <ReservationsPage /> },
+      { path: '/a-prueba', element: <TrialsPage /> },
       { path: '/caja', element: <CashPage /> },
       { path: '/caja/historial', element: <CashHistoryPage /> },
       { path: '/stock', element: <StockPage /> },

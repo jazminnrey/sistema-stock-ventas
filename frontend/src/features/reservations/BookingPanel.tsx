@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
-import { alertClass, field, secondaryButton } from '@/shared/lib/styles'
+import { alertClass, field, primaryButton, secondaryButton } from '@/shared/lib/styles'
 import { Abono } from './Abono'
 import { useQuote, useRecords, type Customer, type Kind } from './api'
 import { useConfirmed } from './Operation'
@@ -13,16 +13,22 @@ import { useConfirmed } from './Operation'
 export function BookingPanel({
   kind,
   items,
+  channel = 'STORE',
   onDone,
 }: {
   kind: Kind
+  /** Lo que eligieron en «¿Dónde se vendió?»: Córdoba solo va a prueba (contrato S7). */
+  channel?: 'STORE' | 'CORDOBA'
   items: { variantId: number; quantity: number }[]
   onDone: (message: string) => void
 }) {
   const account = kind === 'ACCOUNT'
+  const trial = kind === 'TRIAL'
   const customers = useRecords<Customer>('/customers', true)
-  const quote = useQuote(kind, items)
   const [customerId, setCustomerId] = useState(0)
+  // El fiado de una ficha con precio efectivo (Angy y Zoe) sale a ese precio: el backend lo calcula con la clienta.
+  const quote = useQuote(kind, items, account ? customerId : 0)
+  const cordoba = channel === 'CORDOBA'
   const [search, setSearch] = useState('')
   // Al guardar la clienta, el formulario se vuelve a montar: cerrado y vacío.
   const [formKey, setFormKey] = useState(0)
@@ -35,11 +41,13 @@ export function BookingPanel({
     }
     setCustomerId(0)
     onDone(
-      account
-        ? r.status === 'PAID'
-          ? 'Venta a cuenta #' + r.id + ' pagada completa.'
-          : 'Anotado a la cuenta (#' + r.id + '). Falta ' + money(r.balance ?? 0) + '.'
-        : 'Seña #' + r.id + ' guardada. Falta ' + money(r.balance ?? 0) + '.',
+      trial
+        ? 'A prueba #' + r.id + ' guardada. La prenda queda apartada hasta que decida.'
+        : account
+          ? r.status === 'PAID'
+            ? 'Venta a cuenta #' + r.id + ' pagada completa.'
+            : 'Anotado a la cuenta (#' + r.id + '). Falta ' + money(r.balance ?? 0) + '.'
+          : 'Seña #' + r.id + ' guardada. Falta ' + money(r.balance ?? 0) + '.',
     )
   })
   const customer = customers.data?.find((c) => c.id === customerId)
@@ -51,9 +59,11 @@ export function BookingPanel({
   return (
     <div className="grid gap-4">
       <p className="text-sm text-muted">
-        {account
-          ? 'Fiado a precio de tarjeta. La prenda se lleva hoy, el stock baja y el saldo queda en la cuenta de la clienta.'
-          : 'Con una seña, la prenda queda apartada: no se puede vender a otra persona. El resto se cobra en Cuentas y señas.'}
+        {trial
+          ? 'A prueba, a precio efectivo o promo de hoy. La prenda queda apartada (nadie más la puede vender) y todavía no es venta. Cuando decide, la marcás en «A prueba»: Pagó, Se la queda a cuenta o La devolvió.'
+          : account
+            ? 'Fiado a precio de tarjeta (las fichas con precio efectivo, a precio efectivo). La prenda se lleva hoy, el stock baja y el saldo queda en la cuenta de la clienta.'
+            : 'Con una seña, la prenda queda apartada: no se puede vender a otra persona. El resto se cobra en Cuentas y señas.'}
       </p>
       <label>
         Buscar clienta
@@ -117,7 +127,9 @@ export function BookingPanel({
           <p className="text-muted">Calculando…</p>
         ) : (
           <p className="flex justify-between gap-3 text-xl font-bold text-brand-ink">
-            <span>{account ? 'Total a cuenta' : 'Total acordado'}</span>
+            <span>
+              {account ? 'Total a cuenta' : trial ? 'Total si la paga' : 'Total acordado'}
+            </span>
             <span className="whitespace-nowrap">{money(quote.data.total)}</span>
           </p>
         )}
@@ -129,7 +141,36 @@ export function BookingPanel({
         </p>
       )}
       {quote.data &&
-        (customer ? (
+        (cordoba && !trial ? (
+          <p role="alert" className={alertClass}>
+            Córdoba se carga como venta o a prueba. Elegí «En el local» para una seña o una cuenta.
+          </p>
+        ) : customer && trial ? (
+          <button
+            type="button"
+            className={primaryButton}
+            onClick={() =>
+              op.submit(
+                '',
+                {
+                  kind,
+                  customerId,
+                  items,
+                  total: quote.data.total,
+                  channel: cordoba ? 'CORDOBA' : 'STORE',
+                },
+                customer.name +
+                  ' · A prueba' +
+                  (cordoba ? ' (Córdoba)' : '') +
+                  ' · ' +
+                  money(quote.data.total) +
+                  ' si la paga. No se cobra ahora.',
+              )
+            }
+          >
+            Dar a prueba
+          </button>
+        ) : customer ? (
           <Abono
             key={kind + quote.data.total}
             max={quote.data.total}

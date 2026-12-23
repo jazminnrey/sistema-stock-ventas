@@ -35,6 +35,15 @@
   /* Subió o bajó contra el mes anterior (Ventas por mes, HU-14). */
   --color-up: #2f6b3a;
   --color-down: #a3341f;
+  /* A prueba y lista vieja de Córdoba (pedido de jazmin, 23/12/2026): verde si pagó, rojo si la devolvió,
+     amarillo si sigue a prueba. El primero de cada par es el texto y la barra; el `-bg`, el fondo pastel.
+     Para cambiar un color alcanza con cambiarlo acá. */
+  --color-trial-paid: #2f6b3a;
+  --color-trial-paid-bg: #dcedd9;
+  --color-trial-returned: #97382a;
+  --color-trial-returned-bg: #f8dbd4;
+  --color-trial-pending: #6b5110;
+  --color-trial-pending-bg: #faecbf;
   /* Textos en Hanken Grotesk; títulos en Lora (Google Fonts, index.html). El nombre del local en la
      etiqueta del inicio y en el ingreso es la imagen del logo (shared/assets), no una fuente. */
   --font-sans: 'Hanken Grotesk', system-ui, sans-serif;

@@ -76,4 +76,11 @@ export type HistorySession = {
   movements: HistoryMovement[]
   attempts: HistoryAttempt[]
 }
-export type CashHistory = { date: string; sessions: HistorySession[] }
+/** Movimiento anotado en la planilla antes de usar la app (HU-31). Negativo si salió plata. */
+export type LegacyMovement = { id: number; seller: string; description: string; amount: number }
+export type CashHistory = {
+  date: string
+  sessions: HistorySession[]
+  /** Falta mientras se publica el backend nuevo. */
+  legacy?: LegacyMovement[]
+}

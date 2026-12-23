@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
-import { money, todayInArgentina } from '@/shared/lib/format'
+import { formatDay, money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { METHOD_LABEL, METHODS, type PaymentMethod } from '@/shared/lib/payments'
-import { useMonthlySales } from './api'
-import { salesText } from './labels'
+import { useDailySales, useMonthlySales } from './api'
+import { garments, salesText } from './labels'
 import { alertClass, card, field } from '@/shared/lib/styles'
 import type { MonthSummary } from './types'
 
@@ -66,8 +66,14 @@ export function MonthlySalesPage() {
   const today = todayInArgentina()
   const thisYear = Number(today.slice(0, 4))
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => thisYear - i)
-  const [year, setYear] = useState(thisYear)
-  const [month, setMonth] = useState(() => defaultMonth(thisYear, today))
+  // `?mes=aaaa-mm` en la URL: así «Volver» desde un día deja el mismo mes.
+  const [params, setParams] = useSearchParams()
+  const [, y, m] = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(params.get('mes') ?? '') ?? []
+  const year = years.includes(Number(y)) ? Number(y) : thisYear
+  const month = year === Number(y) ? Number(m) - 1 : defaultMonth(thisYear, today)
+  const choose = (nextYear: number, nextMonth: number) =>
+    setParams({ mes: `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}` }, { replace: true })
+  const setMonth = (next: number) => choose(year, next)
   const data = useMonthlySales(year)
   const months = data.data?.months
   const selected = months?.[month]
@@ -78,7 +84,8 @@ export function MonthlySalesPage() {
         <div>
           <h1 className="page-title">Ventas por mes</h1>
           <p className="mt-1 text-muted">
-            Lo vendido desde la app, sin las anuladas. Tocá un mes para ver el detalle.
+            Lo cobrado en la app y, antes, en la planilla, sin las anuladas. Tocá un mes para ver el
+            detalle.
           </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-3 sm:w-auto">
@@ -88,8 +95,7 @@ export function MonthlySalesPage() {
               value={year}
               onChange={(e) => {
                 const next = Number(e.target.value)
-                setYear(next)
-                setMonth(defaultMonth(next, today))
+                choose(next, defaultMonth(next, today))
               }}
               className={field}
             >
@@ -129,6 +135,7 @@ export function MonthlySalesPage() {
           <MonthBars months={months} selected={month} onSelect={setMonth} />
           <Kpis month={selected} name={MONTH_NAMES[month]} />
           <ByMethod month={selected} name={MONTH_NAMES[month]} />
+          <DayByDay month={selected.month} name={MONTH_NAMES[month]} />
         </div>
       )}
     </section>
@@ -206,7 +213,15 @@ function Change({ pct }: { pct: number | null }) {
 function Kpis({ month, name }: { month: MonthSummary; name: string }) {
   const kpis = [
     [`Vendido en ${name.toLowerCase()}`, money(month.total)],
-    ['Ventas', String(month.salesCount)],
+    // Los meses de la planilla se cuentan en prendas: no dice cuántas ventas fueron.
+    month.legacy?.garments
+      ? [
+          month.salesCount ? 'Ventas en la app y prendas en la planilla' : 'Prendas en la planilla',
+          month.salesCount
+            ? `${month.salesCount} y ${month.legacy.garments}`
+            : String(month.legacy.garments),
+        ]
+      : ['Ventas', String(month.salesCount)],
     ['Ticket promedio', month.averageTicket === null ? '—' : money(month.averageTicket)],
     ['Contra el mes anterior', <Change pct={month.changePct} />],
   ] as const
@@ -266,6 +281,79 @@ function ByMethod({ month, name }: { month: MonthSummary; name: string }) {
         </p>
         <b className="whitespace-nowrap">{money(month.exchanges.collected)}</b>
       </div>
+      {month.legacy && month.legacy.collected > 0 && (
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
+          <p>
+            De la planilla <span className="text-muted">({garments(month.legacy.garments)})</span>
+            <span className="block text-sm text-muted">
+              ya suma en el total
+              {month.legacy.unknownMethod > 0 &&
+                `; ${money(month.legacy.unknownMethod)} no tienen forma de pago anotada`}
+            </span>
+          </p>
+          <b className="whitespace-nowrap">{money(month.legacy.collected)}</b>
+        </div>
+      )}
+      {!!month.oldDebts?.count && (
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
+          <p>
+            Pagos de cuentas viejas <span className="text-muted">({month.oldDebts.count})</span>
+            <span className="block text-sm text-muted">ya suman en el total</span>
+          </p>
+          <b className="whitespace-nowrap">{money(month.oldDebts.collected)}</b>
+        </div>
+      )}
+      {month.payroll.amount > 0 && (
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
+          <p>
+            Descontado del sueldo
+            <span className="block text-sm text-muted">suma en el total, no entra en la caja</span>
+          </p>
+          <b className="whitespace-nowrap">{money(month.payroll.amount)}</b>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Lo cobrado cada día del mes (HU-31). Tocar un día abre sus ventas. */
+function DayByDay({ month, name }: { month: string; name: string }) {
+  const daily = useDailySales(month)
+  return (
+    <div className={cn(card, daily.isPlaceholderData && 'opacity-60')}>
+      <h2 className="font-serif text-[19px] font-semibold text-brand-ink">{name} día por día</h2>
+      {daily.isPending && <p className="mt-3 text-muted">Cargando…</p>}
+      {daily.isError && (
+        <p role="alert" className={cn(alertClass, 'mt-3')}>
+          {apiErrorMessage(daily.error)}
+        </p>
+      )}
+      {daily.data?.days.length === 0 && (
+        <p className="mt-3 text-muted">No hay ventas en este mes.</p>
+      )}
+      <ul className="mt-3 divide-y divide-brand-line/60">
+        {daily.data?.days.map((d) => (
+          <li key={d.date}>
+            <Link
+              to={`/ventas?fecha=${d.date}`}
+              className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-1 py-2 hover:bg-brand-soft/40"
+            >
+              <span>
+                <b className="font-semibold text-brand-dark">{formatDay(d.date)}</b>
+                <span className="ml-2 text-sm text-muted">
+                  {[
+                    d.salesCount > 0 && salesText(d.salesCount),
+                    d.legacyGarments > 0 && `${garments(d.legacyGarments)} en la planilla`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'solo cobros'}
+                </span>
+              </span>
+              <span className="whitespace-nowrap text-brand-ink">{money(d.total)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

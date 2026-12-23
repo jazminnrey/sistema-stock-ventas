@@ -1,5 +1,4 @@
 import { LogOut, UserRound } from 'lucide-react'
-import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import type { Role } from '@/shared/api/client'
@@ -7,6 +6,7 @@ import { cn } from '@/shared/lib/utils'
 import { Backdrop } from './Backdrop'
 import { Dock } from './Dock'
 import { BackButton } from '@/shared/components/BackButton'
+import { useScrollMemory } from './use-scroll-memory'
 
 const ROLE_LABEL: Record<Role, string> = { OWNER: 'Jefa', EMPLOYEE: 'Empleada' }
 
@@ -24,11 +24,7 @@ export function AppLayout() {
   const home = pathname === '/'
   const narrow = NARROW.includes(pathname)
   const detail = /^\/ventas\/\d+$/.test(pathname)
-  // Al cambiar de pantalla se abre desde arriba, no a la altura en que estaba la anterior (HU-15). Solo con
-  // la ruta: los filtros de Stock y Ventas cambian la URL y no tienen que mover la pantalla.
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+  useScrollMemory()
   if (!user) return null
 
   return (

@@ -1,5 +1,11 @@
 import { PaymentMethod, Prisma, SaleChannel } from '@prisma/client';
 import { argentinaWallClock } from '../common/date-range.js';
+import {
+  legacyTotals,
+  type LegacyTotals,
+  type SummaryLegacySale,
+  type SummaryOldDebtPayment,
+} from './day-summary.js';
 import { PAYMENT_METHODS } from './dto/create-sale.dto.js';
 
 /** Lo que hace falta de cada venta completada para las cuentas del mes. */
@@ -16,6 +22,10 @@ export interface MonthExchange {
   payments: { method: PaymentMethod; amount: Prisma.Decimal }[];
 }
 
+/** Lo mismo que en el resumen del día, con su fecha (HU-31). */
+export type MonthLegacySale = SummaryLegacySale & { createdAt: Date };
+export type MonthOldDebtPayment = SummaryOldDebtPayment & { createdAt: Date };
+
 /** Un mes (contrato S4 §2, `MonthSummary`). Sin costo ni % de recargo (RF-19). */
 export interface MonthSummaryView {
   month: string;
@@ -27,6 +37,12 @@ export interface MonthSummaryView {
   cordoba: { count: number; amount: number };
   /** Cambios del mes y la diferencia cobrada, que también suma en `total` y `byMethod`. */
   exchanges: { count: number; collected: number };
+  /** Descontado del sueldo (contrato S7): suma en `total` y va aparte, no en `byMethod`. */
+  payroll: { amount: number };
+  /** Ventas y cobros de la planilla (HU-31), ya sumados en `total`. */
+  legacy: LegacyTotals;
+  /** Pagos de cuentas y señas importadas (HU-31), ya sumados en `total`. */
+  oldDebts: { count: number; collected: number };
 }
 
 export interface MonthlySalesView {
@@ -49,6 +65,11 @@ interface Totals {
   cordobaAmount: Prisma.Decimal;
   exchangeCount: number;
   collected: Prisma.Decimal;
+  /** Total solo de las ventas de la app, para el ticket promedio. */
+  sold: Prisma.Decimal;
+  legacy: MonthLegacySale[];
+  oldDebtCount: number;
+  oldDebtCollected: Prisma.Decimal;
 }
 
 const emptyTotals = (): Totals => ({
@@ -59,6 +80,10 @@ const emptyTotals = (): Totals => ({
   cordobaAmount: ZERO,
   exchangeCount: 0,
   collected: ZERO,
+  sold: ZERO,
+  legacy: [],
+  oldDebtCount: 0,
+  oldDebtCollected: ZERO,
 });
 
 /**
@@ -69,7 +94,8 @@ const emptyTotals = (): Totals => ({
  * - `total` suma los pagos (es igual a la suma de los totales, RF-24) e incluye Córdoba, que además va aparte, y la
  *   diferencia cobrada en los cambios (contrato S5 §3.7).
  * - `byMethod`: los 5 medios por separado, siempre, en el orden de siempre (decisión de jazmin, HU-14).
- * - `averageTicket`: al peso más cercano, ,5 hacia arriba; `null` sin ventas. Solo de ventas, sin los cambios.
+ * - `averageTicket`: al peso más cercano, ,5 hacia arriba; `null` sin ventas. Solo de ventas de la app, sin los
+ *   cambios ni la planilla (que no dice cuántas ventas fueron).
  * - `changePct`: al entero más cercano, ,5 lejos del cero; `null` si el mes anterior está en 0 o si el mes
  *   todavía no empezó (decisiones de jazmin, HU-14).
  */
@@ -78,14 +104,20 @@ export function monthlySales(
   sales: MonthSale[],
   exchanges: MonthExchange[],
   currentMonth: string,
+  legacy: MonthLegacySale[] = [],
+  oldDebts: MonthOldDebtPayment[] = [],
 ): MonthlySalesView {
   const byMonth = new Map<string, Totals>();
-  const add = ({ createdAt, payments }: MonthExchange): Totals => {
+  const add = ({
+    createdAt,
+    payments,
+  }: Pick<MonthLegacySale, 'createdAt' | 'payments'>): Totals => {
     const key = monthInArgentina(createdAt);
     const t = byMonth.get(key) ?? emptyTotals();
     byMonth.set(key, t);
     for (const p of payments) {
       t.total = t.total.plus(p.amount);
+      if (p.method === null) continue;
       t.byMethod.set(
         p.method,
         (t.byMethod.get(p.method) ?? ZERO).plus(p.amount),
@@ -101,10 +133,18 @@ export function monthlySales(
   for (const sale of sales) {
     const t = add(sale);
     t.count += 1;
+    for (const p of sale.payments) t.sold = t.sold.plus(p.amount);
     if (sale.channel === SaleChannel.CORDOBA) {
       t.cordobaCount += 1;
       t.cordobaAmount = t.cordobaAmount.plus(sale.total);
     }
+  }
+
+  for (const line of legacy) add(line).legacy.push(line);
+  for (const { createdAt, ...payment } of oldDebts) {
+    const t = add({ createdAt, payments: [payment] });
+    t.oldDebtCount += 1;
+    t.oldDebtCollected = t.oldDebtCollected.plus(payment.amount);
   }
 
   const keys = [
@@ -125,8 +165,7 @@ export function monthlySales(
       averageTicket:
         t.count === 0
           ? null
-          : t.total
-              .minus(t.collected)
+          : t.sold
               .div(t.count)
               .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
               .toNumber(),
@@ -148,8 +187,57 @@ export function monthlySales(
         count: t.exchangeCount,
         collected: t.collected.toNumber(),
       },
+      payroll: {
+        amount: (t.byMethod.get(PaymentMethod.PAYROLL) ?? ZERO).toNumber(),
+      },
+      legacy: legacyTotals(t.legacy),
+      oldDebts: {
+        count: t.oldDebtCount,
+        collected: t.oldDebtCollected.toNumber(),
+      },
     };
   });
 
   return { year, months };
+}
+
+/** Un día con movimiento (HU-31). `total` es el mismo del resumen de ese día. */
+export interface DayTotalView {
+  date: string;
+  total: number;
+  salesCount: number;
+  /** Prendas de la planilla. */
+  legacyGarments: number;
+}
+
+/** Lo cobrado cada día, del más nuevo al más viejo. Los días sin movimiento no van. */
+export function dailyTotals(
+  sales: MonthSale[],
+  exchanges: MonthExchange[],
+  legacy: MonthLegacySale[],
+  oldDebts: MonthOldDebtPayment[],
+): DayTotalView[] {
+  const days = new Map<
+    string,
+    { total: Prisma.Decimal; count: number; legacy: MonthLegacySale[] }
+  >();
+  const add = (createdAt: Date, payments: { amount: Prisma.Decimal }[]) => {
+    const key = argentinaWallClock(createdAt).toISOString().slice(0, 10);
+    const day = days.get(key) ?? { total: ZERO, count: 0, legacy: [] };
+    days.set(key, day);
+    for (const p of payments) day.total = day.total.plus(p.amount);
+    return day;
+  };
+  for (const s of sales) add(s.createdAt, s.payments).count += 1;
+  for (const e of exchanges) add(e.createdAt, e.payments);
+  for (const l of legacy) add(l.createdAt, l.payments).legacy.push(l);
+  for (const p of oldDebts) add(p.createdAt, [p]);
+  return [...days]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, d]) => ({
+      date,
+      total: d.total.toNumber(),
+      salesCount: d.count,
+      legacyGarments: legacyTotals(d.legacy).garments,
+    }));
 }

@@ -1,7 +1,8 @@
 /** Medios de pago: lo que comparten la venta (contrato S3 §2) y la diferencia de un cambio (S5 §2). */
 
 export type PriceList = 'CASH' | 'CARD'
-export type PaymentMethod = 'CASH' | 'DEBIT' | 'CREDIT' | 'TRANSFER' | 'QR'
+// PAYROLL (descontado del sueldo) solo aparece en cuentas y prendas a prueba de las empleadas (contrato S7).
+export type PaymentMethod = 'CASH' | 'DEBIT' | 'CREDIT' | 'TRANSFER' | 'QR' | 'PAYROLL'
 
 export interface SalePaymentInput {
   method: PaymentMethod
@@ -26,6 +27,7 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   CREDIT: 'Crédito',
   TRANSFER: 'Transferencia',
   QR: 'QR',
+  PAYROLL: 'Descontado del sueldo',
 }
 
 /** Medios de pago en el orden de la demo (sin vales: contrato S3 §8 #2). */

@@ -1,11 +1,10 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { alertClass, card, field } from '@/shared/lib/styles'
 import { useCashHistory } from './api'
-import type { HistoryMovement, HistorySession } from './types'
+import type { HistoryMovement, HistorySession, LegacyMovement } from './types'
 
 const STATUS = {
   OPEN: 'Abierto',
@@ -120,11 +119,43 @@ function Shift({ s }: { s: HistorySession }) {
   )
 }
 
+/** Lo que anotaban en la planilla (HU-31): no es de ningún turno, así que no lleva cuenta del efectivo. */
+function FromSheet({ movements }: { movements: LegacyMovement[] }) {
+  return (
+    <section className={card + ' grid gap-3'}>
+      <div>
+        <h2 className="font-serif text-xl font-semibold">De la planilla</h2>
+        <p className="text-sm text-muted">
+          Movimientos de efectivo anotados antes de usar la app. No cambian la caja de ahora.
+        </p>
+      </div>
+      <ul className="divide-y divide-brand-line/60">
+        {movements.map((m) => (
+          <li key={m.id} className="grid grid-cols-[1fr_auto] items-baseline gap-3 py-2">
+            <span className="min-w-0 break-words">
+              {m.description}
+              <small className="block text-muted">{m.seller}</small>
+            </span>
+            <b className="whitespace-nowrap tabular-nums">
+              {m.amount < 0 ? '− ' : '+ '}
+              {money(Math.abs(m.amount))}
+            </b>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** /caja/historial (HU-28, contrato S7): turnos del día con cada movimiento y el cierre. */
 export function CashHistoryPage() {
   const owner = useSession().user?.role === 'OWNER'
   const today = todayInArgentina()
-  const [date, setDate] = useState(today)
+  // `?dia=` en la URL: así «Volver» desde una venta deja el mismo día. La empleada ve solo hoy.
+  const [params, setParams] = useSearchParams()
+  const day = params.get('dia') ?? ''
+  const date = owner && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : today
+  const setDate = (next: string) => setParams({ dia: next }, { replace: true })
   const history = useCashHistory(date)
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-4 text-brand-ink">
@@ -151,10 +182,13 @@ export function CashHistoryPage() {
           {apiErrorMessage(history.error)}
         </p>
       )}
-      {history.data?.sessions.length === 0 && <p>Ese día no se abrió la caja.</p>}
+      {history.data?.sessions.length === 0 && !history.data.legacy?.length && (
+        <p>Ese día no se abrió la caja.</p>
+      )}
       {history.data?.sessions.map((s) => (
         <Shift key={s.id} s={s} />
       ))}
+      {!!history.data?.legacy?.length && <FromSheet movements={history.data.legacy} />}
     </section>
   )
 }

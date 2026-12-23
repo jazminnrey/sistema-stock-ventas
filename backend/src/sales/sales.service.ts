@@ -44,7 +44,18 @@ import {
   toSaleView,
 } from './sale-view.js';
 import { daySummary, type DaySummaryView } from './day-summary.js';
-import { monthlySales, type MonthlySalesView } from './month-summary.js';
+import {
+  dailyTotals,
+  type DayTotalView,
+  monthlySales,
+  type MonthlySalesView,
+} from './month-summary.js';
+import {
+  legacyRange,
+  type LegacySaleView,
+  toLegacySaleView,
+} from './legacy-sale-view.js';
+import type { DailySalesQuery } from './dto/daily-sales.query.js';
 
 export interface Page<T> {
   items: T[];
@@ -230,20 +241,22 @@ export class SalesService {
   async summary(query: DaySummaryQuery): Promise<DaySummaryView> {
     const date = query.date ?? todayInArgentina();
     const { gte, lt } = dayRange(date, date);
-    const sales = await this.prisma.sale.findMany({
-      where: { createdAt: { gte, lt } },
-      select: {
-        status: true,
-        channel: true,
-        total: true,
-        payments: { select: { method: true, amount: true } },
-      },
-    });
-    const exchanges = await this.prisma.exchange.findMany({
-      where: { createdAt: { gte, lt } },
-      select: { payments: { select: { method: true, amount: true } } },
-    });
-    return daySummary(date, sales, exchanges);
+    const createdAt = { gte, lt };
+    const [sales, exchanges, legacy, oldDebts] = await Promise.all([
+      this.prisma.sale.findMany({
+        where: { createdAt },
+        select: {
+          status: true,
+          channel: true,
+          total: true,
+          payments: { select: { method: true, amount: true } },
+        },
+      }),
+      this.exchangesIn(createdAt),
+      this.legacyIn(date, date),
+      this.oldDebtsIn(createdAt),
+    ]);
+    return daySummary(date, sales, exchanges, legacy, oldDebts);
   }
 
   /**
@@ -253,27 +266,127 @@ export class SalesService {
   async monthly(query: MonthlySalesQuery): Promise<MonthlySalesView> {
     const today = todayInArgentina();
     const year = query.year ?? currentYear();
-    const createdAt = {
-      gte: startOfDay(`${year - 1}-12-01`),
-      lt: startOfDay(`${year + 1}-01-01`),
+    const from = `${year - 1}-12-01`;
+    const to = `${year}-12-31`;
+    const data = await this.movements(from, to);
+    return monthlySales(
+      year,
+      data.sales,
+      data.exchanges,
+      today.slice(0, 7),
+      data.legacy,
+      data.oldDebts,
+    );
+  }
+
+  /** GET /sales/daily (HU-31): lo cobrado cada día de un mes, con la planilla. Solo la jefa. */
+  async daily({ month }: DailySalesQuery): Promise<{
+    month: string;
+    days: DayTotalView[];
+  }> {
+    const [year, number] = month.split('-').map(Number);
+    const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
+    const data = await this.movements(`${month}-01`, `${month}-${last}`);
+    return {
+      month,
+      days: dailyTotals(data.sales, data.exchanges, data.legacy, data.oldDebts),
     };
-    const sales = await this.prisma.sale.findMany({
-      where: { status: SaleStatus.COMPLETED, createdAt },
-      select: {
-        createdAt: true,
-        channel: true,
-        total: true,
-        payments: { select: { method: true, amount: true } },
-      },
-    });
-    const exchanges = await this.prisma.exchange.findMany({
+  }
+
+  /**
+   * GET /sales/legacy (HU-31): las líneas de la planilla de esas fechas, con los filtros de Ventas. La planilla
+   * no separa Córdoba ni tiene anuladas. La vendedora se busca por su nombre, como está escrito allá.
+   */
+  async legacy(query: ListSalesQuery): Promise<Page<LegacySaleView>> {
+    const { page, pageSize } = query;
+    const today = todayInArgentina();
+    const from = query.date ?? query.from ?? query.to ?? today;
+    const to = query.date ?? query.to ?? query.from ?? today;
+    const empty = { items: [], total: 0, page, pageSize };
+    if (
+      query.channel === SaleChannel.CORDOBA ||
+      query.status === SaleStatus.VOIDED
+    )
+      return empty;
+    const where: Prisma.LegacySaleWhereInput = { date: legacyRange(from, to) };
+    if (query.method !== undefined)
+      where.payments = { some: { method: query.method } };
+    if (query.sellerId !== undefined) {
+      const seller = await this.prisma.user.findUnique({
+        where: { id: query.sellerId },
+        select: { name: true },
+      });
+      if (!seller) return empty;
+      where.seller = {
+        equals: seller.name.trim().split(/\s+/)[0],
+        mode: 'insensitive',
+      };
+    }
+    const [total, rows] = await Promise.all([
+      this.prisma.legacySale.count({ where }),
+      this.prisma.legacySale.findMany({
+        where,
+        include: { payments: { orderBy: { id: 'asc' } } },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+    return { items: rows.map(toLegacySaleView), total, page, pageSize };
+  }
+
+  /** Todo lo que suma plata de `from` a `to` (aaaa-mm-dd), sin las ventas anuladas. */
+  private async movements(from: string, to: string) {
+    const createdAt = dayRange(from, to);
+    const [sales, exchanges, legacy, oldDebts] = await Promise.all([
+      this.prisma.sale.findMany({
+        where: { status: SaleStatus.COMPLETED, createdAt },
+        select: {
+          createdAt: true,
+          channel: true,
+          total: true,
+          payments: { select: { method: true, amount: true } },
+        },
+      }),
+      this.exchangesIn(createdAt),
+      this.legacyIn(from, to),
+      this.oldDebtsIn(createdAt),
+    ]);
+    return { sales, exchanges, legacy, oldDebts };
+  }
+
+  private exchangesIn(createdAt: { gte: Date; lt: Date }) {
+    return this.prisma.exchange.findMany({
       where: { createdAt },
       select: {
         createdAt: true,
         payments: { select: { method: true, amount: true } },
       },
     });
-    return monthlySales(year, sales, exchanges, today.slice(0, 7));
+  }
+
+  private async legacyIn(from: string, to: string) {
+    const rows = await this.prisma.legacySale.findMany({
+      where: { date: legacyRange(from, to) },
+      select: {
+        date: true,
+        kind: true,
+        quantity: true,
+        payments: { select: { method: true, amount: true } },
+      },
+    });
+    return rows.map(({ date, ...row }) => ({
+      ...row,
+      createdAt: startOfDay(date.toISOString().slice(0, 10)),
+    }));
+  }
+
+  /** Pagos de cuentas y señas importadas: no generan una venta, se cuentan el día que se cobran (HU-31). */
+  private oldDebtsIn(createdAt: { gte: Date; lt: Date }) {
+    return this.prisma.reservationPayment.findMany({
+      where: { createdAt, reservation: { legacyKey: { not: null } } },
+      select: { createdAt: true, method: true, amount: true },
+    });
   }
 
   /** GET /sales/:id (§3.4). */

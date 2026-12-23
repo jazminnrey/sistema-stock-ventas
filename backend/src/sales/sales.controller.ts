@@ -15,6 +15,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser, Roles } from '../common/decorators.js';
 import { ParseIdPipe } from '../common/validation.js';
 import { CreateSaleDto } from './dto/create-sale.dto.js';
+import { DailySalesQuery } from './dto/daily-sales.query.js';
 import { DaySummaryQuery } from './dto/day-summary.query.js';
 import { ListSalesQuery } from './dto/list-sales.query.js';
 import { MonthlySalesQuery } from './dto/monthly-sales.query.js';
@@ -73,6 +74,19 @@ export class SalesController {
   @Roles(UserRole.OWNER)
   monthly(@Query() query: MonthlySalesQuery) {
     return this.sales.monthly(query);
+  }
+
+  /** Lo cobrado cada día de un mes (HU-31), solo la jefa, como las ventas por mes. */
+  @Get('daily')
+  @Roles(UserRole.OWNER)
+  daily(@Query() query: DailySalesQuery) {
+    return this.sales.daily(query);
+  }
+
+  /** Ventas y cobros anteriores a la app (HU-31), para las dos, con los filtros de la lista. */
+  @Get('legacy')
+  legacy(@Query() query: ListSalesQuery) {
+    return this.sales.legacy(query);
   }
 
   @Get(':id')

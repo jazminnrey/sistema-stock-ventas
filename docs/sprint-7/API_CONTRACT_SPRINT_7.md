@@ -68,7 +68,7 @@ Agregado el 23/12/2026, con decisiones tomadas a pedido de Jazmin.
 - El CSV sigue la plantilla `backend/prisma/plantilla-cuentas.csv`, separada por `;` o `,`, con las columnas `CLIENTA;TELEFONO;TIPO;FECHA;DETALLE;TOTAL;ABONADO;FILA_DRIVE`. TIPO es CUENTA o SEÑA y FECHA va en dd/mm/aaaa.
 - Solo entran las vigentes: lo ya pagado se saltea. No mueve stock ni caja y no crea ventas. Una clienta con el mismo nombre y teléfono se reutiliza.
 - Volver a correrlo no duplica nada: la clave es `FILA_DRIVE` o, si falta, clienta + fecha + total.
-- **Pendiente:** adaptar el script a las columnas reales de la planilla del Drive cuando Jazmin la comparta. Hasta entonces, los datos se copian a la plantilla.
+- **Pendiente:** adaptar el script a las columnas reales de la planilla del Drive cuando Jazmin la comparta. Resuelto por `db:import-excel` (HU-31, más abajo), que lee la planilla real.
 
 **Decisiones tomadas a pedido de Jazmin (23/12/2026)**
 7. Anular un fiado es solo de la jefa, y lo abonado pasa a saldo a favor.
@@ -105,3 +105,96 @@ Agregado el 23/12/2026, con lo que pidió la clienta y decisiones tomadas a pedi
 10. El chanchito no frena la apertura de caja. Se configura una sola vez, desde la pantalla de Caja (solo la jefa).
 11. El cierre pide el total contado en la caja (billetes y monedas). Los otros medios se muestran aparte y no se cuentan.
 12. La jefa y la empleada pueden marcar una seña como entregada. Después ya no se puede cancelar.
+
+## A prueba, precio efectivo de empleadas y descontado del sueldo (HU-11, HU-20)
+
+Agregado el 23/12/2026, con lo que explicó la clienta y lo que confirmó Jazmin.
+
+**A prueba (Córdoba y empleadas)**
+- Es un registro más de `reservations`, con `kind = 'TRIAL'`. Lo cargan la jefa y las empleadas desde Nueva venta: `POST /reservations` con `{ requestId, kind: 'TRIAL', customerId, items, total, channel? }`. `channel` es `STORE` (por defecto, las empleadas) o `CORDOBA`.
+- No se cobra al salir: si viene `payment`, responde 400 "La prenda a prueba se cobra cuando decide quedársela".
+- Para el resto de los tipos, `channel: 'CORDOBA'` responde 400 "Córdoba se carga como venta o a prueba".
+- La prenda queda **apartada**: el stock baja con un movimiento `RESERVATION`, así que nadie más la puede vender. Todavía no figura como vendida.
+- Precio: el efectivo o la promo del día en que salió. Se guarda también el precio tarjeta de ese día (`reservation_items.card_unit_price`; `NULL` en las "solo contado").
+- `POST /reservations/preview` acepta `kind: 'TRIAL'` y un `customerId` opcional.
+- Respuestas: `Entry` suma `channel` y el estado `RETURNED`. `Customer` suma `cashPrice`.
+
+**Las tres salidas de una prenda a prueba pendiente** (jefa y empleadas):
+- **Pagó:** `POST /reservations/:id/payments` con un solo pago por el total. Errores:
+  - pago parcial: 400 "La prenda a prueba se paga entera, en un solo pago";
+  - crédito: 400 "A prueba se cobra a precio efectivo: no se paga con crédito".
+
+  Se registra la venta con el canal del registro (Córdoba o local) y lista `CASH`, sin volver a mover el stock. Córdoba se cobra por transferencia, como hasta ahora; la pantalla ofrece ese medio primero.
+- **Se la queda a cuenta:** `POST /reservations/:id/to-account` con `{ requestId }`. Pasa a `kind = 'ACCOUNT'`:
+  - va al precio tarjeta guardado o, si la ficha tiene `cashPrice`, conserva el precio efectivo;
+  - no vuelve a mover el stock;
+  - con una prenda "solo contado" responde 400 `CASH_ONLY_ITEM`.
+
+  Responde `{ id, kind, status, balance }`.
+- **La devolvió:** `POST /reservations/:id/return` con `{ requestId }`. El stock vuelve con `RESERVATION_RELEASE` y el registro queda `RETURNED`. Responde `{ id, status }`.
+
+Las tres responden 400 "La operación ya no está pendiente. Actualizá la lista." si el registro no está pendiente, y 400 "Solo se devuelve una prenda a prueba" (o "Solo pasa a cuenta…") si no es a prueba. Las ventas de Córdoba ya cargadas quedan igual.
+
+**Fichas con precio efectivo (Angy y Zoe)**
+- `PATCH /reservations/customers/:id` acepta `cashPrice: boolean`. **Solo la jefa**: la empleada recibe 403 `FORBIDDEN`.
+- Vale solo para el fiado: con `cashPrice`, el fiado va al precio efectivo, o a la promo si la prenda tiene. Al saldarse, la venta queda con lista `CASH`. La seña no cambia.
+
+**Descontado del sueldo**
+- Nuevo medio `PAYROLL`. Solo lo aceptan los pagos de cuentas y de prendas a prueba (`POST /reservations/:id/payments`, `POST /reservations/customers/:id/payments` y la entrega de `POST /reservations`). Una venta común lo rechaza con 400 `VALIDATION_ERROR`.
+- Lo registra **solo la jefa** (403 `FORBIDDEN`). Errores:
+  - en fichas sin `cashPrice`: 400 "Descontado del sueldo es solo para las fichas que pagan a precio efectivo";
+  - en una seña: 400 "Descontado del sueldo sirve para una prenda a prueba o para la cuenta".
+- No entra en la caja: no crea movimiento de efectivo y no figura en `session.otherMethods`.
+- En los resúmenes suma en `total` y va aparte, fuera de `byMethod`:
+  - `GET /sales/summary` suma `payroll: { count, amount }`;
+  - `GET /sales/monthly` suma, en cada mes, `payroll: { amount }`.
+
+**Fiado de las clientas del local:** no cambia. El stock se descuenta en el momento y no pasa por "A prueba".
+
+**Decisiones tomadas a pedido de Jazmin (23/12/2026)**
+13. A prueba se carga desde Nueva venta, como la seña y la cuenta, y se maneja en su pantalla "A prueba". Los colores eran rojo (pagó) y celeste (la devolvió); los cambia la decisión 18.
+14. Una prenda a prueba se paga entera, en un solo pago y sin crédito, porque está a precio efectivo.
+15. Al pasar a cuenta, el fiado usa el precio tarjeta del día en que salió la prenda, no el de hoy.
+16. El fiado de una ficha con precio efectivo toma la promo si la prenda tiene, como cualquier medio a precio efectivo (RF-18).
+17. Descontado del sueldo suma en el total de ventas y se muestra aparte; no aparece en `byMethod` ni en la caja.
+
+## Lo anterior a la app: ventas, Córdoba, cuentas y caja (HU-31, RF-40)
+
+Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le corresponde. Solo se agrega: no cambia ventas, caja ni cuentas de la app. El único stock que se mueve es el de las prendas de Córdoba que siguen a prueba, que quedan apartadas.
+
+| Hoja | Dónde se ve |
+| --- | --- |
+| DETALLE de cada mes | Ventas (por día) y Ventas por mes. Sus movimientos de efectivo, en Historial de caja |
+| CORDOBA | A prueba, junto con las prendas de la app, con el color de su estado |
+| CUENTAS y las hojas propias de una clienta | Cuentas y señas, en la ficha de cada clienta |
+| BASE DE DATOS | Stock. Ya se cargó con la HU-16; esta carga no lo toca |
+| CAJA_HOY y VENTA | Nada para cargar: son el resumen del día y el formulario vacío |
+
+**Consultas**
+- `GET /sales/legacy` (las dos), con los filtros de `GET /sales`. Página de `{ id, date, seller, kind, code, description, quantity, amount, collected, note, payments: [{ method, amount }] }`. `kind`: `SALE`, `ACCOUNT` (se llevó a cuenta, no cobra), `DEPOSIT`, `ACCOUNT_PAYMENT` o `EXCHANGE_DIFFERENCE`. `method: null` = la planilla no dice con qué se pagó. No hay hora: `date` es aaaa-mm-dd.
+- `GET /sales/daily?month=aaaa-mm` (solo la jefa): `{ month, days: [{ date, total, salesCount, legacyGarments }] }`, del día más nuevo al más viejo.
+- `GET /sales/summary` y cada mes de `GET /sales/monthly` suman `legacy: { garments, collected, unknownMethod }` y `oldDebts: { count, collected }`. **Los dos ya están dentro del total.** `oldDebts` son los pagos hechos en la app de deudas que vinieron de la planilla: antes entraban en caja y no sumaban en las ventas.
+- `GET /legacy-trials?status&origin&q&page&pageSize` (las dos): lista vieja de Córdoba y `counts` por estado. `status`: `ON_TRIAL`, `PAID`, `RETURNED`, `ACCOUNT`, `EXCHANGE` o `UNCLEAR`. `origin`: `CORDOBA` o `STORE` (empleadas; la hoja no lo dice, se reconoce porque la clienta es una de las que anotan). No suma plata: lo que se pagó ya está en DETALLE.
+- `PATCH /legacy-trials/:id` con `{ status }` (las dos): corrige una prenda cerrada y responde la prenda con `changed: { from, by, at }`. 404 si no existe; 400 si está apartada en la app o si se quiere pasar a `ON_TRIAL` una que no vino así.
+- `GET /reservations` suma `fromSheet`: una prenda a prueba que venía de la planilla.
+- `GET /cash/history` suma `legacy: [{ id, seller, description, amount }]`, con `amount` negativo si salió plata. No es parte de ningún turno ni cambia el efectivo. Mismos permisos: la empleada, solo hoy.
+
+**Carga (script, desde la PC de Jazmin)**
+1. Cerrar la planilla y bajarla como Excel (.xlsx), **fuera del repo**: tiene datos de clientas.
+2. Hacer una copia (branch) de la base en Neon.
+3. Prueba, no guarda nada: `npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa>`. Muestra cantidades, deudas, avisos y clientas con nombres parecidos.
+4. Si dos nombres son la misma clienta: agregar `--unir "NOMBRE EN LA PLANILLA=NOMBRE QUE QUEDA"`. Para no cargar una clienta: `--sin "NOMBRE"`, o `--sin "HOJA:FILA"` para una sola cuenta. Las dos se pueden repetir. Lo que ya cobraron sigue en las ventas viejas.
+5. Guardar: el mismo comando con `--apply`. Entra todo o nada, y una segunda vez se rechaza.
+6. En PowerShell, si `npm run` no toma las opciones, correr `node --experimental-strip-types prisma/import-excel.ts` con las mismas.
+7. Para dar marcha atrás: `npm run db:import-excel -- --quitar` muestra qué sacaría y con `--apply` lo saca. Solo borra lo importado; una cuenta que ya tuvo un movimiento en la app se queda. No volver a la copia de Neon: se perderían las ventas nuevas.
+
+**Decisiones tomadas a pedido de Jazmin (23/12/2026)**
+18. Colores de A prueba, pastel: verde (pagó), rojo (la devolvió) y amarillo (a prueba). Están en un solo lugar, `--color-trial-*` de `globals.css`.
+19. El 23/12 suma las dos partes: la mañana está en la planilla y la tarde, en la app.
+20. La fecha de cada venta es la del título del día en DETALLE, porque la columna FECHA tiene errores.
+21. Las hojas no se copian enteras: cada una va a su apartado. HISTORIAL, NOTIFICACIONES_STOCK y las hojas sueltas quedan afuera.
+22. Las prendas de Córdoba que siguen a prueba quedan apartadas en la app al cargar la planilla: descuentan del stock y tienen las mismas tres salidas que una prenda nueva, para la jefa y las empleadas. Si paga, es una venta de ese día. La que no tiene código o unidades en la app no se fuerza: el script la lista.
+23. "Exportar ventas" baja solo las ventas de la app.
+24. "Volver" deja la pantalla anterior como estaba: solapa, búsqueda, mes o día (guardados en la URL) y altura.
+25. Las que ya estaban cerradas se pueden corregir (jefa y empleadas). Solo cambia la lista: lo cobrado ya está en las ventas viejas. Queda quién lo cambió, cuándo y qué decía la planilla.
+26. `--quitar` devuelve al stock las que nadie marcó. Lo que ya marcaron o corrigieron se queda, y una carga nueva no lo pisa.

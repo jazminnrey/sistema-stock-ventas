@@ -81,7 +81,8 @@ enum StockMovementType {
 
 model User {
   reservationPayments ReservationPayment[]
-  bookings            Reservation[]
+  bookings            Reservation[]        @relation("bookings")
+  deliveredBookings   Reservation[]        @relation("delivered")
   reserveInit         CashReserve[]
   openedCash          CashSession[]        @relation("opened")
   closedCash          CashSession[]        @relation("closed")
@@ -645,26 +646,30 @@ model Customer {
 }
 
 model Reservation {
-  id           Int                  @id @default(autoincrement())
-  customerId   Int                  @map("customer_id")
-  customer     Customer             @relation(fields: [customerId], references: [id])
-  kind         String               @default("RESERVATION")
-  status       String               @default("PENDING")
-  total        Decimal              @db.Decimal(12, 2)
-  paid         Decimal              @db.Decimal(12, 2)
-  description  String
-  createdAt    DateTime             @default(now()) @map("created_at")
-  createdById  Int?                 @map("created_by_id")
-  createdBy    User?                @relation(fields: [createdById], references: [id])
-  legacyKey    String?              @unique @map("legacy_key")
-  legacyData   Json?                @map("legacy_data")
-  saleId       Int?                 @unique @map("sale_id")
-  sale         Sale?                @relation(fields: [saleId], references: [id])
-  credit       StoreCredit?
-  cancelReason String?              @map("cancel_reason")
-  items        ReservationItem[]
-  payments     ReservationPayment[]
-  movements    StockMovement[]
+  id            Int                  @id @default(autoincrement())
+  customerId    Int                  @map("customer_id")
+  customer      Customer             @relation(fields: [customerId], references: [id])
+  kind          String               @default("RESERVATION")
+  status        String               @default("PENDING")
+  total         Decimal              @db.Decimal(12, 2)
+  paid          Decimal              @db.Decimal(12, 2)
+  description   String
+  createdAt     DateTime             @default(now()) @map("created_at")
+  createdById   Int?                 @map("created_by_id")
+  createdBy     User?                @relation("bookings", fields: [createdById], references: [id])
+  legacyKey     String?              @unique @map("legacy_key")
+  legacyData    Json?                @map("legacy_data")
+  saleId        Int?                 @unique @map("sale_id")
+  sale          Sale?                @relation(fields: [saleId], references: [id])
+  credit        StoreCredit?
+  cancelReason  String?              @map("cancel_reason")
+  /// Seña con la prenda entregada antes de terminar de pagar (o al saldarse). NULL = todavía en el local.
+  deliveredAt   DateTime?            @map("delivered_at")
+  deliveredById Int?                 @map("delivered_by_id")
+  deliveredBy   User?                @relation("delivered", fields: [deliveredById], references: [id])
+  items         ReservationItem[]
+  payments      ReservationPayment[]
+  movements     StockMovement[]
 
   @@map("reservations")
 }

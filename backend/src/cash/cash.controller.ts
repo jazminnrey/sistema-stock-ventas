@@ -5,6 +5,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -29,6 +30,12 @@ export class CashController {
   constructor(private readonly cash: CashService) {}
   @Get('status') status(@CurrentUser() user: AuthUser) {
     return this.cash.status(user);
+  }
+  @Get('history') history(
+    @CurrentUser() user: AuthUser,
+    @Query('date') date?: string,
+  ) {
+    return this.cash.history(user, typeof date === 'string' ? date : undefined);
   }
   @Roles('OWNER') @Get('alerts') alerts() {
     return this.cash.alerts();

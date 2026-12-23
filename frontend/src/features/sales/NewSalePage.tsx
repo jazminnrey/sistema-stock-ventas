@@ -1,4 +1,6 @@
 import { useCash } from '@/features/cash/api'
+import { BookingPanel } from '@/features/reservations/BookingPanel'
+import { useReservationsEnabled, type Kind } from '@/features/reservations/api'
 import type { CreateSaleBody } from './types'
 import { useMemo, useState } from 'react'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
@@ -35,6 +37,8 @@ export function NewSalePage() {
   // RF-26: las ventas de Córdoba salen del mismo stock y se marcan (contrato S3 §3.2, §8 #13).
   const [channel, setChannel] = useState<SaleChannel>('STORE')
   const [notes, setNotes] = useState('')
+  const reservations = useReservationsEnabled()
+  const [mode, setMode] = useState<'SALE' | Kind>('SALE')
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -141,7 +145,7 @@ export function NewSalePage() {
       : null
 
   const priceOf = (variantId: number) =>
-    preview.data?.items.find((item) => item.variantId === variantId)
+    mode === 'SALE' ? preview.data?.items.find((item) => item.variantId === variantId) : undefined
 
   return (
     <section className="flex flex-col gap-5">
@@ -231,7 +235,8 @@ export function NewSalePage() {
             )}
           </div>
 
-          <ProductPicker cart={cart} onAdd={add} />
+          {/* En seña y cuenta no hay promo ni precio por cantidad: no se muestran. */}
+          <ProductPicker cart={cart} onAdd={add} reservation={mode !== 'SALE'} />
 
           <div>
             <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Carrito</h2>
@@ -261,7 +266,7 @@ export function NewSalePage() {
                           ) : (
                             <>
                               {price && ` · ${money(price.unitPrice)} c/u`}
-                              {line.promo && !isCredit && ' (promo)'}
+                              {line.promo && !isCredit && mode === 'SALE' && ' (promo)'}
                             </>
                           )}
                         </p>
@@ -284,87 +289,127 @@ export function NewSalePage() {
 
         <div className={cn(card, 'flex flex-col gap-4')}>
           <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Forma de pago</h2>
-          <PaymentPicker
-            rows={rows}
-            onChange={(next) => {
-              setRows(next)
-              setError(null)
-            }}
-            installmentAmount={preview.data?.installmentAmount ?? null}
-            totalCents={totalCents}
-            cashOnly={cashOnlyLine !== undefined}
-          />
-          {cashOnlyNotice && (
-            <p role="alert" className={alertClass}>
-              {cashOnlyNotice}
-            </p>
+          {/* Seña y A cuenta, como en la demo (contrato S7, Cuentas). Solo con señas habilitado. */}
+          {reservations.data?.enabled && (
+            <div role="group" aria-label="Tipo de operación" className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['SALE', 'Venta'],
+                  ['RESERVATION', 'Seña'],
+                  ['ACCOUNT', 'A cuenta'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={mode === value}
+                  onClick={() => {
+                    setMode(value)
+                    setNotice(null)
+                    setError(null)
+                  }}
+                  className={optionClass(mode === value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           )}
-
-          <div
-            aria-live="polite"
-            className="flex flex-col gap-2 border-t border-brand-line/70 pt-4"
-          >
-            {cart.length === 0 ? (
-              <p className="text-muted">El total aparece cuando agregás prendas.</p>
-            ) : preview.isError ? (
-              <p role="alert" className={alertClass}>
-                {apiErrorMessage(preview.error)}
-              </p>
-            ) : !preview.data ? (
-              <p className="text-muted">Calculando…</p>
-            ) : (
-              <div className={cn('flex flex-col gap-1', preview.isFetching && 'opacity-60')}>
-                {!mixed ? (
-                  <p className="flex justify-between gap-3 text-brand-ink">
-                    <span>
-                      {credit ? creditText(credit.installments) : METHOD_LABEL[rows[0].method]}
-                    </span>
-                    {/* Con crédito, al lado va el valor de cada cuota (lo calcula el backend, §8 #14). */}
-                    <span className="whitespace-nowrap">
-                      {money(preview.data.installmentAmount ?? preview.data.total)}
-                    </span>
-                  </p>
-                ) : remaining === null ? (
-                  <p className="text-muted">Escribí el monto de cada medio.</p>
-                ) : remaining >= 0n ? (
-                  <p className="flex justify-between gap-3 text-brand-ink">
-                    <span>Falta cobrar</span>
-                    <span className="whitespace-nowrap">{money(toApi(remaining))}</span>
-                  </p>
-                ) : (
-                  <p className="flex justify-between gap-3 text-red-700">
-                    <span>Sobran</span>
-                    <span className="whitespace-nowrap">{money(toApi(-remaining))}</span>
-                  </p>
-                )}
-                <p className="flex justify-between gap-3 text-xl font-bold text-brand-ink">
-                  <span>Total</span>
-                  <span className="whitespace-nowrap">{money(preview.data.total)}</span>
+          {mode !== 'SALE' ? (
+            <BookingPanel
+              kind={mode}
+              items={items}
+              onDone={(message) => {
+                setCart([])
+                setMode('SALE')
+                setNotice(message)
+              }}
+            />
+          ) : (
+            <>
+              <PaymentPicker
+                rows={rows}
+                onChange={(next) => {
+                  setRows(next)
+                  setError(null)
+                }}
+                installmentAmount={preview.data?.installmentAmount ?? null}
+                totalCents={totalCents}
+                cashOnly={cashOnlyLine !== undefined}
+              />
+              {cashOnlyNotice && (
+                <p role="alert" className={alertClass}>
+                  {cashOnlyNotice}
                 </p>
-              </div>
-            )}
-          </div>
+              )}
 
-          {/* Si el resumen ya muestra el mismo problema (por ejemplo, otra vendió antes y ya no alcanza),
+              <div
+                aria-live="polite"
+                className="flex flex-col gap-2 border-t border-brand-line/70 pt-4"
+              >
+                {cart.length === 0 ? (
+                  <p className="text-muted">El total aparece cuando agregás prendas.</p>
+                ) : preview.isError ? (
+                  <p role="alert" className={alertClass}>
+                    {apiErrorMessage(preview.error)}
+                  </p>
+                ) : !preview.data ? (
+                  <p className="text-muted">Calculando…</p>
+                ) : (
+                  <div className={cn('flex flex-col gap-1', preview.isFetching && 'opacity-60')}>
+                    {!mixed ? (
+                      <p className="flex justify-between gap-3 text-brand-ink">
+                        <span>
+                          {credit ? creditText(credit.installments) : METHOD_LABEL[rows[0].method]}
+                        </span>
+                        {/* Con crédito, al lado va el valor de cada cuota (lo calcula el backend, §8 #14). */}
+                        <span className="whitespace-nowrap">
+                          {money(preview.data.installmentAmount ?? preview.data.total)}
+                        </span>
+                      </p>
+                    ) : remaining === null ? (
+                      <p className="text-muted">Escribí el monto de cada medio.</p>
+                    ) : remaining >= 0n ? (
+                      <p className="flex justify-between gap-3 text-brand-ink">
+                        <span>Falta cobrar</span>
+                        <span className="whitespace-nowrap">{money(toApi(remaining))}</span>
+                      </p>
+                    ) : (
+                      <p className="flex justify-between gap-3 text-red-700">
+                        <span>Sobran</span>
+                        <span className="whitespace-nowrap">{money(toApi(-remaining))}</span>
+                      </p>
+                    )}
+                    <p className="flex justify-between gap-3 text-xl font-bold text-brand-ink">
+                      <span>Total</span>
+                      <span className="whitespace-nowrap">{money(preview.data.total)}</span>
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Si el resumen ya muestra el mismo problema (por ejemplo, otra vendió antes y ya no alcanza),
               no se repite acá. */}
-          {error && !preview.isError && error !== cashOnlyNotice && (
-            <p role="alert" className={alertClass}>
-              {error}
-            </p>
+              {error && !preview.isError && error !== cashOnlyNotice && (
+                <p role="alert" className={alertClass}>
+                  {error}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={confirm}
+                disabled={
+                  !ready ||
+                  createSale.isPending ||
+                  !!retry ||
+                  (rows.some((r) => r.method === 'CASH') && !cash.data)
+                }
+                className={cn(primaryButton, 'w-full')}
+              >
+                {createSale.isPending ? 'Guardando…' : 'Confirmar venta'}
+              </button>
+            </>
           )}
-          <button
-            type="button"
-            onClick={confirm}
-            disabled={
-              !ready ||
-              createSale.isPending ||
-              !!retry ||
-              (rows.some((r) => r.method === 'CASH') && !cash.data)
-            }
-            className={cn(primaryButton, 'w-full')}
-          >
-            {createSale.isPending ? 'Guardando…' : 'Confirmar venta'}
-          </button>
         </div>
       </div>
     </section>

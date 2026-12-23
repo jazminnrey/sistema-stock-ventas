@@ -1,0 +1,8 @@
+CLIENTA;TELEFONO;TIPO;FECHA;DETALLE;TOTAL;ABONADO;FILA_DRIVE
+Ficticia Uno;000-0001;CUENTA;15/11/2026;Remera ficticia;45.000;20.000;2
+Ficticia Uno;000-0001;CUENTA;01/12/2026;;10.000;;3
+Ficticia Dos;;SEÑA;20/12/2026;Vestido ficticio;30.000;10.000;4
+Ficticia Tres;;CUENTA;10/10/2026;Ya pagada;5.000;5.000;5
+Ficticia Cuatro;;FIADO;10/10/2026;Tipo raro;5.000;;6
+;;CUENTA;10/10/2026;Sin nombre;5.000;;7
+Ficticia Cinco;;CUENTA;31/02/2026;Fecha mala;5.000;;8

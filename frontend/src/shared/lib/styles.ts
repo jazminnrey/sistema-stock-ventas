@@ -18,5 +18,5 @@ export const optionClass = (selected: boolean) =>
     'min-h-11 rounded-xl border px-3 py-2 font-semibold transition-colors',
     selected
       ? 'border-brand bg-brand text-white shadow-[inset_0_1px_0_rgb(255_225_190/0.35),0_6px_14px_-8px_rgb(110_64_30/0.75)]'
-      : 'border-brand-line bg-white/75 text-brand-ink hover:bg-white/95',
+      : 'border-brand-line bg-white/75 text-brand-ink hover:border-brand hover:bg-brand-soft',
   )

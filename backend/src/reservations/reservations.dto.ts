@@ -4,6 +4,7 @@ import {
   Length,
   IsUUID,
   IsInt,
+  IsIn,
   Min,
   Max,
   IsOptional,
@@ -22,17 +23,40 @@ import {
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+/** Teléfono vacío o null: se borra (`null`). */
+const phone = ({ value }: { value: unknown }) => {
+  if (value === null) return null;
+  const v = typeof value === 'string' ? value.trim() : value;
+  return v === '' ? null : v;
+};
 const customer = { message: 'Elegí una clienta' };
 const items = { message: 'Elegí entre 1 y 50 prendas' };
+export const KINDS = ['RESERVATION', 'ACCOUNT'] as const;
+export type Kind = (typeof KINDS)[number];
+
 export class CustomerDto extends RequestDto {
   @Transform(trim)
   @IsString({ message: 'Ingresá el nombre' })
   @Length(1, 100, { message: 'Ingresá el nombre' })
   name: string;
+  @Transform(phone)
+  @IsOptional()
+  @IsString({ message: 'Revisá el teléfono' })
+  @Length(1, 40, { message: 'El teléfono puede tener hasta 40 caracteres' })
+  phone?: string | null;
+}
+/** PATCH /customers/:id: sin requestId, repetirlo da lo mismo. */
+export class UpdateCustomerDto {
+  @IsOptional()
   @Transform(trim)
-  @IsString({ message: 'Ingresá el teléfono' })
-  @Length(1, 40, { message: 'Ingresá el teléfono' })
-  phone: string;
+  @IsString({ message: 'Ingresá el nombre' })
+  @Length(1, 100, { message: 'Ingresá el nombre' })
+  name?: string;
+  @Transform(phone)
+  @IsOptional()
+  @IsString({ message: 'Revisá el teléfono' })
+  @Length(1, 40, { message: 'El teléfono puede tener hasta 40 caracteres' })
+  phone?: string | null;
 }
 export class QuoteDto {
   @IsArray(items)
@@ -41,6 +65,10 @@ export class QuoteDto {
   @ValidateNested({ each: true })
   @Type(() => SaleItemInputDto)
   items: SaleItemInputDto[];
+  /** RESERVATION (seña, precio efectivo) o ACCOUNT (fiado, precio tarjeta). */
+  @IsOptional()
+  @IsIn(KINDS, { message: 'Elegí seña o cuenta' })
+  kind?: Kind;
 }
 export class PaymentDto extends RequestDto {
   @IsDefined({ message: 'Ingresá el abono' })
@@ -52,10 +80,11 @@ export class PaymentDto extends RequestDto {
 export class BookingDto extends QuoteDto {
   @IsUUID(undefined, { message: 'Falta el identificador del pedido' })
   requestId: string;
-  @IsDefined({ message: 'Ingresá el abono' })
+  /** Obligatorio en la seña; en la cuenta es la entrega del momento, opcional. */
+  @IsOptional()
   @ValidateNested()
   @Type(() => SalePaymentInputDto)
-  payment: SalePaymentInputDto;
+  payment?: SalePaymentInputDto;
   @IsOptional() @IsInt({ message: 'Revisá el turno' }) cashSessionId?: number;
   @IsInt(customer)
   @Min(1, customer)

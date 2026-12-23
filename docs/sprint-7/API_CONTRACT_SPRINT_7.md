@@ -45,3 +45,32 @@ Agregado el 23/12/2026. Decisiones al final. Mismo prefijo, mismas banderas y mi
 4. La seña y la cuenta se cargan desde Nueva venta.
 5. El teléfono de la clienta es opcional.
 6. Saldo a favor e importación del Drive, para después.
+
+## Anular un fiado, historial de caja e importar cuentas (HU-20, HU-28, HU-24)
+
+Agregado el 23/12/2026, con decisiones tomadas a pedido de Jazmin.
+
+**Anular una venta a cuenta**
+- `POST /reservations/:id/cancel` con `{ requestId, reason }` también anula una cuenta pendiente. **Solo la jefa** (403 `FORBIDDEN` "No tenés permiso para hacer esto"), igual que anular una venta (RF-25).
+- Vuelve el stock con un movimiento `SALE_VOID` y motivo "Anulación de venta a cuenta #id · motivo". Lo ya abonado queda como **saldo a favor**, igual que la seña cancelada (10 días hábiles). No devuelve efectivo.
+- Una cuenta saldada ya es una venta: se anula desde la venta. Una cuenta importada no tiene prendas, así que no mueve stock.
+
+**Historial de caja (HU-28, primera parte)**
+- `GET /cash/history?date=aaaa-mm-dd`. Sin `date` es hoy en Argentina. Fecha inválida: 400 `VALIDATION_ERROR` "Revisá la fecha".
+- La empleada ve solo hoy (otro día: 403 "Solo la jefa puede ver los días anteriores") y solo lo que pasa por la caja. La jefa ve cualquier día y también los movimientos del chanchito.
+- Responde `{ date, sessions: [...] }` con los turnos abiertos ese día: `{ id, shift, status (OPEN | NEEDS_REASON | PENDING_APPROVAL | CLOSED), openedAt, openedBy, openingCount, openingReason, closedAt, closedBy, expected, movements, attempts }`.
+- Cada movimiento: `{ id, createdAt, kind, source, destination, amount, drawerAfter, reason, createdBy, saleId, exchangeId, reservationId }`. `drawerAfter` es el efectivo en caja después del movimiento, calculado por el backend.
+- Cada intento de cierre: `{ attemptId, counted, expected, difference, reason, countedBy, countedAt, approvedBy, approvedAt, replaced }`.
+- La conciliación y las correcciones de la jefa siguen para la segunda parte.
+
+**Importar cuentas y señas del Drive (HU-24, RF-15)**
+- Es un script, como la importación de prendas: `npm run db:import-cuentas -- --file <CSV> --user <jefa> [--apply]`. Sin `--apply` solo muestra qué haría.
+- El CSV sigue la plantilla `backend/prisma/plantilla-cuentas.csv`, separada por `;` o `,`, con las columnas `CLIENTA;TELEFONO;TIPO;FECHA;DETALLE;TOTAL;ABONADO;FILA_DRIVE`. TIPO es CUENTA o SEÑA y FECHA va en dd/mm/aaaa.
+- Solo entran las vigentes: lo ya pagado se saltea. No mueve stock ni caja y no crea ventas. Una clienta con el mismo nombre y teléfono se reutiliza.
+- Volver a correrlo no duplica nada: la clave es `FILA_DRIVE` o, si falta, clienta + fecha + total.
+- **Pendiente:** adaptar el script a las columnas reales de la planilla del Drive cuando Jazmin la comparta. Hasta entonces, los datos se copian a la plantilla.
+
+**Decisiones tomadas a pedido de Jazmin (23/12/2026)**
+7. Anular un fiado es solo de la jefa, y lo abonado pasa a saldo a favor.
+8. En el historial de caja, la empleada ve solo el día de hoy; la jefa ve todos los días y el chanchito.
+9. La importación usa una plantilla propia mientras no tengamos la planilla del Drive.

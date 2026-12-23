@@ -4,9 +4,9 @@ import { useSession } from '@/features/auth/session-context'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+import { creditText, METHOD_LABEL } from '@/shared/lib/payments'
 import { useSale } from './api'
-import { creditText, METHOD_LABEL } from './labels'
-import { alertClass, card, secondaryButton } from './styles'
+import { alertClass, card, secondaryButton } from '@/shared/lib/styles'
 import { VoidSaleDialog } from './VoidSaleDialog'
 
 /** Fecha ISO → "aaaa-mm-dd" del día en Argentina, para volver a la lista de ese día. */
@@ -106,8 +106,29 @@ export function SalePage() {
         </p>
       </div>
 
+      {s.exchanges.length > 0 && (
+        <div className={cn(card, 'flex flex-col gap-2')}>
+          <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Cambios</h2>
+          <ul className="flex flex-col gap-1">
+            {s.exchanges.map((x) => (
+              <li key={x.id}>
+                <Link
+                  to={`/cambios/${x.id}`}
+                  className="font-semibold text-brand-dark underline underline-offset-2"
+                >
+                  Cambio #{x.id} · {formatDateTime(x.createdAt)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {isOwner && (
+            <p className="text-sm text-muted">Una venta con cambios no se puede anular.</p>
+          )}
+        </div>
+      )}
+
       {/* Solo la jefa anula (RF-25); el backend igual responde 403 a la empleada (RNF-07). */}
-      {isOwner && s.status === 'COMPLETED' && (
+      {isOwner && s.status === 'COMPLETED' && s.exchanges.length === 0 && (
         <button
           type="button"
           onClick={() => setVoiding(true)}

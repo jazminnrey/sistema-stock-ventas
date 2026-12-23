@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { PaymentMethod, Prisma, PriceList } from '@prisma/client';
+import { PaymentMethod, PriceKind, Prisma, PriceList } from '@prisma/client';
 import { ApiException } from '../common/api-exception.js';
 
 /** Los precios de la prenda que se usan para cobrar (contrato S3 §3.2). */
@@ -185,5 +185,33 @@ export function priceItems<T extends PriceableLine>(
       .div(line.quantity)
       .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
     return { ...line, unitPrice, lineTotal };
+  });
+}
+
+/**
+ * Cómo se cobró cada línea ya calculada, para saber después si tiene cambio (contrato S5 §3.7). Si un precio
+ * por cantidad bajó el total de la prenda, todas sus líneas son `QUANTITY`.
+ */
+export function priceKinds(
+  lines: {
+    quantity: number;
+    lineTotal: Prisma.Decimal;
+    variant: ProductPrices & { productId: number; cashOnly: boolean };
+  }[],
+  priceList: PriceList,
+): PriceKind[] {
+  return lines.map(({ variant }) => {
+    if (variant.cashOnly) return PriceKind.CASH_ONLY;
+    if (priceList !== PriceList.CASH) return PriceKind.REGULAR;
+    const group = lines.filter(
+      (l) => l.variant.productId === variant.productId,
+    );
+    const loose = unitPriceFor(variant, priceList).mul(
+      group.reduce((acc, l) => acc + l.quantity, 0),
+    );
+    if (sum(group.map((l) => l.lineTotal)).lessThan(loose)) {
+      return PriceKind.QUANTITY;
+    }
+    return variant.promoPrice === null ? PriceKind.REGULAR : PriceKind.PROMO;
   });
 }

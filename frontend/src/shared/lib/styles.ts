@@ -1,6 +1,6 @@
 import { cn } from '@/shared/lib/utils'
 
-/** Clases de las pantallas de ventas. */
+/** Clases de las pantallas de ventas y de cambios. */
 
 export const field =
   'min-h-11 w-full rounded-xl border border-brand-line bg-white/80 px-3.5 text-base text-brand-ink outline-none placeholder:text-[#8a7463] focus:border-brand focus:ring-3 focus:ring-brand/20'

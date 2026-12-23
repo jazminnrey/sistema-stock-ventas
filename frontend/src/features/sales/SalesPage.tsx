@@ -4,12 +4,13 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { useDownload } from '@/shared/api/download'
 import { formatDateTime, formatDay, formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+import { METHOD_LABEL } from '@/shared/lib/payments'
 import { useSales } from './api'
 import { DaySummaryCard } from './DaySummaryCard'
 import { hasOtherFilters, readFilters, writeFilters } from './filters'
-import { garments, METHOD_LABEL } from './labels'
+import { garments } from './labels'
 import { SalesFilters } from './SalesFilters'
-import { alertClass, card, secondaryButton } from './styles'
+import { alertClass, card, secondaryButton } from '@/shared/lib/styles'
 import type { SaleSummary } from './types'
 
 /**
@@ -68,7 +69,12 @@ export function SalesPage() {
         </p>
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="page-title">{title}</h1>
+        <div className="flex flex-col items-start gap-3">
+          <h1 className="page-title">{title}</h1>
+          <Link to="/cambios/nuevo" className={cn(secondaryButton, 'inline-flex items-center')}>
+            Registrar un cambio
+          </Link>
+        </div>
         {isOwner && (
           <div className="flex flex-col items-start gap-1 sm:items-end">
             <button

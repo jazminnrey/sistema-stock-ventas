@@ -1,9 +1,10 @@
 import { todayInArgentina } from '@/shared/lib/format'
+import { METHOD_LABEL, METHODS, type PaymentMethod } from '@/shared/lib/payments'
 import { useSellers } from './api'
 import type { SalesFilters as Filters } from './filters'
-import { CHANNEL_OPTIONS, METHOD_LABEL, METHODS, STATUS_OPTIONS } from './labels'
-import { field } from './styles'
-import type { PaymentMethod, SaleChannel, SaleStatus } from './types'
+import { CHANNEL_OPTIONS, STATUS_OPTIONS } from './labels'
+import { field } from '@/shared/lib/styles'
+import type { SaleChannel, SaleStatus } from './types'
 
 interface Props {
   value: Filters

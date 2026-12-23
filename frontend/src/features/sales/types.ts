@@ -1,20 +1,12 @@
 /** Tipos de ventas, idénticos al contrato S3 §2. */
 
+import type { PaymentMethod, PriceList, SalePayment, SalePaymentInput } from '@/shared/lib/payments'
+
 export type SaleChannel = 'STORE' | 'CORDOBA'
 export type SaleStatus = 'COMPLETED' | 'VOIDED'
-export type PriceList = 'CASH' | 'CARD'
-export type PaymentMethod = 'CASH' | 'DEBIT' | 'CREDIT' | 'TRANSFER' | 'QR'
-
 export interface SaleItemInput {
   variantId: number
   quantity: number
-}
-
-export interface SalePaymentInput {
-  method: PaymentMethod
-  amount: number
-  installments?: 1 | 3 | 6
-  reference?: string
 }
 
 export interface CreateSaleBody {
@@ -41,16 +33,6 @@ export interface SaleItem {
   lineTotal: number
 }
 
-export interface SalePayment {
-  id: number
-  method: PaymentMethod
-  amount: number
-  installments: 1 | 3 | 6 | null
-  /** Con crédito: valor de cada cuota en pesos, solo para mostrar (§8 #14). */
-  installmentAmount: number | null
-  reference: string | null
-}
-
 export interface Sale {
   id: number
   channel: SaleChannel
@@ -65,6 +47,8 @@ export interface Sale {
   voidedAt: string | null
   voidedBy: Person | null
   voidReason: string | null
+  /** Cambios hechos sobre esta venta (contrato S5 §3.7). */
+  exchanges: { id: number; createdAt: string }[]
 }
 
 export interface SaleSummary {
@@ -88,14 +72,6 @@ export interface SalePreview {
   installmentAmount: number | null
 }
 
-/** Respuesta paginada (contrato S2 §2). */
-export interface Page<T> {
-  items: T[]
-  total: number
-  page: number
-  pageSize: number
-}
-
 /** Resumen del día (contrato S4 §2, §3.4). */
 export interface DaySummary {
   /** aaaa-mm-dd, hora de Argentina. */
@@ -110,6 +86,8 @@ export interface DaySummary {
   byChannel: { channel: SaleChannel; amount: number; count: number }[]
   /** Anuladas de ese día, aparte. */
   voided: { count: number; amount: number }
+  /** Cambios y la diferencia cobrada, que ya suma en el total y en su medio (contrato S5 §3.7). */
+  exchanges: { count: number; collected: number }
 }
 
 /** Una usuaria de la lista de GET /users (contrato S1 §3.3.1), para el filtro Vendedora (solo jefa). */
@@ -132,6 +110,8 @@ export interface MonthSummary {
   /** Los 5 medios, también en 0. */
   byMethod: { method: PaymentMethod; amount: number }[]
   cordoba: { count: number; amount: number }
+  /** Cambios y la diferencia cobrada, que ya suma en el total y en su medio (contrato S5 §3.7). */
+  exchanges: { count: number; collected: number }
 }
 
 /** GET /sales/monthly (contrato S4 §3.5). */

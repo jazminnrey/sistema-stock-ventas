@@ -10,6 +10,12 @@ export interface MonthSale {
   payments: { method: PaymentMethod; amount: Prisma.Decimal }[];
 }
 
+/** Un cambio y los pagos de su diferencia (contrato S5 §3.7). */
+export interface MonthExchange {
+  createdAt: Date;
+  payments: { method: PaymentMethod; amount: Prisma.Decimal }[];
+}
+
 /** Un mes (contrato S4 §2, `MonthSummary`). Sin costo ni % de recargo (RF-19). */
 export interface MonthSummaryView {
   month: string;
@@ -19,6 +25,8 @@ export interface MonthSummaryView {
   changePct: number | null;
   byMethod: { method: PaymentMethod; amount: number }[];
   cordoba: { count: number; amount: number };
+  /** Cambios del mes y la diferencia cobrada, que también suma en `total` y `byMethod`. */
+  exchanges: { count: number; collected: number };
 }
 
 export interface MonthlySalesView {
@@ -39,6 +47,8 @@ interface Totals {
   byMethod: Map<PaymentMethod, Prisma.Decimal>;
   cordobaCount: number;
   cordobaAmount: Prisma.Decimal;
+  exchangeCount: number;
+  collected: Prisma.Decimal;
 }
 
 const emptyTotals = (): Totals => ({
@@ -47,6 +57,8 @@ const emptyTotals = (): Totals => ({
   byMethod: new Map(),
   cordobaCount: 0,
   cordobaAmount: ZERO,
+  exchangeCount: 0,
+  collected: ZERO,
 });
 
 /**
@@ -54,33 +66,41 @@ const emptyTotals = (): Totals => ({
  * diciembre del año anterior a diciembre del año pedido, y arma los 12 meses del año, también los que están
  * en 0. `currentMonth` (aaaa-mm, hoy en Argentina) sirve para no comparar los meses que todavía no empezaron.
  *
- * - `total` suma los pagos (es igual a la suma de los totales, RF-24) e incluye Córdoba, que además va aparte.
+ * - `total` suma los pagos (es igual a la suma de los totales, RF-24) e incluye Córdoba, que además va aparte, y la
+ *   diferencia cobrada en los cambios (contrato S5 §3.7).
  * - `byMethod`: los 5 medios por separado, siempre, en el orden de siempre (decisión de jazmin, HU-14).
- * - `averageTicket`: al peso más cercano, ,5 hacia arriba; `null` sin ventas.
+ * - `averageTicket`: al peso más cercano, ,5 hacia arriba; `null` sin ventas. Solo de ventas, sin los cambios.
  * - `changePct`: al entero más cercano, ,5 lejos del cero; `null` si el mes anterior está en 0 o si el mes
  *   todavía no empezó (decisiones de jazmin, HU-14).
  */
 export function monthlySales(
   year: number,
   sales: MonthSale[],
+  exchanges: MonthExchange[],
   currentMonth: string,
 ): MonthlySalesView {
   const byMonth = new Map<string, Totals>();
-  for (const sale of sales) {
-    const key = monthInArgentina(sale.createdAt);
-    let t = byMonth.get(key);
-    if (!t) {
-      t = emptyTotals();
-      byMonth.set(key, t);
-    }
-    t.count += 1;
-    for (const p of sale.payments) {
+  const add = ({ createdAt, payments }: MonthExchange): Totals => {
+    const key = monthInArgentina(createdAt);
+    const t = byMonth.get(key) ?? emptyTotals();
+    byMonth.set(key, t);
+    for (const p of payments) {
       t.total = t.total.plus(p.amount);
       t.byMethod.set(
         p.method,
         (t.byMethod.get(p.method) ?? ZERO).plus(p.amount),
       );
     }
+    return t;
+  };
+  for (const exchange of exchanges) {
+    const t = add(exchange);
+    t.exchangeCount += 1;
+    for (const p of exchange.payments) t.collected = t.collected.plus(p.amount);
+  }
+  for (const sale of sales) {
+    const t = add(sale);
+    t.count += 1;
     if (sale.channel === SaleChannel.CORDOBA) {
       t.cordobaCount += 1;
       t.cordobaAmount = t.cordobaAmount.plus(sale.total);
@@ -106,6 +126,7 @@ export function monthlySales(
         t.count === 0
           ? null
           : t.total
+              .minus(t.collected)
               .div(t.count)
               .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
               .toNumber(),
@@ -123,6 +144,10 @@ export function monthlySales(
         amount: (t.byMethod.get(method) ?? ZERO).toNumber(),
       })),
       cordoba: { count: t.cordobaCount, amount: t.cordobaAmount.toNumber() },
+      exchanges: {
+        count: t.exchangeCount,
+        collected: t.collected.toNumber(),
+      },
     };
   });
 

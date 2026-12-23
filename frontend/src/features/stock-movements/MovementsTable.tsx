@@ -11,7 +11,8 @@ interface Props {
 
 /**
  * Tabla del historial como la demo (`id="v-historial"`): Fecha, Prenda (talle), Movimiento, Cant., Quién,
- * Motivo. En el celular, una lista. Una venta o anulación lleva al detalle de la venta (§2.1).
+ * Motivo. En el celular, una lista. Una venta o anulación lleva al detalle de la venta (§2.1);
+ * una devolución o entrega, al del cambio (HU-26).
  */
 export function MovementsTable({ items, dimmed }: Props) {
   if (items.length === 0) {
@@ -100,12 +101,10 @@ function Garment({ m }: { m: StockMovement }) {
 
 function Movement({ m }: { m: StockMovement }) {
   const label = movementLabel(m)
-  if (!m.sale) return <>{label}</>
+  const to = m.sale ? `/ventas/${m.sale.id}` : m.exchange && `/cambios/${m.exchange.id}`
+  if (!to) return <>{label}</>
   return (
-    <Link
-      to={`/ventas/${m.sale.id}`}
-      className="font-semibold text-brand-dark underline underline-offset-2"
-    >
+    <Link to={to} className="font-semibold text-brand-dark underline underline-offset-2">
       {label}
     </Link>
   )

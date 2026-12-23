@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from './client'
 
 /**
@@ -104,5 +104,36 @@ export function useCategories() {
   return useQuery({
     queryKey: ['categories'],
     queryFn: async () => (await api.get<Category[]>('/categories')).data,
+  })
+}
+
+/** Respuesta paginada (contrato S2 §2). */
+export interface Page<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+type Product = ProductPublic | ProductOwner
+
+/** Buscar prendas por nombre o código para el carrito (S2 §3.3.1). Solo trae las activas. */
+export function useProductSearch(q: string) {
+  return useQuery({
+    queryKey: ['products', 'sale-search', q],
+    queryFn: async () =>
+      (await api.get<Page<Product>>('/products', { params: { q, pageSize: 10 } })).data,
+    enabled: q !== '',
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** La prenda elegida, con el stock de cada talle al día (S2 §3.3.2). */
+export function useProduct(id: number | null) {
+  return useQuery({
+    queryKey: ['products', id],
+    queryFn: async () => (await api.get<Product>(`/products/${id}`)).data,
+    enabled: id !== null,
+    retry: false,
   })
 }

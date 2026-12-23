@@ -5,15 +5,14 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import type { ProductOwner, ProductPublic } from '@/shared/api/catalog'
+import type { Page } from '@/shared/api/catalog'
 import { api } from '@/shared/api/client'
+import type { PriceList } from '@/shared/lib/payments'
 import type { SalesFilters } from './filters'
 import type {
   CreateSaleBody,
   DaySummary,
   MonthlySales,
-  Page,
-  PriceList,
   Sale,
   SaleItemInput,
   SalePreview,
@@ -21,30 +20,7 @@ import type {
   Seller,
 } from './types'
 
-/** Llamadas de ventas (contrato S3 §3) y lo de prendas que usa la venta (contrato S2 §3.3). */
-
-type Product = ProductPublic | ProductOwner
-
-/** Buscar prendas por nombre o código para el carrito (S2 §3.3.1). Solo trae las activas. */
-export function useProductSearch(q: string) {
-  return useQuery({
-    queryKey: ['products', 'sale-search', q],
-    queryFn: async () =>
-      (await api.get<Page<Product>>('/products', { params: { q, pageSize: 10 } })).data,
-    enabled: q !== '',
-    placeholderData: keepPreviousData,
-  })
-}
-
-/** La prenda elegida, con el stock de cada talle al día (S2 §3.3.2). */
-export function useProduct(id: number | null) {
-  return useQuery({
-    queryKey: ['products', id],
-    queryFn: async () => (await api.get<Product>(`/products/${id}`)).data,
-    enabled: id !== null,
-    retry: false,
-  })
-}
+/** Llamadas de ventas (contrato S3 §3). */
 
 /**
  * Precios y total del carrito con la lista del medio elegido, calculados por el backend (§3.1). Se vuelve

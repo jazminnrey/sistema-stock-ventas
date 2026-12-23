@@ -24,6 +24,7 @@ export const SALE_INCLUDE = {
     },
   },
   payments: { orderBy: { id: 'asc' } },
+  exchanges: { select: { id: true, createdAt: true }, orderBy: { id: 'asc' } },
 } satisfies Prisma.SaleInclude;
 
 export type SaleRecord = Prisma.SaleGetPayload<{
@@ -82,6 +83,8 @@ export interface SaleView {
   voidedAt: string | null;
   voidedBy: Person | null;
   voidReason: string | null;
+  /** Cambios hechos sobre esta venta (contrato S5 §3.7). */
+  exchanges: { id: number; createdAt: string }[];
 }
 
 /** Contrato S3 §2, `SalePreview`: las líneas sin id y con el stock actual (`available`). */
@@ -105,6 +108,27 @@ export interface SaleSummaryView {
 
 const money = (value: Prisma.Decimal) => value.toNumber();
 
+/** Un pago de una venta o de la diferencia de un cambio. */
+export function toPaymentView(payment: {
+  id: number;
+  method: PaymentMethod;
+  amount: Prisma.Decimal;
+  installments: number | null;
+  reference: string | null;
+}): SalePaymentView {
+  return {
+    id: payment.id,
+    method: payment.method,
+    amount: money(payment.amount),
+    installments: payment.installments,
+    installmentAmount:
+      payment.installments === null
+        ? null
+        : installmentAmount(payment.amount, payment.installments).toNumber(),
+    reference: payment.reference,
+  };
+}
+
 export function toSaleView(sale: SaleRecord): SaleView {
   return {
     id: sale.id,
@@ -125,20 +149,14 @@ export function toSaleView(sale: SaleRecord): SaleView {
       unitPrice: money(item.unitPrice),
       lineTotal: money(item.lineTotal),
     })),
-    payments: sale.payments.map((payment) => ({
-      id: payment.id,
-      method: payment.method,
-      amount: money(payment.amount),
-      installments: payment.installments,
-      installmentAmount:
-        payment.installments === null
-          ? null
-          : installmentAmount(payment.amount, payment.installments).toNumber(),
-      reference: payment.reference,
-    })),
+    payments: sale.payments.map(toPaymentView),
     voidedAt: sale.voidedAt?.toISOString() ?? null,
     voidedBy: sale.voidedBy,
     voidReason: sale.voidReason,
+    exchanges: sale.exchanges.map((e) => ({
+      id: e.id,
+      createdAt: e.createdAt.toISOString(),
+    })),
   };
 }
 

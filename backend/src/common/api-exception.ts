@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
-/** Los `code` de error de la API (contrato S1 §5.1, S2 §5, S3 §5 y S4 §5). Un `code` nuevo va primero al contrato del sprint. */
+/** Los `code` de error de la API (contrato S1 §5.1, S2 §5, S3 §5, S4 §5 y S5 §5). Un `code` nuevo va primero al contrato del sprint. */
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'INVALID_CREDENTIALS'
@@ -37,7 +37,19 @@ export type ErrorCode =
   | 'SUPPLIER_NOT_FOUND'
   | 'CASH_ONLY_ITEM'
   | 'DUPLICATE_QUANTITY_PRICE'
-  | 'UNASSIGNED_SIZE_NOT_ALLOWED';
+  | 'UNASSIGNED_SIZE_NOT_ALLOWED'
+  // Sprint 5 (contrato S5 §5)
+  | 'CLOSED_DAY_EXISTS'
+  | 'CLOSED_DAY_NOT_FOUND'
+  | 'EXCHANGE_NOT_ALLOWED'
+  | 'SAME_VARIANT'
+  | 'EXCHANGE_EXPIRED'
+  | 'RETURN_QUANTITY_EXCEEDED'
+  | 'EXCHANGE_QUOTE_CHANGED'
+  | 'REQUEST_ID_REUSED'
+  | 'EXCHANGE_NOT_FOUND'
+  | 'STORE_CREDIT_NOT_FOUND'
+  | 'SALE_HAS_EXCHANGE';
 
 /** Cuerpo de todo error de la API (contrato S1 §5). */
 export interface ApiErrorBody {

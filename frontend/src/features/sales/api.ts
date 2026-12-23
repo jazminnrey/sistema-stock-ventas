@@ -48,6 +48,7 @@ export function useCreateSale() {
   return useMutation({
     mutationFn: async (body: CreateSaleBody) => (await api.post<Sale>('/sales', body)).data,
     onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['cash'] })
       void queryClient.invalidateQueries({ queryKey: ['products'] })
       void queryClient.invalidateQueries({ queryKey: ['sales'] })
     },
@@ -58,9 +59,13 @@ export function useCreateSale() {
 export function useVoidSale(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (reason: string) =>
-      (await api.post<Sale>(`/sales/${id}/void`, { reason })).data,
+    mutationFn: async (body: {
+      reason: string
+      requestId?: string
+      fictitiousCashPayment?: boolean
+    }) => (await api.post<Sale | { review: true }>(`/sales/${id}/void`, body)).data,
     onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['cash'] })
       void queryClient.invalidateQueries({ queryKey: ['sales'] })
       void queryClient.invalidateQueries({ queryKey: ['products'] })
     },

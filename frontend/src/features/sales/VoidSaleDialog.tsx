@@ -1,3 +1,4 @@
+import { useCash } from '@/features/cash/api'
 import { useState } from 'react'
 import { apiErrorMessage } from '@/shared/api/client'
 import {
@@ -14,6 +15,7 @@ import { useVoidSale } from './api'
 import { alertClass, field, primaryButton, secondaryButton } from '@/shared/lib/styles'
 
 interface Props {
+  hasCash: boolean
   saleId: number
   onVoided: () => void
   onClose: () => void
@@ -23,14 +25,29 @@ interface Props {
  * Anular una venta (RF-25; contrato S3 §3.5). Solo la jefa; el backend igual lo controla (403). Se anula la
  * venta entera (§8 #11).
  */
-export function VoidSaleDialog({ saleId, onVoided, onClose }: Props) {
+export function VoidSaleDialog({ hasCash, saleId, onVoided, onClose }: Props) {
   const [reason, setReason] = useState('')
   const voidSale = useVoidSale(saleId)
   const trimmed = reason.trim()
+  const cash = useCash()
+  const [answer, setAnswer] = useState('')
+  const [review, setReview] = useState(false)
+  const ask = hasCash && cash.data?.enabled
 
   function confirm() {
     if (!trimmed) return
-    voidSale.mutate(trimmed, { onSuccess: onVoided })
+    voidSale.mutate(
+      {
+        reason: trimmed,
+        ...(ask && { requestId: crypto.randomUUID(), fictitiousCashPayment: answer === 'yes' }),
+      },
+      {
+        onSuccess: (result) => {
+          if ('review' in result) setReview(true)
+          else onVoided()
+        },
+      },
+    )
   }
 
   return (
@@ -39,10 +56,26 @@ export function VoidSaleDialog({ saleId, onVoided, onClose }: Props) {
         <DialogHeader>
           <DialogTitle>¿Anular la venta #{saleId}?</DialogTitle>
           <DialogDescription>
-            Las prendas vuelven al stock y la venta queda marcada como anulada. No se puede
-            deshacer.
+            {ask
+              ? 'Si requiere revisión, la venta y el stock quedan sin cambios. La anulación confirmada devuelve las prendas al stock.'
+              : 'Las prendas vuelven al stock y la venta queda marcada como anulada. No se puede deshacer.'}
           </DialogDescription>
         </DialogHeader>
+        {ask && (
+          <label>
+            ¿El efectivo se registró por error y nunca ingresó?
+            <select className={field} value={answer} onChange={(e) => setAnswer(e.target.value)}>
+              <option value="">Elegí una opción</option>
+              <option value="yes">Sí, el cobro fue ficticio</option>
+              <option value="no">No, requiere revisión</option>
+            </select>
+          </label>
+        )}
+        {review && (
+          <p role="status" className={alertClass}>
+            Pendiente de revisión en Caja. La venta sigue vigente y el stock no cambió.
+          </p>
+        )}
         <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-brand-ink">Motivo</span>
           <input
@@ -64,13 +97,19 @@ export function VoidSaleDialog({ saleId, onVoided, onClose }: Props) {
         <DialogFooter>
           <DialogClose asChild>
             <button type="button" disabled={voidSale.isPending} className={secondaryButton}>
-              Cancelar
+              {review ? 'Cerrar' : 'Cancelar'}
             </button>
           </DialogClose>
           <button
             type="button"
             onClick={confirm}
-            disabled={!trimmed || voidSale.isPending}
+            disabled={
+              !trimmed ||
+              voidSale.isPending ||
+              review ||
+              (hasCash && !cash.data) ||
+              (ask && !answer)
+            }
             className={cn(primaryButton)}
           >
             {voidSale.isPending ? 'Anulando…' : 'Anular venta'}

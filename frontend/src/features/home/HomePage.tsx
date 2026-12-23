@@ -1,4 +1,14 @@
-import { Bell, ChartColumn, Layers, ShoppingBag, ShoppingCart, type LucideIcon } from 'lucide-react'
+import { useCash } from '@/features/cash/api'
+import {
+  Bell,
+  ChartColumn,
+  Layers,
+  Lock,
+  LockOpen,
+  ShoppingBag,
+  ShoppingCart,
+  type LucideIcon,
+} from 'lucide-react'
 import { Link } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { useDaySummary, useMonthlySales, useSales } from '@/features/sales/api'
@@ -43,6 +53,7 @@ const methodsText = (s: SaleSummary) => s.methods.map((m) => METHOD_LABEL[m]).jo
  * de hoy. Los números salen de la API que ya existe; no hay métricas nuevas.
  */
 export function HomePage() {
+  const cash = useCash()
   const { user } = useSession()
   const isOwner = user?.role === 'OWNER'
   const today = todayInArgentina()
@@ -95,6 +106,14 @@ export function HomePage() {
   return (
     <>
       <section className="flex min-h-[calc(100dvh-56px)] flex-col items-center px-3.5 pt-1 pb-28 sm:px-6">
+        {isOwner && !!cash.data?.pendingAlertCount && (
+          <Link
+            to="/caja"
+            className="relative z-10 rounded-xl bg-white p-3 font-semibold text-red-800"
+          >
+            Avisos de caja ({cash.data.pendingAlertCount}) · Revisar
+          </Link>
+        )}
         <SpinningTag />
 
         <div className="enter mt-2 flex flex-col items-center text-center [animation-delay:.5s]">
@@ -112,6 +131,20 @@ export function HomePage() {
             </h1>
             <p className="mt-0.5 text-[14.5px] font-semibold text-brand-ink">{longDate()}</p>
           </div>
+          {/* Abrir o cerrar caja, arriba de Nueva venta (pedido de jazmin, 23/12/2026). Lo ven las dos. */}
+          {cash.data?.enabled && (
+            <Link
+              to={cash.data.session ? '/caja?accion=cerrar' : '/caja'}
+              className="bg-gold mb-2.5 inline-flex items-center gap-2.5 rounded-full border border-[rgb(255_220_170/0.6)] px-7.5 py-[11px] text-base font-semibold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+            >
+              {cash.data.session ? (
+                <Lock aria-hidden="true" strokeWidth={1.6} className="size-5" />
+              ) : (
+                <LockOpen aria-hidden="true" strokeWidth={1.6} className="size-5" />
+              )}
+              {cash.data.session ? 'Cerrar caja' : 'Abrir caja'}
+            </Link>
+          )}
           <Link
             to="/ventas/nueva"
             className="bg-gold inline-flex items-center gap-2.5 rounded-full border border-[rgb(255_220_170/0.6)] px-7.5 py-[11px] text-base font-semibold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"

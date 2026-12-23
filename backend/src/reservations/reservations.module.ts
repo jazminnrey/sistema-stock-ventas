@@ -1,0 +1,68 @@
+import {
+  Get,
+  Post,
+  Controller,
+  Body,
+  Module,
+  Query,
+  Param,
+  HttpCode,
+} from '@nestjs/common';
+import { CurrentUser } from '../common/decorators.js';
+import { ParseIdPipe } from '../common/validation.js';
+import type { AuthUser } from '../auth/auth-user.js';
+import {
+  QuoteDto,
+  CustomerDto,
+  CancelDto,
+  PaymentDto,
+  BookingDto,
+} from './reservations.dto.js';
+import {
+  ReservationsService,
+  reservationsEnabled,
+} from './reservations.service.js';
+@Controller('reservations')
+class ReservationsController {
+  constructor(private readonly service: ReservationsService) {}
+  @Get('status') status() {
+    return { enabled: reservationsEnabled() };
+  }
+  @Get() list() {
+    return this.service.list();
+  }
+  @Get('customers') customers(@Query('q') q?: string) {
+    return this.service.customers(typeof q === 'string' ? q : '');
+  }
+  @Post('customers') customer(
+    @CurrentUser() u: AuthUser,
+    @Body() d: CustomerDto,
+  ) {
+    return this.service.customer(u, d);
+  }
+  @Post('preview') @HttpCode(200) quote(@Body() d: QuoteDto) {
+    return this.service.preview(d);
+  }
+  @Post() create(@CurrentUser() u: AuthUser, @Body() d: BookingDto) {
+    return this.service.create(u, d);
+  }
+  @Post(':id/payments') pay(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() d: PaymentDto,
+  ) {
+    return this.service.payment(u, id, d);
+  }
+  @Post(':id/cancel') cancel(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() d: CancelDto,
+  ) {
+    return this.service.cancel(u, id, d);
+  }
+}
+@Module({
+  controllers: [ReservationsController],
+  providers: [ReservationsService],
+})
+export class ReservationsModule {}

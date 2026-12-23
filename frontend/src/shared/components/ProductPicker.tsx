@@ -24,6 +24,7 @@ interface Props {
   cart: CartLine[]
   onAdd: (line: CartLine) => void
   /** Para una prenda que se devuelve (HU-26): se elige cualquier talle, también los agotados. */
+  reservation?: boolean
   ignoreStock?: boolean
 }
 
@@ -34,7 +35,7 @@ const QUANTITY_MESSAGE = 'La cantidad tiene que ser un entero de 1 a 999'
  * Los talles muestran cuántas quedan descontando lo que ya está en el carrito; los agotados no se eligen.
  * El backend igual revisa el stock al vender.
  */
-export function ProductPicker({ cart, onAdd, ignoreStock = false }: Props) {
+export function ProductPicker({ cart, onAdd, reservation = false, ignoreStock = false }: Props) {
   const errorId = useId()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -144,7 +145,7 @@ export function ProductPicker({ cart, onAdd, ignoreStock = false }: Props) {
                         </span>
                       </span>
                       <span className="shrink-0 text-right text-brand-ink">
-                        {p.promoPrice !== null ? (
+                        {!reservation && p.promoPrice !== null ? (
                           <>
                             {money(p.promoPrice)} <span className="text-sm">(promo)</span>
                           </>
@@ -175,11 +176,11 @@ export function ProductPicker({ cart, onAdd, ignoreStock = false }: Props) {
                   <p className="font-semibold text-brand-ink">{product.data.name}</p>
                   <p className="text-sm text-muted">
                     {product.data.code} ·{' '}
-                    {product.data.promoPrice !== null
+                    {!reservation && product.data.promoPrice !== null
                       ? `${money(product.data.promoPrice)} (promo)`
                       : money(product.data.cashPrice)}
                   </p>
-                  {product.data.quantityPrices.length > 0 && (
+                  {!reservation && product.data.quantityPrices.length > 0 && (
                     <p className="text-sm text-muted">
                       {quantityPricesText(product.data.quantityPrices)}
                     </p>

@@ -8,6 +8,8 @@ export const TYPE_LABEL: Record<StockMovementType, string> = {
   SALE_VOID: 'Anulación',
   INITIAL_LOAD: 'Carga inicial',
   EXCHANGE_RETURN: 'Devolución',
+  RESERVATION: 'Seña',
+  RESERVATION_RELEASE: 'Cancelación de seña',
   EXCHANGE_DELIVERY: 'Entrega por cambio',
 }
 
@@ -19,6 +21,8 @@ export const TYPE_FILTER: StockMovementType[] = [
   'SALE_VOID',
   'EXCHANGE_RETURN',
   'EXCHANGE_DELIVERY',
+  'RESERVATION',
+  'RESERVATION_RELEASE',
   'INITIAL_LOAD',
 ]
 

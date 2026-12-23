@@ -1,5 +1,7 @@
+import { useCash } from '@/features/cash/api'
+import type { CreateSaleBody } from './types'
 import { useMemo, useState } from 'react'
-import { apiErrorMessage } from '@/shared/api/client'
+import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import {
@@ -21,6 +23,8 @@ import type { SaleChannel } from './types'
  * y confirmar. Precios y total los calcula el backend con el preview; la pantalla no hace cuentas.
  */
 export function NewSalePage() {
+  const cash = useCash()
+  const [retry, setRetry] = useState<CreateSaleBody | null>(null)
   const [cart, setCart] = useState<CartLine[]>([])
   // Con crédito, 1 cuota de entrada para no sumar un paso (decisión de jazmin).
   const [rows, setRows] = useState<PaymentRow[]>([{ method: 'CASH', amount: '', installments: 1 }])
@@ -89,32 +93,42 @@ export function NewSalePage() {
       amount: mixed ? toApi(amounts[i]!) : preview.data.total,
       ...(row.method === 'CREDIT' && { installments: row.installments }),
     }))
-    createSale.mutate(
-      {
-        items,
-        payments,
-        ...(channel === 'CORDOBA' && { channel, ...(notes.trim() && { notes: notes.trim() }) }),
+    send({
+      items,
+      payments,
+      ...(payments.some((p) => p.method === 'CASH') &&
+        cash.data?.enabled && {
+          requestId: crypto.randomUUID(),
+          cashSessionId: cash.data.session?.id,
+        }),
+      ...(channel === 'CORDOBA' && { channel, ...(notes.trim() && { notes: notes.trim() }) }),
+    })
+  }
+  function send(body: CreateSaleBody) {
+    createSale.mutate(body, {
+      onSuccess: (sale) => {
+        setRetry(null)
+        const n = sale.items.reduce((acc, item) => acc + item.quantity, 0)
+        setCart([])
+        // Queda el primer medio, como venía; los montos se vuelven a escribir en la próxima.
+        setRows((current) => [{ ...current[0], amount: '' }])
+        // Vuelve al local, para que la próxima del mostrador no quede como de Córdoba (decisión de jazmin).
+        setChannel('STORE')
+        setNotes('')
+        setNotice(
+          `${sale.channel === 'CORDOBA' ? 'Venta de Córdoba' : 'Venta'} registrada: ${money(sale.total)}. ${
+            n > 1 ? `Se descontaron ${n} prendas` : 'Se descontó 1 prenda'
+          } del stock.`,
+        )
       },
-      {
-        onSuccess: (sale) => {
-          const n = sale.items.reduce((acc, item) => acc + item.quantity, 0)
-          setCart([])
-          // Queda el primer medio, como venía; los montos se vuelven a escribir en la próxima.
-          setRows((current) => [{ ...current[0], amount: '' }])
-          // Vuelve al local, para que la próxima del mostrador no quede como de Córdoba (decisión de jazmin).
-          setChannel('STORE')
-          setNotes('')
-          setNotice(
-            `${sale.channel === 'CORDOBA' ? 'Venta de Córdoba' : 'Venta'} registrada: ${money(sale.total)}. ${
-              n > 1 ? `Se descontaron ${n} prendas` : 'Se descontó 1 prenda'
-            } del stock.`,
-          )
-        },
-        // Si otra vendió antes (INSUFFICIENT_STOCK) o cambió un precio, el stock y el preview se
-        // vuelven a pedir solos (useCreateSale invalida las consultas).
-        onError: (e) => setError(apiErrorMessage(e)),
+      // Si otra vendió antes (INSUFFICIENT_STOCK) o cambió un precio, el stock y el preview se
+      // vuelven a pedir solos (useCreateSale invalida las consultas).
+      onError: (e) => {
+        const code = apiErrorCode(e)
+        setRetry(body.requestId && (!code || code === 'INTERNAL_ERROR') ? body : null)
+        setError(apiErrorMessage(e))
       },
-    )
+    })
   }
 
   // El preview no recibe los medios: con débito o transferencia ya elegidos y una prenda "solo contado", se
@@ -133,6 +147,29 @@ export function NewSalePage() {
     <section className="flex flex-col gap-5">
       <div>
         <h1 className="page-title">Nueva venta</h1>
+        {cash.data?.enabled && cash.data.session?.status !== 'OPEN' && (
+          <a
+            className="block rounded-xl bg-white p-3 font-semibold underline"
+            href="/caja"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir caja o revisar el turno para cobrar en efectivo ↗
+          </a>
+        )}
+        {retry && (
+          <div className={alertClass}>
+            No se confirmó el resultado. Reintentá la venta original antes de cargar otra.
+            <button
+              type="button"
+              className={primaryButton}
+              disabled={createSale.isPending}
+              onClick={() => send(retry)}
+            >
+              Reintentar la misma venta
+            </button>
+          </div>
+        )}
         <p className="mt-2 text-muted">Elegí la prenda y el talle, sumala al carrito y cobrá.</p>
       </div>
 
@@ -318,7 +355,12 @@ export function NewSalePage() {
           <button
             type="button"
             onClick={confirm}
-            disabled={!ready || createSale.isPending}
+            disabled={
+              !ready ||
+              createSale.isPending ||
+              !!retry ||
+              (rows.some((r) => r.method === 'CASH') && !cash.data)
+            }
             className={cn(primaryButton, 'w-full')}
           >
             {createSale.isPending ? 'Guardando…' : 'Confirmar venta'}

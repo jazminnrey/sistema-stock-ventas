@@ -1,8 +1,21 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import {
+  IsOptional,
+  IsUUID,
+  IsBoolean,
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 /** POST /sales/:id/void (contrato S3 §3.5). Mensajes: decisión de jazmin (HU-10). */
 export class VoidSaleDto {
+  @IsOptional()
+  @IsUUID(undefined, { message: 'Falta el identificador del pedido' })
+  requestId?: string;
+  @IsOptional()
+  @IsBoolean({ message: 'Confirmá si el cobro fue ficticio' })
+  fictitiousCashPayment?: boolean;
   // Sin motivo (o solo espacios) queda '' para que el mensaje sea "Escribí el motivo…".
   @Transform(({ value }: { value: unknown }) =>
     value === undefined || value === null

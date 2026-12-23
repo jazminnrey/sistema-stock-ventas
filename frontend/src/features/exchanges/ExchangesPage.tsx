@@ -91,10 +91,16 @@ function Credit({ credit: c }: { credit: StoreCredit }) {
       </p>
       <p className="text-sm text-muted">
         Era de {money(c.originalAmount)}. Lo registró {c.issuedBy.name} el{' '}
-        {formatDateTime(c.issuedAt)} en el{' '}
-        <Link to={`/cambios/${c.exchangeId}`} className={linkText}>
-          cambio #{c.exchangeId}
-        </Link>
+        {formatDateTime(c.issuedAt)} ·{' '}
+        {c.exchangeId === null ? (
+          <Link className={linkText} to="/senas">
+            Seña #{c.reservationId}
+          </Link>
+        ) : (
+          <Link to={`/cambios/${c.exchangeId}`} className={linkText}>
+            cambio #{c.exchangeId}
+          </Link>
+        )}
         .
       </p>
     </div>

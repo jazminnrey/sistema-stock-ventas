@@ -60,7 +60,7 @@ export function useCreateExchange() {
       (await api.post<Exchange>('/exchanges', body)).data,
     onSettled: (_data, error) => {
       if (error && apiErrorCode(error) === null) return
-      for (const key of ['exchanges', 'sales', 'products', 'stock-movements']) {
+      for (const key of ['cash', 'exchanges', 'sales', 'products', 'stock-movements']) {
         void queryClient.invalidateQueries({ queryKey: [key] })
       }
     },

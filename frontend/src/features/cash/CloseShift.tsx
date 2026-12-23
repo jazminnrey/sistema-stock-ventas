@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { money, formatDateTime } from '@/shared/lib/format'
+import { METHOD_LABEL } from '@/shared/lib/payments'
 import { primaryButton, secondaryButton } from '@/shared/lib/styles'
 import { Reason, Amount } from './OpenShift'
 import type { Submit, Shift } from './types'
@@ -13,6 +14,8 @@ export function CloseShift({
   submit: Submit
 }) {
   const [again, setAgain] = useState(false)
+  // El botón "Cerrar caja" se habilita recién cuando escribieron el total contado.
+  const [typed, setTyped] = useState(false)
   const attempt = session.pendingClose
   const base = 'sessions/' + session.id + '/'
   return (
@@ -77,20 +80,44 @@ export function CloseShift({
       )}
       {(!attempt || again) && (
         <form
+          id="cerrar-caja"
           className="grid gap-3"
+          onInput={(e) => {
+            const input = e.currentTarget.elements.namedItem('amount') as HTMLInputElement | null
+            setTyped(!!input && input.value.trim() !== '')
+          }}
           onSubmit={(e) => {
             e.preventDefault()
             const counted = Number(new FormData(e.currentTarget).get('amount'))
             submit(
               base + 'close',
               { counted },
-              'Cerrar el turno con ' + money(counted) + ' contados en caja',
+              'Cerrar el turno con ' + money(counted) + ' contados en la caja',
             )
           }}
         >
-          <p>Contá solo la caja. Dejá aparte el chanchito.</p>
-          <Amount zero label="Efectivo contado" />
-          <button className={primaryButton}>Cerrar caja</button>
+          <h2 className="text-xl font-semibold">Cierre del turno</h2>
+          <p className="text-sm">
+            Contá los billetes y monedas que hay en la caja (sin el chanchito). Lo cobrado por
+            transferencia, QR, débito o crédito no está en la caja: no lo sumes.
+          </p>
+          {session.otherMethods.length > 0 && (
+            <div className="rounded-xl border border-brand-line p-3 text-sm">
+              <p className="font-semibold">Cobrado por otros medios en este turno (no se cuenta)</p>
+              <ul className="mt-1 grid gap-0.5">
+                {session.otherMethods.map((m) => (
+                  <li key={m.method} className="flex justify-between gap-3">
+                    <span>{METHOD_LABEL[m.method]}</span>
+                    <span>{money(m.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Amount zero label="Total contado en la caja" />
+          <button className={primaryButton} disabled={!typed}>
+            Cerrar caja
+          </button>
         </form>
       )}
     </div>

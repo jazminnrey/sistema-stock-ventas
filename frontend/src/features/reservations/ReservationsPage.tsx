@@ -40,6 +40,12 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
       </summary>
       <div className="mt-4 grid gap-3">
         <p className="break-words">{r.description}</p>
+        {r.deliveredAt && (
+          <p className="font-semibold">
+            Prenda entregada el {formatDateTime(r.deliveredAt)}
+            {r.deliveredBy ? ' por ' + r.deliveredBy.name : ''}
+          </p>
+        )}
         <p>
           Total {money(r.total)} · Abonado {money(r.paid)}
         </p>
@@ -82,7 +88,28 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
                 )
               }
             />
-            {(r.kind === 'RESERVATION' || (account && isOwner)) && (
+            {r.kind === 'RESERVATION' && !r.deliveredAt && (
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() =>
+                  submit(
+                    '/' + r.id + '/deliver',
+                    {},
+                    'Marcar como entregada la seña #' +
+                      r.id +
+                      ' de ' +
+                      r.customer.name +
+                      '. Falta cobrar ' +
+                      money(r.balance) +
+                      '. Después ya no se puede cancelar la seña.',
+                  )
+                }
+              >
+                Prenda entregada
+              </button>
+            )}
+            {((r.kind === 'RESERVATION' && !r.deliveredAt) || (account && isOwner)) && (
               <details>
                 <summary className="cursor-pointer font-semibold">{word}</summary>
                 <form
@@ -231,6 +258,10 @@ export function ReservationsPage() {
   const [customerId, setCustomerId] = useState<number | null>(null)
   const [message, setMessage] = useState('')
   const op = useConfirmed((r, cmd) => {
+    if (cmd.path.endsWith('/deliver')) {
+      setMessage('Registro #' + r.id + ' · Prenda entregada. El saldo sigue pendiente.')
+      return
+    }
     if (cmd.path.startsWith('/customers/')) {
       setMessage(
         r.debt === 0

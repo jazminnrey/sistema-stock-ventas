@@ -56,7 +56,7 @@ export function OpenShift({ submit, reason }: { submit: Submit; reason: boolean 
           <option value="AFTERNOON">Tarde</option>
         </select>
       </label>
-      <Amount zero label="Efectivo contado en caja" />
+      <Amount zero label="Total contado en la caja" />
       {reason && <Reason />}
       <button className={primaryButton}>Abrir caja</button>
     </form>

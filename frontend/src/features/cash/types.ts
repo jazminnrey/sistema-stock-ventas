@@ -1,3 +1,4 @@
+import type { PaymentMethod } from '@/shared/lib/payments'
 export type Attempt = {
   attemptId: number
   expected: number
@@ -16,6 +17,8 @@ export type Shift = {
   openingCount: number
   expected: number
   pendingClose: Attempt | null
+  // Lo cobrado con otros medios desde que se abrió el turno: es informativo, no se cuenta.
+  otherMethods: { method: PaymentMethod; total: number }[]
 }
 export type CashState = {
   enabled: boolean

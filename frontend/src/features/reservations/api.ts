@@ -15,6 +15,9 @@ export type Entry = {
   paid: number
   balance: number
   saleId: number | null
+  // Solo señas: cuándo y quién entregó la prenda (puede ser antes de terminar de pagarla).
+  deliveredAt: string | null
+  deliveredBy: { id: number; name: string } | null
   credit: { id: number; expiresOn: string } | null
   originalPayments: string | null
   payments: {

@@ -17,12 +17,14 @@ import {
   lock,
   type Tx,
 } from '../cash/reserve.service.js';
+import { cashOnlyError } from '../sales/pricing.js';
 import type {
   QuoteDto,
   PaymentDto,
   BookingDto,
   CancelDto,
   CustomerDto,
+  UpdateCustomerDto,
 } from './reservations.dto.js';
 
 export const reservationsEnabled = () =>
@@ -45,7 +47,15 @@ function stock(): never {
     'No hay stock suficiente para apartar esa prenda',
   );
 }
+function notFound(): never {
+  throw new ApiException(404, 'NOT_FOUND', 'No encontramos esa clienta');
+}
+/**
+ * Precio de cada línea. Seña: efectivo sin promo. Cuenta (fiado): tarjeta normal, sin promo ni precios por
+ * cantidad (RF-18); una prenda "solo contado" no se anota a cuenta.
+ */
 async function quote(tx: Tx, dto: QuoteDto, freeze = false) {
+  const account = dto.kind === 'ACCOUNT';
   const ids = dto.items.map((i) => i.variantId);
   if (new Set(ids).size !== ids.length)
     invalid('Sumá las unidades de cada variante en una sola línea');
@@ -61,7 +71,9 @@ async function quote(tx: Tx, dto: QuoteDto, freeze = false) {
   const lines = dto.items.map((i) => {
     const v = rows.find((r) => r.id === i.variantId);
     if (!v || v.stock < i.quantity) stock();
-    const unitPrice = v.product.cashPrice;
+    if (account && (v.product.cashOnly || !v.product.cardPrice))
+      throw cashOnlyError([{ cashOnly: true, productName: v.product.name }])!;
+    const unitPrice = account ? v.product.cardPrice! : v.product.cashPrice;
     total = total.plus(unitPrice.mul(i.quantity));
     return {
       ...i,
@@ -116,7 +128,9 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
   }
   const done = paid.eq(r.total);
   let saleId: number | undefined;
-  if (done && !r.legacyKey && r.kind === 'RESERVATION') {
+  // Seña o cuenta nueva saldada: se registra la venta por el total, sin volver a mover stock ni caja.
+  const account = r.kind === 'ACCOUNT';
+  if (done && !r.legacyKey && (r.kind === 'RESERVATION' || account)) {
     const all = await tx.reservationPayment.findMany({
       where: { reservationId: id },
       orderBy: { id: 'asc' },
@@ -124,9 +138,9 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
     const sale = await tx.sale.create({
       data: {
         sellerId: user.id,
-        priceList: 'CASH',
+        priceList: account ? 'CARD' : 'CASH',
         total: r.total,
-        notes: 'Seña #' + id,
+        notes: (account ? 'Venta a cuenta #' : 'Seña #') + id,
         items: {
           create: r.items.map((i) => ({
             variantId: i.variantId,
@@ -175,9 +189,10 @@ export class ReservationsService {
       orderBy: { name: 'asc' },
     });
   }
-  async list() {
+  async list(where: Prisma.ReservationWhereInput = {}) {
     active();
     const rows = await this.db.reservation.findMany({
+      where,
       include: {
         customer: true,
         credit: { select: { id: true, expiresOn: true } },
@@ -236,21 +251,140 @@ export class ReservationsService {
   }
   customer(user: AuthUser, dto: CustomerDto) {
     return this.run(user, dto, 'customer', (tx) =>
-      tx.customer.create({ data: { name: dto.name, phone: dto.phone } }),
+      tx.customer.create({
+        data: { name: dto.name, phone: dto.phone ?? null },
+      }),
+    );
+  }
+  /** Ficha: datos, deuda (suma de cuentas pendientes) y sus señas y cuentas (HU-19, RF-29). */
+  async customerDetail(id: number) {
+    active();
+    const c = await this.db.customer.findUnique({ where: { id } });
+    if (!c) notFound();
+    const records = await this.list({ customerId: id });
+    const debt = records
+      .filter((r) => r.kind === 'ACCOUNT' && r.status === 'PENDING')
+      .reduce((acc, r) => acc.plus(r.balance), new Prisma.Decimal(0));
+    return { ...c, debt: debt.toNumber(), records };
+  }
+  async updateCustomer(id: number, dto: UpdateCustomerDto) {
+    active();
+    const c = await this.db.customer.findUnique({ where: { id } });
+    if (!c) notFound();
+    return this.db.customer.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.phone !== undefined && { phone: dto.phone }),
+      },
+    });
+  }
+  /** Clientas con deuda, de mayor a menor (RF-32). Incluye las cuentas importadas. */
+  async debtors() {
+    active();
+    const rows = await this.db.reservation.findMany({
+      where: { kind: 'ACCOUNT', status: 'PENDING' },
+      include: { customer: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const by = new Map<
+      number,
+      {
+        customer: (typeof rows)[number]['customer'];
+        debt: Prisma.Decimal;
+        count: number;
+        oldest: Date;
+      }
+    >();
+    for (const r of rows) {
+      const balance = r.total.minus(r.paid);
+      const d = by.get(r.customerId);
+      if (d) {
+        d.debt = d.debt.plus(balance);
+        d.count++;
+      } else
+        by.set(r.customerId, {
+          customer: r.customer,
+          debt: balance,
+          count: 1,
+          oldest: r.createdAt,
+        });
+    }
+    return [...by.values()]
+      .sort((a, b) => b.debt.comparedTo(a.debt))
+      .map((d) => ({ ...d, debt: d.debt.toNumber() }));
+  }
+  /** Abono a la deuda de la clienta: de la cuenta más vieja a la más nueva (RF-31). */
+  payDebt(user: AuthUser, customerId: number, dto: PaymentDto) {
+    return this.run(
+      user,
+      dto,
+      'customers/' + customerId + '/payments',
+      async (tx) => {
+        const c = await tx.customer.findUnique({ where: { id: customerId } });
+        if (!c) notFound();
+        const open = await tx.reservation.findMany({
+          where: { customerId, kind: 'ACCOUNT', status: 'PENDING' },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        });
+        const debt = open.reduce(
+          (acc, r) => acc.plus(r.total.minus(r.paid)),
+          new Prisma.Decimal(0),
+        );
+        if (debt.lte(0)) invalid('La clienta no tiene deuda');
+        let left = new Prisma.Decimal(dto.payment.amount);
+        if (left.gt(debt)) invalid('El abono supera la deuda');
+        const applied: {
+          id: number;
+          amount: number;
+          status: string;
+          saleId: number | null;
+        }[] = [];
+        for (const r of open) {
+          if (left.lte(0)) break;
+          const balance = r.total.minus(r.paid);
+          const part = Prisma.Decimal.min(balance, left);
+          if (part.lte(0)) continue;
+          const res = await pay(tx, user, r.id, {
+            ...dto,
+            payment: { ...dto.payment, amount: part.toNumber() },
+          });
+          applied.push({
+            id: r.id,
+            amount: part.toNumber(),
+            status: res.status,
+            saleId: res.saleId,
+          });
+          left = left.minus(part);
+        }
+        return {
+          customerId,
+          debt: debt.minus(dto.payment.amount).toNumber(),
+          applied,
+        };
+      },
     );
   }
   create(user: AuthUser, dto: BookingDto) {
     return this.run(user, dto, 'create', async (tx) => {
+      const account = dto.kind === 'ACCOUNT';
       const customer = await tx.customer.findUnique({
         where: { id: dto.customerId },
       });
-      if (!customer || !customer.phone)
-        invalid('Elegí una clienta con teléfono');
+      if (!customer) invalid('Elegí una clienta');
+      if (!account && !dto.payment) invalid('Ingresá la seña');
       const q = await quote(tx, dto, true);
       if (!q.total.eq(dto.total))
-        invalid('Cambió el precio. Revisá el total de la seña.');
+        invalid(
+          account
+            ? 'Cambió el precio. Revisá el total de la cuenta.'
+            : 'Cambió el precio. Revisá el total de la seña.',
+        );
+      if (dto.payment && q.total.lt(dto.payment.amount))
+        invalid('La entrega supera el total');
       const r = await tx.reservation.create({
         data: {
+          kind: account ? 'ACCOUNT' : 'RESERVATION',
           customerId: customer.id,
           total: q.total,
           paid: 0,
@@ -276,15 +410,23 @@ export class ReservationsService {
           data: {
             variantId: v.id,
             reservationId: r.id,
-            type: 'RESERVATION',
+            // El fiado se lleva la prenda: sale como venta, sin venta vinculada hasta que se salde.
+            type: account ? 'SALE' : 'RESERVATION',
             quantity: -i.quantity,
             stockAfter: v.stock,
             userId: user.id,
-            reason: 'Seña #' + r.id,
+            reason: (account ? 'Venta a cuenta #' : 'Seña #') + r.id,
           },
         });
       }
-      return pay(tx, user, r.id, dto);
+      if (!dto.payment)
+        return {
+          id: r.id,
+          status: 'PENDING',
+          saleId: null,
+          balance: q.total.toNumber(),
+        };
+      return pay(tx, user, r.id, { ...dto, payment: dto.payment });
     });
   }
   payment(user: AuthUser, id: number, dto: PaymentDto) {

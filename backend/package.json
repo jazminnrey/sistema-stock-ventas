@@ -23,6 +23,7 @@
     "db:import": "node --experimental-strip-types prisma/import-planilla.ts",
     "db:import-legacy": "node --experimental-strip-types prisma/import-legacy-stock.ts",
     "db:import-cuentas": "node --experimental-strip-types prisma/import-cuentas.ts",
+    "db:import-excel": "node --experimental-strip-types prisma/import-excel.ts",
     "postinstall": "prisma generate",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json --runInBand"
   },

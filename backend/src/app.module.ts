@@ -12,6 +12,7 @@ import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { createValidationPipe } from './common/validation.js';
 import { HealthModule } from './health/health.module.js';
 import { LegacyStockModule } from './legacy-stock/legacy-stock.module.js';
+import { LegacyTrialsModule } from './legacy-trials/legacy-trials.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
@@ -37,6 +38,7 @@ import { UsersModule } from './users/users.module.js';
     ExportsModule,
     SuppliersModule,
     LegacyStockModule,
+    LegacyTrialsModule,
     ClosedDaysModule,
     ExchangesModule,
   ],

@@ -411,6 +411,98 @@ model LegacyStock {
   @@map("legacy_stock")
 }
 
+/// Qué es cada línea de las hojas DETALLE (HU-31).
+enum LegacySaleKind {
+  SALE
+  /// Se la llevó fiada: ese día no entró plata.
+  ACCOUNT
+  /// Señó una prenda: lo cobrado está en su línea de pago.
+  DEPOSIT
+  ACCOUNT_PAYMENT
+  EXCHANGE_DIFFERENCE
+}
+
+/// Ventas y cobros anteriores a la app, de las hojas DETALLE (HU-31). Solo lectura: no mueven stock ni caja.
+model LegacySale {
+  id          Int                 @id @default(autoincrement())
+  /// Hoja y fila de la planilla: evitan cargar dos veces lo mismo.
+  sheet       String
+  sheetRow    Int                 @map("sheet_row")
+  /// Día de la venta. La planilla no guarda la hora.
+  date        DateTime            @db.Date
+  seller      String
+  kind        LegacySaleKind
+  code        String?
+  description String
+  quantity    Int?
+  /// Valor de la línea; en ACCOUNT y DEPOSIT no es plata cobrada.
+  amount      Decimal             @db.Decimal(12, 2)
+  /// Lo que entró ese día: la suma de `payments`.
+  collected   Decimal             @db.Decimal(12, 2)
+  note        String?
+  payments    LegacySalePayment[]
+
+  @@unique([sheet, sheetRow])
+  @@index([date])
+  @@map("legacy_sales")
+}
+
+model LegacySalePayment {
+  id     Int            @id @default(autoincrement())
+  saleId Int            @map("legacy_sale_id")
+  sale   LegacySale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  /// null = la planilla no dice con qué se pagó.
+  method PaymentMethod?
+  amount Decimal        @db.Decimal(12, 2)
+
+  @@index([saleId])
+  @@map("legacy_sale_payments")
+}
+
+/// Cómo terminó una prenda de la hoja CORDOBA, según lo que dice OBSERVACION (HU-31).
+enum LegacyTrialStatus {
+  PAID
+  RETURNED
+  ON_TRIAL
+  ACCOUNT
+  EXCHANGE
+  UNCLEAR
+}
+
+/// Hoja CORDOBA anterior a la app (HU-31). Solo lectura: lo que se pagó ya está en `legacy_sales`, no suma.
+model LegacyTrial {
+  id          Int               @id @default(autoincrement())
+  sheetRow    Int               @unique @map("sheet_row")
+  date        DateTime?         @db.Date
+  seller      String
+  code        String
+  description String
+  quantity    String
+  price       Decimal?          @db.Decimal(12, 2)
+  customer    String
+  /// Lo que anotaron al lado, tal cual.
+  observation String
+  status      LegacyTrialStatus
+
+  @@map("legacy_trials")
+}
+
+/// Movimientos de efectivo de las hojas DETALLE (HU-31). Solo lectura: no forman parte de ningún turno de caja.
+model LegacyCashMovement {
+  id          Int      @id @default(autoincrement())
+  sheet       String
+  sheetRow    Int      @map("sheet_row")
+  date        DateTime @db.Date
+  seller      String
+  description String
+  /// Con el signo de la planilla: negativo si salió plata.
+  amount      Decimal  @db.Decimal(12, 2)
+
+  @@unique([sheet, sheetRow])
+  @@index([date])
+  @@map("legacy_cash_movements")
+}
+
 /// Cómo se cobró una línea de venta (contrato S5 §3.7). Solo REGULAR tiene cambio.
 enum PriceKind {
   REGULAR

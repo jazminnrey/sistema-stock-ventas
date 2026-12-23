@@ -1,4 +1,10 @@
-import { PaymentMethod, Prisma, SaleChannel, SaleStatus } from '@prisma/client';
+import {
+  LegacySaleKind,
+  PaymentMethod,
+  Prisma,
+  SaleChannel,
+  SaleStatus,
+} from '@prisma/client';
 import { PAYMENT_METHODS } from './dto/create-sale.dto.js';
 
 /** Lo que hace falta de cada venta del día para el resumen. */
@@ -14,6 +20,28 @@ export interface SummaryExchange {
   payments: { method: PaymentMethod; amount: Prisma.Decimal }[];
 }
 
+/** Una línea anterior a la app, de la planilla (HU-31). `method: null` = la planilla no lo dice. */
+export interface SummaryLegacySale {
+  kind: LegacySaleKind;
+  quantity: number | null;
+  payments: { method: PaymentMethod | null; amount: Prisma.Decimal }[];
+}
+
+/** Un pago, hecho en la app, de una cuenta o seña que vino de la planilla (HU-31). */
+export interface SummaryOldDebtPayment {
+  method: PaymentMethod;
+  amount: Prisma.Decimal;
+}
+
+/** Lo que la planilla suma al día o al mes. Ya está incluido en `total` y `byMethod`. */
+export interface LegacyTotals {
+  /** Prendas vendidas, fiadas o señadas: la planilla no dice cuántas ventas fueron. */
+  garments: number;
+  collected: number;
+  /** Parte de `collected` sin medio de pago en la planilla: no está en `byMethod`. */
+  unknownMethod: number;
+}
+
 /** Resumen del día (contrato S4 §2, `DaySummary`). Sin costo ni % de recargo (RF-19). */
 export interface DaySummaryView {
   date: string;
@@ -26,6 +54,10 @@ export interface DaySummaryView {
   exchanges: { count: number; collected: number };
   /** Descontado del sueldo (contrato S7): suma en `total` y va aparte, no en `byMethod`. */
   payroll: { count: number; amount: number };
+  /** Ventas y cobros de la planilla (HU-31), ya sumados en `total`. */
+  legacy: LegacyTotals;
+  /** Pagos de cuentas y señas importadas (HU-31), ya sumados en `total`. */
+  oldDebts: { count: number; collected: number };
 }
 
 const CHANNELS: SaleChannel[] = [SaleChannel.STORE, SaleChannel.CORDOBA];
@@ -37,13 +69,23 @@ const ZERO = new Prisma.Decimal(0);
  * reparte la venta entre sus medios; su `count` es la cantidad de ventas que usaron ese medio. Las cuentas
  * van con Decimal y se pasan a número solo al final. La diferencia cobrada en los cambios suma en `total` y en
  * el monto de su medio; los `count` y `byChannel` son solo de ventas (contrato S5 §3.7).
+ *
+ * También suman lo cobrado según la planilla (`legacy`) y los pagos de cuentas importadas (`oldDebts`): esas
+ * cuentas no generan una venta al saldarse, así que sin esto la plata no aparecería (HU-31).
  */
 export function daySummary(
   date: string,
   sales: SummarySale[],
   exchanges: SummaryExchange[],
+  legacy: SummaryLegacySale[] = [],
+  oldDebts: SummaryOldDebtPayment[] = [],
 ): DaySummaryView {
-  const collected = exchanges.flatMap((e) => e.payments);
+  const differences = exchanges.flatMap((e) => e.payments);
+  const collected = [
+    ...differences,
+    ...legacy.flatMap((s) => s.payments),
+    ...oldDebts,
+  ];
   const completed = sales.filter((s) => s.status === SaleStatus.COMPLETED);
   const voided = sales.filter((s) => s.status === SaleStatus.VOIDED);
 
@@ -88,9 +130,36 @@ export function daySummary(
     },
     exchanges: {
       count: exchanges.length,
-      collected: sumOf(collected.map((p) => p.amount)).toNumber(),
+      collected: sumOf(differences.map((p) => p.amount)).toNumber(),
     },
-    payroll: payrollOf(completed.map((s) => s.payments)),
+    payroll: payrollOf([
+      ...completed.map((s) => s.payments),
+      ...oldDebts.map((p) => [p]),
+    ]),
+    legacy: legacyTotals(legacy),
+    oldDebts: {
+      count: oldDebts.length,
+      collected: sumOf(oldDebts.map((p) => p.amount)).toNumber(),
+    },
+  };
+}
+
+const GARMENT_KINDS: LegacySaleKind[] = [
+  LegacySaleKind.SALE,
+  LegacySaleKind.ACCOUNT,
+  LegacySaleKind.DEPOSIT,
+];
+
+export function legacyTotals(sales: SummaryLegacySale[]): LegacyTotals {
+  const payments = sales.flatMap((s) => s.payments);
+  return {
+    garments: sales
+      .filter((s) => GARMENT_KINDS.includes(s.kind))
+      .reduce((acc, s) => acc + (s.quantity ?? 1), 0),
+    collected: sumOf(payments.map((p) => p.amount)).toNumber(),
+    unknownMethod: sumOf(
+      payments.filter((p) => p.method === null).map((p) => p.amount),
+    ).toNumber(),
   };
 }
 

@@ -211,8 +211,19 @@ export class CashService {
         },
       },
     });
+    const legacy = await this.db.legacyCashMovement.findMany({
+      where: { date: new Date(`${day}T00:00:00Z`) },
+      orderBy: { id: 'asc' },
+    });
     return {
       date: day,
+      // Lo anotado en la planilla antes de usar la app (HU-31): no es parte de ningún turno.
+      legacy: legacy.map((m) => ({
+        id: m.id,
+        seller: m.seller,
+        description: m.description,
+        amount: m.amount.toNumber(),
+      })),
       sessions: sessions.map((s) => {
         let drawer = s.openingCount;
         const movements = s.movements.flatMap((m) => {

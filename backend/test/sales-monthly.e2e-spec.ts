@@ -146,6 +146,8 @@ describe('Ventas por mes (HU-14)', () => {
       cordoba: { count: 0, amount: 0 },
       exchanges: { count: 0, collected: 0 },
       payroll: { amount: 0 },
+      legacy: { garments: 0, collected: 0, unknownMethod: 0 },
+      oldDebts: { count: 0, collected: 0 },
     });
 
     // Febrero: mixta ($ 13.500) + Córdoba ($ 10.000); la anulada no cuenta.
@@ -165,6 +167,8 @@ describe('Ventas por mes (HU-14)', () => {
       cordoba: { count: 1, amount: 10000 },
       exchanges: { count: 0, collected: 0 },
       payroll: { amount: 0 },
+      legacy: { garments: 0, collected: 0, unknownMethod: 0 },
+      oldDebts: { count: 0, collected: 0 },
     });
 
     // Marzo sin ventas.

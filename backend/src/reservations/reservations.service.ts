@@ -10,6 +10,7 @@ import {
   lastBusinessDay,
 } from '../closed-days/business-days.js';
 import { enabled, request } from '../cash/cash.service.js';
+import type { RequestDto } from '../cash/cash.dto.js';
 import {
   balance,
   current,
@@ -165,7 +166,18 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
   }
   const result = await tx.reservation.update({
     where: { id },
-    data: { paid, status: done ? 'PAID' : 'PENDING', saleId },
+    data: {
+      paid,
+      status: done ? 'PAID' : 'PENDING',
+      saleId,
+      // Al saldarse, la seña se entrega (si no se entregó antes).
+      ...(done &&
+        r.kind === 'RESERVATION' &&
+        !r.deliveredAt && {
+          deliveredAt: new Date(),
+          deliveredById: user.id,
+        }),
+    },
   });
   return {
     id,
@@ -196,6 +208,7 @@ export class ReservationsService {
       where,
       include: {
         customer: true,
+        deliveredBy: { select: { id: true, name: true } },
         credit: { select: { id: true, expiresOn: true } },
         payments: { orderBy: { id: 'asc' } },
       },
@@ -215,6 +228,8 @@ export class ReservationsService {
       originalPayments:
         (r.legacyData as Prisma.JsonObject | null)?.payments ?? null,
       saleId: r.saleId,
+      deliveredAt: r.deliveredAt,
+      deliveredBy: r.deliveredBy,
       credit: r.credit
         ? { id: r.credit.id, expiresOn: fromDateColumn(r.credit.expiresOn) }
         : null,
@@ -435,6 +450,23 @@ export class ReservationsService {
       pay(tx, user, id, dto),
     );
   }
+  /**
+   * Prenda entregada antes de terminar de pagar la seña (pedido de la clienta, 23/12/2026). El stock no
+   * cambia: ya se apartó al señar. La seña sigue pendiente hasta saldarse y ya no se puede cancelar.
+   */
+  deliver(user: AuthUser, id: number, dto: RequestDto) {
+    return this.run(user, dto, id + '/deliver', async (tx) => {
+      const r = await pending(tx, id);
+      if (r.kind !== 'RESERVATION')
+        invalid('Solo se marca como entregada una seña');
+      if (r.deliveredAt) invalid('La prenda ya figura como entregada');
+      const done = await tx.reservation.update({
+        where: { id },
+        data: { deliveredAt: new Date(), deliveredById: user.id },
+      });
+      return { id, status: done.status, deliveredAt: done.deliveredAt };
+    });
+  }
   cancel(user: AuthUser, id: number, dto: CancelDto) {
     return this.run(user, dto, id + '/cancel', async (tx) => {
       const r = await pending(tx, id);
@@ -443,6 +475,8 @@ export class ReservationsService {
       if (account) owner(user);
       else if (r.kind !== 'RESERVATION')
         invalid('Solo podés cancelar una seña o anular una cuenta');
+      if (r.deliveredAt)
+        invalid('La prenda ya se entregó: no se puede cancelar la seña');
       for (const i of r.items.sort((a, b) => a.variantId - b.variantId)) {
         const v = await tx.productVariant.update({
           where: { id: i.variantId },

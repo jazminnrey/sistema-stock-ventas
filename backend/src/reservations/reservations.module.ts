@@ -20,6 +20,7 @@ import {
   BookingDto,
   UpdateCustomerDto,
 } from './reservations.dto.js';
+import { RequestDto } from '../cash/cash.dto.js';
 import {
   ReservationsService,
   reservationsEnabled,
@@ -73,6 +74,13 @@ class ReservationsController {
     @Body() d: PaymentDto,
   ) {
     return this.service.payment(u, id, d);
+  }
+  @Post(':id/deliver') deliver(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() d: RequestDto,
+  ) {
+    return this.service.deliver(u, id, d);
   }
   @Post(':id/cancel') cancel(
     @CurrentUser() u: AuthUser,

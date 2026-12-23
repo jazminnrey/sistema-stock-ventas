@@ -221,4 +221,128 @@ describe('Anular fiado, historial de caja e importar cuentas', () => {
       runImportCuentas(db, { file, user: 'zoe', apply: true }),
     ).rejects.toThrow('no hay una jefa activa con usuario zoe');
   });
+
+  it('la caja se abre sin chanchito y al cerrar muestra lo cobrado con otros medios', async () => {
+    // Base sin chanchito: se cierra el turno del beforeEach y se borra el chanchito.
+    await post('cash/sessions/1/close', { counted: 1000 }, employee).expect(
+      200,
+    );
+    await db.cashReserve.deleteMany();
+    await post(
+      'cash/sessions',
+      { shift: 'AFTERNOON', counted: 1000 },
+      employee,
+    ).expect(201);
+    const status = await get('cash/status', owner).expect(200);
+    expect(status.body).toMatchObject({
+      reserveInitialized: false,
+      reserveAmount: null,
+    });
+    // Pasar al chanchito sin cargarlo: avisa, no rompe.
+    const toReserve = await post(
+      'cash/transfers',
+      {
+        sessionId: 2,
+        source: 'DRAWER',
+        destination: 'RESERVE',
+        amount: 10,
+        reason: 'Prueba',
+      },
+      employee,
+    ).expect(409);
+    expect(toReserve.body.code).toBe('RESERVE_NOT_INITIALIZED');
+    // Una seña por QR y otra cuenta con entrega por transferencia: no van a la caja, pero se ven.
+    await post(
+      'reservations',
+      {
+        items: [{ variantId, quantity: 1 }],
+        customerId,
+        total: 100,
+        payment: { method: 'QR', amount: 40 },
+      },
+      employee,
+    ).expect(201);
+    await post(
+      'reservations',
+      {
+        kind: 'ACCOUNT',
+        items: [{ variantId, quantity: 1 }],
+        customerId,
+        total: 135,
+        payment: { method: 'TRANSFER', amount: 35 },
+      },
+      employee,
+    ).expect(201);
+    const after = await get('cash/status', employee).expect(200);
+    expect(after.body.session.expected).toBe(1000);
+    expect(after.body.session.otherMethods).toEqual(
+      expect.arrayContaining([
+        { method: 'QR', total: 40 },
+        { method: 'TRANSFER', total: 35 },
+      ]),
+    );
+  });
+
+  it('una seña se puede entregar antes de saldarla y ya no se cancela', async () => {
+    await post(
+      'reservations',
+      {
+        items: [{ variantId, quantity: 1 }],
+        customerId,
+        total: 100,
+        payment: { method: 'QR', amount: 40 },
+      },
+      employee,
+    ).expect(201);
+    expect(await stock()).toBe(4);
+    const res = await post('reservations/1/deliver', {}, employee).expect(201);
+    expect(res.body).toMatchObject({ id: 1, status: 'PENDING' });
+    expect(await stock()).toBe(4); // entregar no mueve stock: ya estaba apartada
+    await post('reservations/1/deliver', {}, employee).expect(400);
+    const cancel = await post(
+      'reservations/1/cancel',
+      { reason: 'x' },
+      employee,
+    ).expect(400);
+    expect(cancel.body.message).toEqual([
+      'La prenda ya se entregó: no se puede cancelar la seña',
+    ]);
+    const [row] = (await get('reservations', employee)).body;
+    expect(row).toMatchObject({ deliveredBy: { name: 'zoe' }, balance: 60 });
+    // Se sigue abonando y al saldar se registra la venta como siempre.
+    await post(
+      'reservations/1/payments',
+      { payment: { method: 'QR', amount: 60 } },
+      employee,
+    ).expect(201);
+    expect(await db.sale.count()).toBe(1);
+    // Una cuenta no se "entrega": ya se llevó la prenda al anotarla.
+    await post(
+      'reservations',
+      {
+        kind: 'ACCOUNT',
+        items: [{ variantId, quantity: 1 }],
+        customerId,
+        total: 135,
+      },
+      employee,
+    ).expect(201);
+    await post('reservations/2/deliver', {}, employee).expect(400);
+  });
+
+  it('al saldar una seña sin entregarla, queda entregada', async () => {
+    await post(
+      'reservations',
+      {
+        items: [{ variantId, quantity: 1 }],
+        customerId,
+        total: 100,
+        payment: { method: 'QR', amount: 100 },
+      },
+      employee,
+    ).expect(201);
+    const [row] = (await get('reservations', employee)).body;
+    expect(row.status).toBe('PAID');
+    expect(row.deliveredAt).not.toBeNull();
+  });
 });

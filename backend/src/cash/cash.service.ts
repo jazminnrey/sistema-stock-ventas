@@ -96,8 +96,52 @@ async function view(tx: Tx) {
     openedBy: s.openedBy,
     openingCount: s.openingCount.toNumber(),
     expected: (await balance(tx, s)).toNumber(),
+    otherMethods: await otherMethods(tx, s.openedAt),
     pendingClose: a ? attemptView(a) : null,
   };
+}
+/**
+ * Lo cobrado desde la apertura con medios que no son billetes (débito, crédito, transferencia, QR): no
+ * está en la caja y no se cuenta al cerrar, se muestra para que no lo busquen en el cajón. Suma ventas
+ * (sin las que salen de saldar una seña o cuenta, que ya se contaron en cada abono), cambios y abonos.
+ */
+async function otherMethods(tx: Tx, since: Date) {
+  const notCash = { not: 'CASH' as const };
+  const [sales, exchanges, deposits] = await Promise.all([
+    tx.salePayment.groupBy({
+      by: ['method'],
+      where: {
+        method: notCash,
+        sale: {
+          createdAt: { gte: since },
+          status: 'COMPLETED',
+          reservation: null,
+        },
+      },
+      _sum: { amount: true },
+    }),
+    tx.exchangePayment.groupBy({
+      by: ['method'],
+      where: { method: notCash, exchange: { createdAt: { gte: since } } },
+      _sum: { amount: true },
+    }),
+    tx.reservationPayment.groupBy({
+      by: ['method'],
+      where: { method: notCash, createdAt: { gte: since } },
+      _sum: { amount: true },
+    }),
+  ]);
+  const totals = new Map<string, Prisma.Decimal>();
+  for (const row of [...sales, ...exchanges, ...deposits])
+    totals.set(
+      row.method,
+      (totals.get(row.method) ?? new Prisma.Decimal(0)).plus(
+        row._sum.amount ?? 0,
+      ),
+    );
+  return [...totals.entries()]
+    .filter(([, total]) => total.gt(0))
+    .map(([method, total]) => ({ method, total: total.toNumber() }));
 }
 @Injectable()
 export class CashService {
@@ -254,7 +298,6 @@ export class CashService {
   }
   open(user: AuthUser, dto: OpenDto) {
     return this.write(user, 'open', dto, async (tx) => {
-      if (!(await tx.cashReserve.count())) conflict('RESERVE_NOT_INITIALIZED');
       const last = await tx.cashSession.findFirst({ orderBy: { id: 'desc' } });
       if (last && !last.closedAt) conflict('CASH_SESSION_EXISTS');
       const prior = last ? await latest(tx, last.id) : null;

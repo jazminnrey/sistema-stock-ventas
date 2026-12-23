@@ -5,7 +5,7 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { alertClass, card, field } from '@/shared/lib/styles'
 import { useCashHistory } from './api'
-import type { HistoryMovement, HistorySession } from './types'
+import type { HistoryMovement, HistorySession, LegacyMovement } from './types'
 
 const STATUS = {
   OPEN: 'Abierto',
@@ -120,6 +120,34 @@ function Shift({ s }: { s: HistorySession }) {
   )
 }
 
+/** Lo que anotaban en la planilla (HU-31): no es de ningún turno, así que no lleva cuenta del efectivo. */
+function FromSheet({ movements }: { movements: LegacyMovement[] }) {
+  return (
+    <section className={card + ' grid gap-3'}>
+      <div>
+        <h2 className="font-serif text-xl font-semibold">De la planilla</h2>
+        <p className="text-sm text-muted">
+          Movimientos de efectivo anotados antes de usar la app. No cambian la caja de ahora.
+        </p>
+      </div>
+      <ul className="divide-y divide-brand-line/60">
+        {movements.map((m) => (
+          <li key={m.id} className="grid grid-cols-[1fr_auto] items-baseline gap-3 py-2">
+            <span className="min-w-0 break-words">
+              {m.description}
+              <small className="block text-muted">{m.seller}</small>
+            </span>
+            <b className="whitespace-nowrap tabular-nums">
+              {m.amount < 0 ? '− ' : '+ '}
+              {money(Math.abs(m.amount))}
+            </b>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** /caja/historial (HU-28, contrato S7): turnos del día con cada movimiento y el cierre. */
 export function CashHistoryPage() {
   const owner = useSession().user?.role === 'OWNER'
@@ -151,10 +179,13 @@ export function CashHistoryPage() {
           {apiErrorMessage(history.error)}
         </p>
       )}
-      {history.data?.sessions.length === 0 && <p>Ese día no se abrió la caja.</p>}
+      {history.data?.sessions.length === 0 && !history.data.legacy?.length && (
+        <p>Ese día no se abrió la caja.</p>
+      )}
       {history.data?.sessions.map((s) => (
         <Shift key={s.id} s={s} />
       ))}
+      {!!history.data?.legacy?.length && <FromSheet movements={history.data.legacy} />}
     </section>
   )
 }

@@ -9,6 +9,8 @@ import { useSession } from '@/features/auth/session-context'
 import { Abono } from './Abono'
 import { bookingMethods, useRecords, useReservationsEnabled, type Entry } from './api'
 import { useConfirmed, type Submit } from './Operation'
+import { LegacyTrials } from './LegacyTrials'
+import { TRIAL_TONE } from './trial-tones'
 
 type Status = 'PENDING' | 'PAID' | 'RETURNED'
 const tabs: [Status, string][] = [
@@ -29,18 +31,6 @@ const plain = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-/** Rojo si pagó, celeste si la devolvió: los colores de la planilla de la clienta. */
-const tone: Record<Status, string> = {
-  PENDING: '',
-  PAID: 'bg-trial-paid',
-  RETURNED: 'bg-trial-returned',
-}
-const badge: Record<Status, string> = {
-  PENDING: 'bg-brand-soft text-brand-ink',
-  PAID: 'bg-trial-paid-bg text-trial-paid',
-  RETURNED: 'bg-trial-returned-bg text-trial-returned',
-}
-
 /** Una prenda a prueba con sus tres salidas: Pagó, Se la queda a cuenta o La devolvió (contrato S7). */
 function TrialCard({ r, submit }: { r: Entry; submit: Submit }) {
   const isOwner = useSession().user?.role === 'OWNER'
@@ -54,14 +44,14 @@ function TrialCard({ r, submit }: { r: Entry; submit: Submit }) {
     : methods
   return (
     <article className={cn(card, 'relative grid gap-3 overflow-hidden')}>
-      {tone[status] && (
-        <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', tone[status])} />
-      )}
+      <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', TRIAL_TONE[status].bar)} />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <strong>
           #{r.id} · {r.customer.name} · {cordoba ? 'Córdoba' : 'Local'}
         </strong>
-        <span className={cn('rounded-full px-3 py-0.5 text-sm font-semibold', badge[status])}>
+        <span
+          className={cn('rounded-full px-3 py-0.5 text-sm font-semibold', TRIAL_TONE[status].soft)}
+        >
           {tabs.find(([k]) => k === status)?.[1]}
         </span>
       </div>
@@ -154,6 +144,7 @@ export function TrialsPage() {
   const on = !!enabled.data?.enabled
   const list = useRecords<Entry>('', on)
   const [tab, setTab] = useState<Status>('PENDING')
+  const [old, setOld] = useState(false)
   const [origin, setOrigin] = useState<Origin>('ALL')
   const [search, setSearch] = useState('')
   const [message, setMessage] = useState('')
@@ -181,33 +172,8 @@ export function TrialsPage() {
         text,
       ),
   )
-  return (
-    <section className="mx-auto grid w-full max-w-3xl gap-4 text-brand-ink">
-      <h1 className="page-title">A prueba</h1>
-      <p className="text-sm text-muted">
-        Las prendas que se llevan para probarse (Córdoba y empleadas) quedan apartadas: nadie más
-        las puede vender, pero todavía no son venta. Para dar una prenda a prueba, cargala en{' '}
-        <Link to="/ventas/nueva" className="underline">
-          Nueva venta
-        </Link>{' '}
-        y elegí «A prueba».
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {tabs.map(([k, v]) => (
-          <button
-            type="button"
-            key={k}
-            className={optionClass(tab === k)}
-            onClick={() => {
-              setTab(k)
-              setMessage('')
-              op.action.reset()
-            }}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
+  const current = (
+    <>
       <div role="group" aria-label="Origen" className="flex flex-wrap gap-2 text-sm">
         {origins.map(([k, v]) => (
           <button
@@ -250,6 +216,40 @@ export function TrialsPage() {
       {rows?.map((r) => (
         <TrialCard key={r.id} r={r} submit={op.submit} />
       ))}
+    </>
+  )
+  return (
+    <section className="mx-auto grid w-full max-w-3xl gap-4 text-brand-ink">
+      <h1 className="page-title">A prueba</h1>
+      <p className="text-sm text-muted">
+        Las prendas que se llevan para probarse (Córdoba y empleadas) quedan apartadas: nadie más
+        las puede vender, pero todavía no son venta. Para dar una prenda a prueba, cargala en{' '}
+        <Link to="/ventas/nueva" className="underline">
+          Nueva venta
+        </Link>{' '}
+        y elegí «A prueba».
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {tabs.map(([k, v]) => (
+          <button
+            type="button"
+            key={k}
+            className={optionClass(!old && tab === k)}
+            onClick={() => {
+              setTab(k)
+              setOld(false)
+              setMessage('')
+              op.action.reset()
+            }}
+          >
+            {v}
+          </button>
+        ))}
+        <button type="button" className={optionClass(old)} onClick={() => setOld(true)}>
+          Lista vieja de Córdoba
+        </button>
+      </div>
+      {old ? <LegacyTrials /> : current}
       {op.dialog}
     </section>
   )

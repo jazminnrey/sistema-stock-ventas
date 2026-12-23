@@ -5,10 +5,11 @@ import { useDownload } from '@/shared/api/download'
 import { formatDateTime, formatDay, formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { METHOD_LABEL } from '@/shared/lib/payments'
-import { useSales } from './api'
+import { useLegacySales, useSales } from './api'
 import { DaySummaryCard } from './DaySummaryCard'
 import { hasOtherFilters, readFilters, writeFilters } from './filters'
 import { garments } from './labels'
+import { LegacySales } from './LegacySales'
 import { SalesFilters } from './SalesFilters'
 import { alertClass, card, secondaryButton } from '@/shared/lib/styles'
 import type { SaleSummary } from './types'
@@ -32,6 +33,8 @@ export function SalesPage() {
   const sales = useSales(filters)
   const items = sales.data?.pages.flatMap((p) => p.items) ?? []
   const total = sales.data?.pages[0]?.total ?? 0
+  const legacy = useLegacySales(filters)
+  const hasLegacy = (legacy.data?.pages[0]?.total ?? 0) > 0
   const download = useDownload()
   // Al volver de anular (HU-10): el aviso, con el atajo para cargar la venta del cambio.
   const voided = (state as { voided?: number } | null)?.voided
@@ -117,7 +120,10 @@ export function SalesPage() {
 
       {sales.data &&
         (items.length === 0 ? (
-          <p className="surface rounded-2xl p-6 text-center text-muted">{empty}</p>
+          // Un día de antes de la app solo tiene lo de la planilla: el aviso confundiría.
+          hasLegacy ? null : (
+            <p className="surface rounded-2xl p-6 text-center text-muted">{empty}</p>
+          )
         ) : (
           <div className={cn(card, 'p-0 sm:p-0', sales.isPlaceholderData && 'opacity-60')}>
             {/* Computadora: tabla. */}
@@ -210,6 +216,7 @@ export function SalesPage() {
           )}
         </div>
       )}
+      <LegacySales legacy={legacy} singleDay={singleDay} />
     </section>
   )
 }

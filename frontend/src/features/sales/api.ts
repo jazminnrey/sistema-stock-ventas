@@ -11,7 +11,9 @@ import type { PriceList } from '@/shared/lib/payments'
 import type { SalesFilters } from './filters'
 import type {
   CreateSaleBody,
+  DailySales,
   DaySummary,
+  LegacySale,
   MonthlySales,
   Sale,
   SaleItemInput,
@@ -74,30 +76,52 @@ export function useVoidSale(id: number) {
 
 const PAGE_SIZE = 30
 
+const listParams = (f: SalesFilters, page: number) => ({
+  from: f.from,
+  to: f.to,
+  sellerId: f.sellerId || undefined,
+  method: f.method || undefined,
+  channel: f.channel || undefined,
+  status: f.status || undefined,
+  page,
+  pageSize: PAGE_SIZE,
+})
+
 /** GET /sales (S3 §3.3, ampliado en S4 §3.3): las de un día o un rango, con filtros, de a 30. */
 export function useSales(f: SalesFilters) {
   return useInfiniteQuery({
     queryKey: ['sales', 'list', f],
     queryFn: async ({ pageParam }) =>
-      (
-        await api.get<Page<SaleSummary>>('/sales', {
-          params: {
-            from: f.from,
-            to: f.to,
-            sellerId: f.sellerId || undefined,
-            method: f.method || undefined,
-            channel: f.channel || undefined,
-            status: f.status || undefined,
-            page: pageParam,
-            pageSize: PAGE_SIZE,
-          },
-        })
-      ).data,
+      (await api.get<Page<SaleSummary>>('/sales', { params: listParams(f, pageParam) })).data,
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
     placeholderData: keepPreviousData,
     // Un rango al revés vuelve 400 enseguida: no tiene sentido reintentar.
+    retry: false,
+  })
+}
+
+/** GET /sales/legacy (HU-31): las líneas de la planilla de esas fechas, con los mismos filtros. */
+export function useLegacySales(f: SalesFilters) {
+  return useInfiniteQuery({
+    queryKey: ['sales', 'legacy', f],
+    queryFn: async ({ pageParam }) =>
+      (await api.get<Page<LegacySale>>('/sales/legacy', { params: listParams(f, pageParam) })).data,
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
+/** GET /sales/daily (HU-31, solo jefa): lo cobrado cada día de un mes (aaaa-mm). */
+export function useDailySales(month: string) {
+  return useQuery({
+    queryKey: ['sales', 'daily', month],
+    queryFn: async () => (await api.get<DailySales>('/sales/daily', { params: { month } })).data,
+    placeholderData: keepPreviousData,
     retry: false,
   })
 }

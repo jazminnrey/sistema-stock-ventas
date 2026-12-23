@@ -73,8 +73,9 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
         </p>
         {r.legacy && (
           <p className="text-sm">
-            Importada de Cuentas. Sin vínculo automático con stock. Revisá la prenda antes de
-            entregarla o liberarla.
+            {r.status === 'PENDING'
+              ? 'Viene de la planilla. Sin vínculo automático con stock. Revisá la prenda antes de entregarla o liberarla.'
+              : 'Viene de la planilla, de antes de usar la app.'}
           </p>
         )}
         {r.originalPayments && (

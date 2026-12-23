@@ -3,7 +3,7 @@ import { formatDay, money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { METHOD_LABEL, METHODS, type PaymentMethod } from '@/shared/lib/payments'
 import { useDaySummary } from './api'
-import { salesText } from './labels'
+import { garments, salesText } from './labels'
 import { alertClass, card } from '@/shared/lib/styles'
 import type { DaySummary } from './types'
 
@@ -46,6 +46,12 @@ function Body({ data, isToday }: { data: DaySummary; isToday: boolean }) {
           <b className="block text-xl text-brand-ink">{data.salesCount}</b>
           {data.salesCount === 1 ? 'venta' : 'ventas'}
         </p>
+        {!!data.legacy?.garments && (
+          <p>
+            <b className="block text-xl text-brand-ink">{data.legacy.garments}</b>
+            {data.legacy.garments === 1 ? 'prenda' : 'prendas'} en la planilla
+          </p>
+        )}
       </div>
       {/* Una sola grilla para las 5 filas: así las barras quedan alineadas aunque cambie el ancho del monto. */}
       <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5">
@@ -77,6 +83,20 @@ function Body({ data, isToday }: { data: DaySummary; isToday: boolean }) {
           <p>
             Descontado del sueldo: {money(data.payroll.amount)} ({salesText(data.payroll.count)}),
             suma en el total y no entra en la caja
+          </p>
+        )}
+        {data.legacy && (data.legacy.garments > 0 || data.legacy.collected > 0) && (
+          <p>
+            De la planilla: {money(data.legacy.collected)} ({garments(data.legacy.garments)}), ya
+            suma en el total
+            {data.legacy.unknownMethod > 0 &&
+              `. De eso, ${money(data.legacy.unknownMethod)} sin forma de pago anotada`}
+          </p>
+        )}
+        {!!data.oldDebts?.count && (
+          <p>
+            Pagos de cuentas viejas: {money(data.oldDebts.collected)} ({data.oldDebts.count}), ya
+            suman en el total
           </p>
         )}
         <p className="text-muted">

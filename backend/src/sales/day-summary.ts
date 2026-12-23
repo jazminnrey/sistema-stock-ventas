@@ -24,6 +24,8 @@ export interface DaySummaryView {
   voided: { count: number; amount: number };
   /** Cambios del día y la diferencia cobrada, que también suma en `total` y `byMethod`. */
   exchanges: { count: number; collected: number };
+  /** Descontado del sueldo (contrato S7): suma en `total` y va aparte, no en `byMethod`. */
+  payroll: { count: number; amount: number };
 }
 
 const CHANNELS: SaleChannel[] = [SaleChannel.STORE, SaleChannel.CORDOBA];
@@ -88,7 +90,22 @@ export function daySummary(
       count: exchanges.length,
       collected: sumOf(collected.map((p) => p.amount)).toNumber(),
     },
+    payroll: payrollOf(completed.map((s) => s.payments)),
   };
+}
+
+/** Ventas con algún pago descontado del sueldo y el monto descontado. */
+export function payrollOf(
+  sales: { method: PaymentMethod; amount: Prisma.Decimal }[][],
+): { count: number; amount: number } {
+  let count = 0;
+  let amount = ZERO;
+  for (const payments of sales) {
+    const own = payments.filter((p) => p.method === PaymentMethod.PAYROLL);
+    if (own.length) count += 1;
+    for (const p of own) amount = amount.plus(p.amount);
+  }
+  return { count, amount: amount.toNumber() };
 }
 
 function sumOf(values: Prisma.Decimal[]): Prisma.Decimal {

@@ -19,6 +19,7 @@ const METHOD_LABEL: Record<PaymentMethod, string> = {
   TRANSFER: 'Transferencia',
   QR: 'QR',
   VOUCHER: 'Vale', // sin usar (S3 §8 #2)
+  PAYROLL: 'Descontado del sueldo',
 };
 
 const header = (titles: string[]): Row =>

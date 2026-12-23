@@ -27,6 +27,8 @@ export interface MonthSummaryView {
   cordoba: { count: number; amount: number };
   /** Cambios del mes y la diferencia cobrada, que también suma en `total` y `byMethod`. */
   exchanges: { count: number; collected: number };
+  /** Descontado del sueldo (contrato S7): suma en `total` y va aparte, no en `byMethod`. */
+  payroll: { amount: number };
 }
 
 export interface MonthlySalesView {
@@ -147,6 +149,9 @@ export function monthlySales(
       exchanges: {
         count: t.exchangeCount,
         collected: t.collected.toNumber(),
+      },
+      payroll: {
+        amount: (t.byMethod.get(PaymentMethod.PAYROLL) ?? ZERO).toNumber(),
       },
     };
   });

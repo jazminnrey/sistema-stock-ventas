@@ -34,7 +34,7 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
 export const INSTALLMENTS = [1, 3, 6];
 
 /** Con crédito: 1, 3 o 6. Con los demás medios: sin cuotas (como el CHECK de la base). */
-function ValidInstallments() {
+export function ValidInstallments() {
   const isCredit = (args: ValidationArguments) =>
     (args.object as SalePaymentInputDto).method === PaymentMethod.CREDIT;
   return ValidateBy({

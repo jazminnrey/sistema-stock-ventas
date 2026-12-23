@@ -55,6 +55,7 @@ describe('daySummary (contrato S4 §3.4)', () => {
       ],
       voided: { count: 1, amount: 7000 },
       exchanges: { count: 0, collected: 0 },
+      payroll: { count: 0, amount: 0 },
     });
   });
 

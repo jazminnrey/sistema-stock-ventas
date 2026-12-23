@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { PaymentMethod, Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { ApiException, validationError } from '../common/api-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -106,7 +106,8 @@ async function view(tx: Tx) {
  * (sin las que salen de saldar una seña o cuenta, que ya se contaron en cada abono), cambios y abonos.
  */
 async function otherMethods(tx: Tx, since: Date) {
-  const notCash = { not: 'CASH' as const };
+  // Lo descontado del sueldo no se cobra en el local: tampoco figura acá (contrato S7).
+  const notCash = { notIn: ['CASH', 'PAYROLL'] as PaymentMethod[] };
   const [sales, exchanges, deposits] = await Promise.all([
     tx.salePayment.groupBy({
       by: ['method'],

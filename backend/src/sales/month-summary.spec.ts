@@ -77,6 +77,7 @@ describe('monthlySales (RF-40, §3.5)', () => {
       ],
       cordoba: { count: 0, amount: 0 },
       exchanges: { count: 0, collected: 0 },
+      payroll: { amount: 0 },
     });
   });
 

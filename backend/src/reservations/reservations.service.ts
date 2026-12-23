@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, PriceList } from '@prisma/client';
 import type { AuthUser } from '../auth/auth-user.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApiException, validationError } from '../common/api-exception.js';
@@ -19,8 +19,9 @@ import {
   owner,
   type Tx,
 } from '../cash/reserve.service.js';
-import { cashOnlyError } from '../sales/pricing.js';
+import { cashOnlyError, unitPriceFor } from '../sales/pricing.js';
 import type {
+  PreviewDto,
   QuoteDto,
   PaymentDto,
   BookingDto,
@@ -54,10 +55,18 @@ function notFound(): never {
 }
 /**
  * Precio de cada línea. Seña: efectivo sin promo. Cuenta (fiado): tarjeta normal, sin promo ni precios por
- * cantidad (RF-18); una prenda "solo contado" no se anota a cuenta.
+ * cantidad (RF-18); una prenda "solo contado" no se anota a cuenta. Con `cashAccount` (ficha de una empleada
+ * que paga a precio efectivo) el fiado va al precio efectivo, o a la promo si tiene. A prueba: el precio
+ * efectivo o la promo del día, y se guarda también el tarjeta por si después pasa a cuenta (contrato S7).
  */
-async function quote(tx: Tx, dto: QuoteDto, freeze = false) {
+async function quote(
+  tx: Tx,
+  dto: QuoteDto,
+  freeze = false,
+  cashAccount = false,
+) {
   const account = dto.kind === 'ACCOUNT';
+  const trial = dto.kind === 'TRIAL';
   const ids = dto.items.map((i) => i.variantId);
   if (new Set(ids).size !== ids.length)
     invalid('Sumá las unidades de cada variante en una sola línea');
@@ -75,11 +84,17 @@ async function quote(tx: Tx, dto: QuoteDto, freeze = false) {
     if (!v || v.stock < i.quantity) stock();
     if (account && (v.product.cashOnly || !v.product.cardPrice))
       throw cashOnlyError([{ cashOnly: true, productName: v.product.name }])!;
-    const unitPrice = account ? v.product.cardPrice! : v.product.cashPrice;
+    const unitPrice =
+      trial || (account && cashAccount)
+        ? unitPriceFor(v.product, PriceList.CASH)
+        : account
+          ? v.product.cardPrice!
+          : v.product.cashPrice;
     total = total.plus(unitPrice.mul(i.quantity));
     return {
       ...i,
       unitPrice,
+      cardUnitPrice: trial && !v.product.cashOnly ? v.product.cardPrice : null,
       label: [v.product.code, v.product.name, v.size.label, v.color]
         .filter(Boolean)
         .join(' · '),
@@ -101,8 +116,26 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
   const r = await pending(tx, id);
   const p = dto.payment;
   if (Array.isArray(p) || !p.method || !p.amount) invalid('Revisá el abono');
+  const trial = r.kind === 'TRIAL';
+  // Descontado del sueldo (contrato S7): lo registra la jefa, solo en fichas con precio efectivo, y sirve para
+  // pagar una prenda a prueba o abonar una cuenta. No entra en la caja.
+  if (p.method === 'PAYROLL') {
+    owner(user);
+    if (!r.customer.cashPrice)
+      invalid(
+        'Descontado del sueldo es solo para las fichas que pagan a precio efectivo',
+      );
+    if (r.kind !== 'ACCOUNT' && !trial)
+      invalid(
+        'Descontado del sueldo sirve para una prenda a prueba o para la cuenta',
+      );
+  }
+  if (trial && p.method === 'CREDIT')
+    invalid('A prueba se cobra a precio efectivo: no se paga con crédito');
   const paid = r.paid.plus(p.amount);
   if (paid.gt(r.total)) invalid('El abono supera el saldo pendiente');
+  if (trial && !paid.eq(r.total))
+    invalid('La prenda a prueba se paga entera, en un solo pago');
   const payment = await tx.reservationPayment.create({
     data: {
       reservationId: id,
@@ -124,7 +157,11 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
         amount: p.amount,
         sessionId: s.id,
         reason:
-          (r.kind === 'ACCOUNT' ? 'Abono de cuenta #' : 'Abono de seña #') + id,
+          (r.kind === 'ACCOUNT'
+            ? 'Abono de cuenta #'
+            : trial
+              ? 'Pago de prenda a prueba #'
+              : 'Abono de seña #') + id,
       },
     });
   }
@@ -132,7 +169,7 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
   let saleId: number | undefined;
   // Seña o cuenta nueva saldada: se registra la venta por el total, sin volver a mover stock ni caja.
   const account = r.kind === 'ACCOUNT';
-  if (done && !r.legacyKey && (r.kind === 'RESERVATION' || account)) {
+  if (done && !r.legacyKey && (r.kind === 'RESERVATION' || account || trial)) {
     const all = await tx.reservationPayment.findMany({
       where: { reservationId: id },
       orderBy: { id: 'asc' },
@@ -140,9 +177,12 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
     const sale = await tx.sale.create({
       data: {
         sellerId: user.id,
-        priceList: account ? 'CARD' : 'CASH',
+        // El fiado de una ficha con precio efectivo quedó a ese precio.
+        priceList: account && !r.customer.cashPrice ? 'CARD' : 'CASH',
+        channel: r.channel,
         total: r.total,
-        notes: (account ? 'Venta a cuenta #' : 'Seña #') + id,
+        notes:
+          (account ? 'Venta a cuenta #' : trial ? 'A prueba #' : 'Seña #') + id,
         items: {
           create: r.items.map((i) => ({
             variantId: i.variantId,
@@ -213,6 +253,7 @@ export class ReservationsService {
       description: r.description,
       kind: r.kind,
       status: r.status,
+      channel: r.channel,
       createdAt: r.createdAt,
       total: r.total.toNumber(),
       paid: r.paid.toNumber(),
@@ -235,12 +276,18 @@ export class ReservationsService {
       })),
     }));
   }
-  async preview(dto: QuoteDto) {
+  async preview(dto: PreviewDto) {
     active();
-    const q = await quote(this.db, dto);
+    const c = dto.customerId
+      ? await this.db.customer.findUnique({ where: { id: dto.customerId } })
+      : null;
+    const q = await quote(this.db, dto, false, !!c?.cashPrice);
     return {
       total: q.total.toNumber(),
-      lines: q.lines.map((i) => ({ ...i, unitPrice: i.unitPrice.toNumber() })),
+      lines: q.lines.map(({ cardUnitPrice: _card, ...i }) => ({
+        ...i,
+        unitPrice: i.unitPrice.toNumber(),
+      })),
     };
   }
   private run(
@@ -276,8 +323,10 @@ export class ReservationsService {
       .reduce((acc, r) => acc.plus(r.balance), new Prisma.Decimal(0));
     return { ...c, debt: debt.toNumber(), records };
   }
-  async updateCustomer(id: number, dto: UpdateCustomerDto) {
+  async updateCustomer(user: AuthUser, id: number, dto: UpdateCustomerDto) {
     active();
+    // "Paga a precio efectivo" lo marca solo la jefa (contrato S7).
+    if (dto.cashPrice !== undefined) owner(user);
     const c = await this.db.customer.findUnique({ where: { id } });
     if (!c) notFound();
     return this.db.customer.update({
@@ -285,6 +334,7 @@ export class ReservationsService {
       data: {
         ...(dto.name !== undefined && { name: dto.name }),
         ...(dto.phone !== undefined && { phone: dto.phone }),
+        ...(dto.cashPrice !== undefined && { cashPrice: dto.cashPrice }),
       },
     });
   }
@@ -381,19 +431,27 @@ export class ReservationsService {
         where: { id: dto.customerId },
       });
       if (!customer) invalid('Elegí una clienta');
-      if (!account && !dto.payment) invalid('Ingresá la seña');
-      const q = await quote(tx, dto, true);
+      const trial = dto.kind === 'TRIAL';
+      if (trial && dto.payment)
+        invalid('La prenda a prueba se cobra cuando decide quedársela');
+      if (!trial && dto.channel === 'CORDOBA')
+        invalid('Córdoba se carga como venta o a prueba');
+      if (!account && !trial && !dto.payment) invalid('Ingresá la seña');
+      const q = await quote(tx, dto, true, customer.cashPrice);
       if (!q.total.eq(dto.total))
         invalid(
           account
             ? 'Cambió el precio. Revisá el total de la cuenta.'
-            : 'Cambió el precio. Revisá el total de la seña.',
+            : trial
+              ? 'Cambió el precio. Revisá el total.'
+              : 'Cambió el precio. Revisá el total de la seña.',
         );
       if (dto.payment && q.total.lt(dto.payment.amount))
         invalid('La entrega supera el total');
       const r = await tx.reservation.create({
         data: {
-          kind: account ? 'ACCOUNT' : 'RESERVATION',
+          kind: account ? 'ACCOUNT' : trial ? 'TRIAL' : 'RESERVATION',
+          channel: trial ? (dto.channel ?? 'STORE') : 'STORE',
           customerId: customer.id,
           total: q.total,
           paid: 0,
@@ -406,6 +464,7 @@ export class ReservationsService {
               variantId: i.variantId,
               quantity: i.quantity,
               unitPrice: i.unitPrice,
+              cardUnitPrice: i.cardUnitPrice,
             })),
           },
         },
@@ -419,12 +478,15 @@ export class ReservationsService {
           data: {
             variantId: v.id,
             reservationId: r.id,
-            // El fiado se lleva la prenda: sale como venta, sin venta vinculada hasta que se salde.
+            // El fiado se lleva la prenda: sale como venta, sin venta vinculada hasta que se salde. La seña y
+            // la prenda a prueba quedan apartadas: nadie más la puede vender, pero todavía no es venta.
             type: account ? 'SALE' : 'RESERVATION',
             quantity: -i.quantity,
             stockAfter: v.stock,
             userId: user.id,
-            reason: (account ? 'Venta a cuenta #' : 'Seña #') + r.id,
+            reason:
+              (account ? 'Venta a cuenta #' : trial ? 'A prueba #' : 'Seña #') +
+              r.id,
           },
         });
       }
@@ -460,6 +522,73 @@ export class ReservationsService {
         data: { deliveredAt: new Date(), deliveredById: user.id },
       });
       return { id, status: done.status, deliveredAt: done.deliveredAt };
+    });
+  }
+  /** A prueba → "La devolvió": la prenda vuelve a estar disponible (contrato S7). */
+  returnTrial(user: AuthUser, id: number, dto: RequestDto) {
+    return this.run(user, dto, id + '/return', async (tx) => {
+      const r = await pending(tx, id);
+      if (r.kind !== 'TRIAL') invalid('Solo se devuelve una prenda a prueba');
+      for (const i of r.items.sort((a, b) => a.variantId - b.variantId)) {
+        const v = await tx.productVariant.update({
+          where: { id: i.variantId },
+          data: { stock: { increment: i.quantity } },
+        });
+        await tx.stockMovement.create({
+          data: {
+            variantId: v.id,
+            reservationId: id,
+            type: 'RESERVATION_RELEASE',
+            quantity: i.quantity,
+            stockAfter: v.stock,
+            userId: user.id,
+            reason: 'A prueba #' + id + ' · la devolvió',
+          },
+        });
+      }
+      await tx.reservation.update({
+        where: { id },
+        data: { status: 'RETURNED' },
+      });
+      return { id, status: 'RETURNED' };
+    });
+  }
+  /**
+   * A prueba → "Se la queda a cuenta": pasa a fiado sin volver a mover el stock (ya estaba apartada). Va al
+   * precio tarjeta del día en que salió, salvo en las fichas con precio efectivo, que conservan ese precio.
+   */
+  trialToAccount(user: AuthUser, id: number, dto: RequestDto) {
+    return this.run(user, dto, id + '/to-account', async (tx) => {
+      const r = await pending(tx, id);
+      if (r.kind !== 'TRIAL') invalid('Solo pasa a cuenta una prenda a prueba');
+      const items = await tx.reservationItem.findMany({
+        where: { reservationId: id },
+        include: { variant: { include: { product: true } } },
+        orderBy: { id: 'asc' },
+      });
+      let total = new Prisma.Decimal(0);
+      for (const i of items) {
+        const p = i.variant.product;
+        if (p.cashOnly || !i.cardUnitPrice)
+          throw cashOnlyError([{ cashOnly: true, productName: p.name }])!;
+        const unitPrice = r.customer.cashPrice ? i.unitPrice : i.cardUnitPrice;
+        total = total.plus(unitPrice.mul(i.quantity));
+        await tx.reservationItem.update({
+          where: { id: i.id },
+          data: { unitPrice },
+        });
+      }
+      checkLimit(total);
+      await tx.reservation.update({
+        where: { id },
+        data: { kind: 'ACCOUNT', total },
+      });
+      return {
+        id,
+        kind: 'ACCOUNT',
+        status: 'PENDING',
+        balance: total.toNumber(),
+      };
     });
   }
   cancel(user: AuthUser, id: number, dto: CancelDto) {

@@ -308,6 +308,7 @@ describe('Historial de ventas y resumen del día (HU-13)', () => {
           ],
           voided: { count: 1, amount: 10000 },
           exchanges: { count: 0, collected: 0 },
+          payroll: { count: 0, amount: 0 },
         });
       }
     });

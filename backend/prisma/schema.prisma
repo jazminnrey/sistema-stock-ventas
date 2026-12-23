@@ -60,6 +60,7 @@ enum PaymentMethod {
   TRANSFER
   QR
   VOUCHER // sin usar: no hay vales ni gift cards (contrato S3 §8 #2)
+  PAYROLL // descontado del sueldo: solo fichas con precio efectivo (Angy y Zoe), lo registra la jefa
 }
 
 /// Motivo de cada cambio de stock (RF-14).
@@ -640,6 +641,8 @@ model Customer {
   id           Int           @id @default(autoincrement())
   name         String
   phone        String?
+  /// Empleada que saca fiado a precio efectivo y puede pagar con descuento del sueldo (lo marca la jefa).
+  cashPrice    Boolean       @default(false) @map("cash_price")
   reservations Reservation[]
 
   @@map("customers")
@@ -663,6 +666,8 @@ model Reservation {
   sale          Sale?                @relation(fields: [saleId], references: [id])
   credit        StoreCredit?
   cancelReason  String?              @map("cancel_reason")
+  /// A prueba: STORE (Angy y Zoe) o CORDOBA. La venta que sale de este registro lleva el mismo canal.
+  channel       SaleChannel          @default(STORE)
   /// Seña con la prenda entregada antes de terminar de pagar (o al saldarse). NULL = todavía en el local.
   deliveredAt   DateTime?            @map("delivered_at")
   deliveredById Int?                 @map("delivered_by_id")
@@ -682,6 +687,8 @@ model ReservationItem {
   variant       ProductVariant @relation(fields: [variantId], references: [id])
   quantity      Int
   unitPrice     Decimal        @map("unit_price") @db.Decimal(12, 2)
+  /// A prueba: precio tarjeta del día en que salió, por si pasa a cuenta. NULL en las "solo contado".
+  cardUnitPrice Decimal?       @map("card_unit_price") @db.Decimal(12, 2)
 
   @@unique([reservationId, variantId])
   @@map("reservation_items")

@@ -40,3 +40,37 @@ export type Command = {
   requestId: string
 }
 export type Submit = (path: string, body: Record<string, unknown>, summary: string) => void
+export type HistoryMovement = {
+  id: number
+  createdAt: string
+  kind: 'SALE' | 'EXCHANGE' | 'VOID' | 'RESERVATION' | 'TRANSFER' | 'EXPENSE' | 'WITHDRAWAL'
+  source: 'DRAWER' | 'RESERVE' | null
+  destination: 'DRAWER' | 'RESERVE' | null
+  amount: number
+  drawerAfter: number
+  reason: string | null
+  createdBy: { name: string }
+  saleId: number | null
+  exchangeId: number | null
+  reservationId: number | null
+}
+export type HistoryAttempt = Attempt & {
+  approvedBy: { name: string } | null
+  approvedAt: string | null
+  replaced: boolean
+}
+export type HistorySession = {
+  id: number
+  shift: 'MORNING' | 'AFTERNOON'
+  status: 'OPEN' | 'NEEDS_REASON' | 'PENDING_APPROVAL' | 'CLOSED'
+  openedAt: string
+  openedBy: { name: string }
+  openingCount: number
+  openingReason: string | null
+  closedAt: string | null
+  closedBy: { name: string } | null
+  expected: number
+  movements: HistoryMovement[]
+  attempts: HistoryAttempt[]
+}
+export type CashHistory = { date: string; sessions: HistorySession[] }

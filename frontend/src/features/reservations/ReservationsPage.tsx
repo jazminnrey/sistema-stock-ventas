@@ -4,6 +4,7 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatDay, money } from '@/shared/lib/format'
 import { METHOD_LABEL } from '@/shared/lib/payments'
 import { card, field, alertClass, secondaryButton, optionClass } from '@/shared/lib/styles'
+import { useSession } from '@/features/auth/session-context'
 import { Abono } from './Abono'
 import {
   useCustomerDetail,
@@ -22,6 +23,10 @@ type Tab = 'DEBTORS' | keyof typeof statusLabel
 
 /** Una seña o cuenta, con sus abonos, su venta y lo que se puede hacer si está pendiente. */
 function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
+  // Anular un fiado es solo de la jefa (contrato S7); el backend igual responde 403 a la empleada.
+  const isOwner = useSession().user?.role === 'OWNER'
+  const account = r.kind === 'ACCOUNT'
+  const word = account ? 'Anular venta a cuenta' : 'Cancelar seña'
   return (
     <details className={card}>
       <summary className="cursor-pointer">
@@ -77,9 +82,9 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
                 )
               }
             />
-            {r.kind === 'RESERVATION' && (
+            {(r.kind === 'RESERVATION' || (account && isOwner)) && (
               <details>
-                <summary className="cursor-pointer font-semibold">Cancelar seña</summary>
+                <summary className="cursor-pointer font-semibold">{word}</summary>
                 <form
                   className="grid gap-2 pt-2"
                   onSubmit={(e) => {
@@ -87,14 +92,17 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
                     submit(
                       '/' + r.id + '/cancel',
                       { reason: new FormData(e.currentTarget).get('reason') },
-                      'Cancelar seña #' +
+                      word +
+                        ' #' +
                         r.id +
                         ' de ' +
                         r.customer.name +
-                        ' y reconocer ' +
-                        money(r.paid) +
-                        ' a favor.' +
-                        (r.legacy ? ' Revisá el stock manualmente.' : ' Se liberan las prendas.'),
+                        (r.paid > 0 ? ' y reconocer ' + money(r.paid) + ' a favor.' : '.') +
+                        (r.legacy
+                          ? ' Revisá el stock manualmente.'
+                          : account
+                            ? ' Las prendas vuelven al stock.'
+                            : ' Se liberan las prendas.'),
                     )
                   }}
                 >
@@ -102,7 +110,7 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
                     Motivo
                     <input className={field} name="reason" maxLength={250} required />
                   </label>
-                  <button className={secondaryButton}>Cancelar seña</button>
+                  <button className={secondaryButton}>{word}</button>
                 </form>
               </details>
             )}
@@ -238,7 +246,8 @@ export function ReservationsPage() {
         (r.status === 'PAID'
           ? 'Pago completo.'
           : r.status === 'CANCELLED'
-            ? 'Seña cancelada.' + (r.creditId ? ' Saldo a favor #' + r.creditId : '')
+            ? (cmd.summary.startsWith('Anular') ? 'Venta a cuenta anulada.' : 'Seña cancelada.') +
+              (r.creditId ? ' Saldo a favor #' + r.creditId : '')
             : 'Abono guardado. Falta ' + money(r.balance ?? 0)),
     )
   })

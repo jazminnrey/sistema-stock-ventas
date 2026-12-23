@@ -89,6 +89,7 @@ function isCurrent(to: string, pathname: string) {
   if (to === '/ventas') return pathname === '/ventas' || /^\/ventas\/\d+$/.test(pathname)
   if (to === '/stock') return pathname === '/stock' || pathname.startsWith('/prendas')
   if (to === '/cambios') return pathname.startsWith('/cambios')
+  if (to === '/caja') return pathname.startsWith('/caja')
   return pathname === to
 }
 

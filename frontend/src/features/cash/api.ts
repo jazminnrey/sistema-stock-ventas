@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 import { useSession } from '@/features/auth/session-context'
-import type { Alert, CashState, Command } from './types'
+import type { Alert, CashHistory, CashState, Command } from './types'
 
 export function useCash() {
   const { user } = useSession()
@@ -30,5 +30,14 @@ export function useCashAction() {
       (await api.post<{ status?: string; id?: number }>('/cash/' + path, { ...body, requestId }))
         .data,
     onSettled: () => client.invalidateQueries({ queryKey: ['cash'] }),
+  })
+}
+/** Historial de caja de un día (contrato S7). La empleada solo puede pedir hoy. */
+export function useCashHistory(date: string) {
+  const { user } = useSession()
+  return useQuery({
+    queryKey: ['cash', 'history', user?.id, date],
+    enabled: !!user,
+    queryFn: async () => (await api.get<CashHistory>('/cash/history', { params: { date } })).data,
   })
 }

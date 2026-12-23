@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, money } from '@/shared/lib/format'
@@ -83,7 +83,12 @@ export function CashPage() {
   if (!data.enabled) return <p>Caja todavía no está habilitada.</p>
   return (
     <section className="mx-auto grid w-full max-w-2xl gap-5 text-brand-ink">
-      <h1 className="page-title">Caja del día</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="page-title">Caja del día</h1>
+        <Link to="/caja/historial" className="font-semibold underline">
+          Ver historial de caja
+        </Link>
+      </div>
       {notice && (
         <p role="status" className={card}>
           {notice}

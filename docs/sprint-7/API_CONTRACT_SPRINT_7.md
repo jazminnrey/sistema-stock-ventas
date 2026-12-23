@@ -68,7 +68,7 @@ Agregado el 23/12/2026, con decisiones tomadas a pedido de Jazmin.
 - El CSV sigue la plantilla `backend/prisma/plantilla-cuentas.csv`, separada por `;` o `,`, con las columnas `CLIENTA;TELEFONO;TIPO;FECHA;DETALLE;TOTAL;ABONADO;FILA_DRIVE`. TIPO es CUENTA o SEÑA y FECHA va en dd/mm/aaaa.
 - Solo entran las vigentes: lo ya pagado se saltea. No mueve stock ni caja y no crea ventas. Una clienta con el mismo nombre y teléfono se reutiliza.
 - Volver a correrlo no duplica nada: la clave es `FILA_DRIVE` o, si falta, clienta + fecha + total.
-- **Pendiente:** adaptar el script a las columnas reales de la planilla del Drive cuando Jazmin la comparta. Hasta entonces, los datos se copian a la plantilla.
+- **Pendiente:** adaptar el script a las columnas reales de la planilla del Drive cuando Jazmin la comparta. Resuelto por `db:import-excel` (HU-31, más abajo), que lee la planilla real.
 
 **Decisiones tomadas a pedido de Jazmin (23/12/2026)**
 7. Anular un fiado es solo de la jefa, y lo abonado pasa a saldo a favor.
@@ -152,8 +152,43 @@ Las tres responden 400 "La operación ya no está pendiente. Actualizá la lista
 **Fiado de las clientas del local:** no cambia. El stock se descuenta en el momento y no pasa por "A prueba".
 
 **Decisiones tomadas a pedido de Jazmin (23/12/2026)**
-13. A prueba se carga desde Nueva venta, como la seña y la cuenta, y se maneja en su pantalla "A prueba". Los colores son rojo (pagó) y celeste (la devolvió).
+13. A prueba se carga desde Nueva venta, como la seña y la cuenta, y se maneja en su pantalla "A prueba". Los colores eran rojo (pagó) y celeste (la devolvió); los cambia la decisión 18.
 14. Una prenda a prueba se paga entera, en un solo pago y sin crédito, porque está a precio efectivo.
 15. Al pasar a cuenta, el fiado usa el precio tarjeta del día en que salió la prenda, no el de hoy.
 16. El fiado de una ficha con precio efectivo toma la promo si la prenda tiene, como cualquier medio a precio efectivo (RF-18).
 17. Descontado del sueldo suma en el total de ventas y se muestra aparte; no aparece en `byMethod` ni en la caja.
+
+## Lo anterior a la app: ventas, Córdoba, cuentas y caja (HU-31, RF-40)
+
+Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le corresponde. Solo se agrega: no cambia ventas, stock, caja ni cuentas de la app.
+
+| Hoja | Dónde se ve |
+| --- | --- |
+| DETALLE de cada mes | Ventas (por día) y Ventas por mes. Sus movimientos de efectivo, en Historial de caja |
+| CORDOBA | A prueba, pestaña "Lista vieja de Córdoba" |
+| CUENTAS y VANE EPEC | Cuentas y señas, en la ficha de cada clienta |
+| BASE DE DATOS | Stock. Ya se cargó con la HU-16; esta carga no lo toca |
+| CAJA_HOY y VENTA | Nada para cargar: son el resumen del día y el formulario vacío |
+
+**Consultas**
+- `GET /sales/legacy` (las dos), con los filtros de `GET /sales`. Página de `{ id, date, seller, kind, code, description, quantity, amount, collected, note, payments: [{ method, amount }] }`. `kind`: `SALE`, `ACCOUNT` (se llevó a cuenta, no cobra), `DEPOSIT`, `ACCOUNT_PAYMENT` o `EXCHANGE_DIFFERENCE`. `method: null` = la planilla no dice con qué se pagó. No hay hora: `date` es aaaa-mm-dd.
+- `GET /sales/daily?month=aaaa-mm` (solo la jefa): `{ month, days: [{ date, total, salesCount, legacyGarments }] }`, del día más nuevo al más viejo.
+- `GET /sales/summary` y cada mes de `GET /sales/monthly` suman `legacy: { garments, collected, unknownMethod }` y `oldDebts: { count, collected }`. **Los dos ya están dentro del total.** `oldDebts` son los pagos hechos en la app de deudas que vinieron de la planilla: antes entraban en caja y no sumaban en las ventas.
+- `GET /legacy-trials?status&q&page&pageSize` (las dos): lista vieja de Córdoba y `counts` por estado. `status`: `ON_TRIAL`, `PAID`, `RETURNED`, `ACCOUNT`, `EXCHANGE` o `UNCLEAR`. No suma plata: lo que se pagó ya está en DETALLE.
+- `GET /cash/history` suma `legacy: [{ id, seller, description, amount }]`, con `amount` negativo si salió plata. No es parte de ningún turno ni cambia el efectivo. Mismos permisos: la empleada, solo hoy.
+
+**Carga (script, desde la PC de Jazmin)**
+1. Cerrar la planilla y bajarla como Excel (.xlsx), **fuera del repo**: tiene datos de clientas.
+2. Hacer una copia (branch) de la base en Neon.
+3. Prueba, no guarda nada: `npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa>`. Muestra cantidades, deudas, avisos y clientas con nombres parecidos.
+4. Si dos nombres son la misma clienta: agregar `--unir "CINTHIA=CINTIA"`. Se puede repetir.
+5. Guardar: el mismo comando con `--apply`. Entra todo o nada, y una segunda vez se rechaza.
+6. Para dar marcha atrás: `npm run db:import-excel -- --quitar` muestra qué sacaría y con `--apply` lo saca. Solo borra lo importado; una cuenta que ya tuvo un movimiento en la app se queda. No volver a la copia de Neon: se perderían las ventas nuevas.
+
+**Decisiones tomadas a pedido de Jazmin (23/12/2026)**
+18. Colores de A prueba, pastel: verde (pagó), rojo (la devolvió) y amarillo (a prueba). Están en un solo lugar, `--color-trial-*` de `globals.css`.
+19. El 23/12 suma las dos partes: la mañana está en la planilla y la tarde, en la app.
+20. La fecha de cada venta es la del título del día en DETALLE, porque la columna FECHA tiene errores.
+21. Las hojas no se copian enteras: cada una va a su apartado. HISTORIAL, NOTIFICACIONES_STOCK y las hojas sueltas quedan afuera.
+22. Las 17 prendas de Córdoba que siguen a prueba no apartan stock: se ven en la lista vieja. Si alguna se define después, se carga en la app.
+23. "Exportar ventas" baja solo las ventas de la app.

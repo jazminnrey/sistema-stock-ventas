@@ -126,6 +126,16 @@ valor nuevo de un enum en la misma transacción que lo agrega.
 - **Inalterables (RNF-09):** los cambios, sus líneas, sus pagos y los saldos no se editan ni se borran (trigger).
 - **Regla del servicio, no de la base:** no cambiar más unidades de las vendidas. Se controla con la venta bloqueada.
 
+## Anterior a la app (HU-31, migración `planilla_anterior`)
+
+API y carga en el [contrato S7](sprint-7/API_CONTRACT_SPRINT_7.md).
+
+- **Tablas sueltas, de solo consulta:** `legacy_sales` con sus `legacy_sale_payments`, `legacy_trials` (hoja CORDOBA) y
+  `legacy_cash_movements`. No tienen FK a prendas, ventas ni turnos: no mueven stock ni caja.
+- **`sheet` + `sheet_row` únicos:** la fila de la planilla evita cargar dos veces lo mismo.
+- **Medio de pago `NULL`:** la planilla no lo dice. No se completa.
+- **Las cuentas y señas** entran en `reservations`, con `legacy_key` y `legacy_data`, para poder seguir cobrándolas.
+
 ## Etapa 2 (sprints 7 a 10)
 
 Clientas, ventas a cuenta, pagos de deuda, señas y caja se agregan con su propia migración:

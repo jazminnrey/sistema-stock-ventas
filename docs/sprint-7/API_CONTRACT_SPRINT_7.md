@@ -74,3 +74,34 @@ Agregado el 23/12/2026, con decisiones tomadas a pedido de Jazmin.
 7. Anular un fiado es solo de la jefa, y lo abonado pasa a saldo a favor.
 8. En el historial de caja, la empleada ve solo el día de hoy; la jefa ve todos los días y el chanchito.
 9. La importación usa una plantilla propia mientras no tengamos la planilla del Drive.
+
+## Chanchito, cierre de caja y seña entregada (HU-20, HU-23, HU-27)
+
+Agregado el 23/12/2026, con lo que pidió la clienta y decisiones tomadas a pedido de Jazmin.
+
+**El chanchito se configura una sola vez**
+- `POST /cash/sessions` ya no exige el chanchito: se abre la caja aunque nunca se haya inicializado. Ya no responde 409 `RESERVE_NOT_INITIALIZED` al abrir.
+- `POST /cash/reserve` sigue igual: la jefa lo usa una vez, al empezar a usar el sistema. Mientras no esté inicializado, los pases y los retiros o gastos del chanchito siguen dando 409 `RESERVE_NOT_INITIALIZED`. La pantalla no ofrece esas opciones.
+
+**Cierre de caja**
+- Se cuentan solo los billetes y monedas de la caja, sin el chanchito. Lo cobrado por transferencia, QR, débito o crédito no está en la caja y no se cuenta.
+- `GET /cash` agrega `session.otherMethods: { method, total }[]`: lo cobrado con medios que no son efectivo desde que se abrió el turno, sumando ventas completadas, cambios y abonos de señas y cuentas. Es solo informativo y no entra en el esperado.
+
+**Seña entregada**
+- `Reservation` suma `deliveredAt` (fecha o `null`) y `deliveredBy` (`{ id, name }` o `null`), que también llegan en `GET /reservations`. Solo una seña puede tenerlos (CHECK en la base).
+- `POST /reservations/:id/deliver` con `{ requestId }`: marca como entregada una seña pendiente, aunque no esté pagada del todo. La pueden marcar la jefa y la empleada. Responde `{ id, status, deliveredAt }`.
+  - Si no es una seña: 400 `VALIDATION_ERROR` "Solo se marca como entregada una seña".
+  - Si ya figura entregada: 400 "La prenda ya figura como entregada".
+  - Si no existe o no está pendiente, los mismos errores que un abono.
+- Entregar no mueve stock: la prenda ya se descontó al señarla. La venta se crea recién cuando se termina de pagar.
+- Cuando una seña se termina de pagar y no figuraba entregada, queda entregada en ese momento por quien cobró.
+- Una seña entregada **no se puede cancelar**: 400 "La prenda ya se entregó: no se puede cancelar la seña".
+
+**Stock de cuentas y señas (lo que dijo la clienta)**
+- Fiado: la prenda se descuenta al cargarlo, porque la clienta se la lleva. Ya era así.
+- Seña: la prenda queda apartada. No se puede vender a otra clienta y no figura como vendida hasta que se termina de pagar.
+
+**Decisiones tomadas a pedido de Jazmin (23/12/2026)**
+10. El chanchito no frena la apertura de caja. Se configura una sola vez, desde la pantalla de Caja (solo la jefa).
+11. El cierre pide el total contado en la caja (billetes y monedas). Los otros medios se muestran aparte y no se cuentan.
+12. La jefa y la empleada pueden marcar una seña como entregada. Después ya no se puede cancelar.

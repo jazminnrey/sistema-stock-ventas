@@ -89,12 +89,12 @@ Agregado el 23/12/2026, con lo que pidió la clienta y decisiones tomadas a pedi
 
 **Seña entregada**
 - `Reservation` suma `deliveredAt` (fecha o `null`) y `deliveredBy` (`{ id, name }` o `null`), que también llegan en `GET /reservations`. Solo una seña puede tenerlos (CHECK en la base).
-- `POST /reservations/:id/deliver` con `{ requestId }`: marca como entregada una seña pendiente, aunque no esté pagada del todo. La pueden marcar la jefa y la empleada. Responde `{ id, status, deliveredAt }`.
+- `POST /reservations/:id/deliver` con `{ requestId }`: marca como entregada una seña pendiente (aunque no esté pagada del todo) o ya saldada. La pueden marcar la jefa y la empleada. Responde `{ id, status, deliveredAt }`.
   - Si no es una seña: 400 `VALIDATION_ERROR` "Solo se marca como entregada una seña".
   - Si ya figura entregada: 400 "La prenda ya figura como entregada".
-  - Si no existe o no está pendiente, los mismos errores que un abono.
+  - Si no existe o está cancelada: 400 "La operación ya no está pendiente. Actualizá la lista."
 - Entregar no mueve stock: la prenda ya se descontó al señarla. La venta se crea recién cuando se termina de pagar.
-- Cuando una seña se termina de pagar y no figuraba entregada, queda entregada en ese momento por quien cobró.
+- Al terminar de pagar una seña **no** se marca entregada sola: se marca a mano con "Prenda entregada" cuando la clienta se la lleva (cambio pedido por Jazmin el 23/12/2026).
 - Una seña entregada **no se puede cancelar**: 400 "La prenda ya se entregó: no se puede cancelar la seña".
 
 **Stock de cuentas y señas (lo que dijo la clienta)**

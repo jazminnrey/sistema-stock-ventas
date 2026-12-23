@@ -170,13 +170,6 @@ async function pay(tx: Tx, user: AuthUser, id: number, dto: PaymentDto) {
       paid,
       status: done ? 'PAID' : 'PENDING',
       saleId,
-      // Al saldarse, la seña se entrega (si no se entregó antes).
-      ...(done &&
-        r.kind === 'RESERVATION' &&
-        !r.deliveredAt && {
-          deliveredAt: new Date(),
-          deliveredById: user.id,
-        }),
     },
   });
   return {
@@ -451,12 +444,14 @@ export class ReservationsService {
     );
   }
   /**
-   * Prenda entregada antes de terminar de pagar la seña (pedido de la clienta, 23/12/2026). El stock no
-   * cambia: ya se apartó al señar. La seña sigue pendiente hasta saldarse y ya no se puede cancelar.
+   * Prenda entregada (pedido de la clienta, 23/12/2026): se marca a mano, antes de terminar de pagar la seña
+   * o después de saldarla. El stock no cambia: ya se apartó al señar. Entregada, ya no se puede cancelar.
    */
   deliver(user: AuthUser, id: number, dto: RequestDto) {
     return this.run(user, dto, id + '/deliver', async (tx) => {
-      const r = await pending(tx, id);
+      const r = await tx.reservation.findUnique({ where: { id } });
+      if (!r || r.status === 'CANCELLED')
+        invalid('La operación ya no está pendiente. Actualizá la lista.');
       if (r.kind !== 'RESERVATION')
         invalid('Solo se marca como entregada una seña');
       if (r.deliveredAt) invalid('La prenda ya figura como entregada');

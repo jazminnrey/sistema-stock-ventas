@@ -330,7 +330,7 @@ describe('Anular fiado, historial de caja e importar cuentas', () => {
     await post('reservations/2/deliver', {}, employee).expect(400);
   });
 
-  it('al saldar una seña sin entregarla, queda entregada', async () => {
+  it('al saldar una seña no se entrega sola: se marca después, a mano', async () => {
     await post(
       'reservations',
       {
@@ -341,8 +341,16 @@ describe('Anular fiado, historial de caja e importar cuentas', () => {
       },
       employee,
     ).expect(201);
+    const [paid] = (await get('reservations', employee)).body;
+    expect(paid.status).toBe('PAID');
+    expect(paid.deliveredAt).toBeNull();
+    await post('reservations/' + paid.id + '/deliver', {}, employee).expect(
+      201,
+    );
     const [row] = (await get('reservations', employee)).body;
-    expect(row.status).toBe('PAID');
-    expect(row.deliveredAt).not.toBeNull();
+    expect(row).toMatchObject({ status: 'PAID', deliveredBy: { name: 'zoe' } });
+    await post('reservations/' + paid.id + '/deliver', {}, employee).expect(
+      400,
+    );
   });
 });

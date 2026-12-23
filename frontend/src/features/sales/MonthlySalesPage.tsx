@@ -266,6 +266,15 @@ function ByMethod({ month, name }: { month: MonthSummary; name: string }) {
         </p>
         <b className="whitespace-nowrap">{money(month.exchanges.collected)}</b>
       </div>
+      {month.payroll.amount > 0 && (
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-brand-line/70 pt-3 text-brand-ink">
+          <p>
+            Descontado del sueldo
+            <span className="block text-sm text-muted">suma en el total, no entra en la caja</span>
+          </p>
+          <b className="whitespace-nowrap">{money(month.payroll.amount)}</b>
+        </div>
+      )}
     </div>
   )
 }

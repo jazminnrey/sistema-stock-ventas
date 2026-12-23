@@ -73,6 +73,12 @@ function Body({ data, isToday }: { data: DaySummary; isToday: boolean }) {
           Cambios: {data.exchanges.count} ({money(data.exchanges.collected)} de diferencia), ya
           suman en el total
         </p>
+        {data.payroll.amount > 0 && (
+          <p>
+            Descontado del sueldo: {money(data.payroll.amount)} ({salesText(data.payroll.count)}),
+            suma en el total y no entra en la caja
+          </p>
+        )}
         <p className="text-muted">
           Anuladas: {data.voided.count} ({money(data.voided.amount)}), no suman
         </p>

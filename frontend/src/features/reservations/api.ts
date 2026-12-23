@@ -2,14 +2,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 import { useSession } from '@/features/auth/session-context'
 import type { PaymentMethod } from '@/shared/lib/payments'
-export type Customer = { id: number; name: string; phone: string | null }
+// cashPrice: empleada que saca fiado a precio efectivo (la marca la jefa, contrato S7).
+export type Customer = { id: number; name: string; phone: string | null; cashPrice: boolean }
 export type Entry = {
   id: number
   customer: Customer
   createdAt: string
   description: string
-  kind: 'RESERVATION' | 'ACCOUNT' | 'UNKNOWN'
-  status: 'PENDING' | 'PAID' | 'CANCELLED'
+  kind: 'RESERVATION' | 'ACCOUNT' | 'UNKNOWN' | 'TRIAL'
+  // RETURNED: prenda a prueba que la clienta devolvió.
+  status: 'PENDING' | 'PAID' | 'CANCELLED' | 'RETURNED'
+  channel: 'STORE' | 'CORDOBA'
   legacy: boolean
   total: number
   paid: number
@@ -66,20 +69,34 @@ export function useOperation() {
     },
   })
 }
-export type Kind = 'RESERVATION' | 'ACCOUNT'
+export type Kind = 'RESERVATION' | 'ACCOUNT' | 'TRIAL'
 export type Debtor = { customer: Customer; debt: number; count: number; oldest: string }
 export type CustomerDetail = Customer & { debt: number; records: Entry[] }
 export type Quote = {
   total: number
   lines: { variantId: number; unitPrice: number; label: string; quantity: number }[]
 }
-/** Precio de una seña (efectivo sin promo) o de una cuenta (tarjeta normal). Lo calcula el backend. */
-export function useQuote(kind: Kind, items: { variantId: number; quantity: number }[]) {
+/**
+ * Precio de una seña (efectivo sin promo), de una cuenta (tarjeta normal, o efectivo si la ficha paga a precio
+ * efectivo) o de una prenda a prueba (efectivo o promo). Lo calcula el backend.
+ */
+export function useQuote(
+  kind: Kind,
+  items: { variantId: number; quantity: number }[],
+  customerId = 0,
+) {
   return useQuery({
-    queryKey: ['reservations', 'preview', kind, items],
+    queryKey: ['reservations', 'preview', kind, items, customerId],
     enabled: items.length > 0,
     retry: false,
-    queryFn: async () => (await api.post<Quote>('/reservations/preview', { kind, items })).data,
+    queryFn: async () =>
+      (
+        await api.post<Quote>('/reservations/preview', {
+          kind,
+          items,
+          ...(customerId > 0 && { customerId }),
+        })
+      ).data,
   })
 }
 export function useCustomerDetail(id: number | null) {
@@ -93,8 +110,26 @@ export function useCustomerDetail(id: number | null) {
 export function useUpdateCustomer() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, ...body }: { id: number; name: string; phone: string }) =>
-      (await api.patch<Customer>('/reservations/customers/' + id, body)).data,
+    mutationFn: async ({
+      id,
+      ...body
+    }: {
+      id: number
+      name?: string
+      phone?: string
+      cashPrice?: boolean
+    }) => (await api.patch<Customer>('/reservations/customers/' + id, body)).data,
     onSettled: () => client.invalidateQueries({ queryKey: ['reservations'] }),
   })
+}
+
+/**
+ * Medios para cobrar una cuenta o una prenda a prueba. "Descontado del sueldo" solo lo ve la jefa, y solo en
+ * las fichas con precio efectivo (contrato S7); el backend igual lo controla.
+ */
+export function bookingMethods(payroll: boolean, credit = true): PaymentMethod[] {
+  const base: PaymentMethod[] = credit
+    ? ['CASH', 'DEBIT', 'CREDIT', 'TRANSFER', 'QR']
+    : ['CASH', 'DEBIT', 'TRANSFER', 'QR']
+  return payroll ? [...base, 'PAYROLL'] : base
 }

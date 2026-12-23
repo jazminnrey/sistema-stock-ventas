@@ -14,16 +14,22 @@ export function Abono({
   label,
   amountLabel = 'Importe del abono',
   optional = false,
+  methods = ['CASH', 'DEBIT', 'CREDIT', 'TRANSFER', 'QR'],
+  fixed,
 }: {
   max: number
   submit: (data: Record<string, unknown>, info: string) => void
   label: string
   amountLabel?: string
   optional?: boolean
+  /** Medios que se ofrecen (por defecto, los de una venta). */
+  methods?: PaymentMethod[]
+  /** Importe fijo (la prenda a prueba se paga entera): no se puede cambiar. */
+  fixed?: number
 }) {
   const cash = useCash()
-  const [method, setMethod] = useState<PaymentMethod>('CASH')
-  const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState<PaymentMethod>(methods[0])
+  const [amount, setAmount] = useState(fixed === undefined ? '' : String(fixed))
   const empty = amount.trim() === ''
   const blocked = !empty && method === 'CASH' && cash.data?.session?.status !== 'OPEN'
   return (
@@ -63,6 +69,7 @@ export function Abono({
             step="0.01"
             required={!optional}
             value={amount}
+            readOnly={fixed !== undefined}
             onChange={(e) => setAmount(e.target.value)}
           />
         </label>
@@ -73,9 +80,9 @@ export function Abono({
             value={method}
             onChange={(e) => setMethod(e.target.value as PaymentMethod)}
           >
-            {Object.entries(METHOD_LABEL).map(([k, v]) => (
+            {methods.map((k) => (
               <option key={k} value={k}>
-                {v}
+                {METHOD_LABEL[k]}
               </option>
             ))}
           </select>

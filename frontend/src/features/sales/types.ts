@@ -90,6 +90,8 @@ export interface DaySummary {
   voided: { count: number; amount: number }
   /** Cambios y la diferencia cobrada, que ya suma en el total y en su medio (contrato S5 §3.7). */
   exchanges: { count: number; collected: number }
+  /** Descontado del sueldo (contrato S7): suma en el total y va aparte, no en byMethod. */
+  payroll: { count: number; amount: number }
 }
 
 /** Una usuaria de la lista de GET /users (contrato S1 §3.3.1), para el filtro Vendedora (solo jefa). */
@@ -114,6 +116,8 @@ export interface MonthSummary {
   cordoba: { count: number; amount: number }
   /** Cambios y la diferencia cobrada, que ya suma en el total y en su medio (contrato S5 §3.7). */
   exchanges: { count: number; collected: number }
+  /** Descontado del sueldo (contrato S7): suma en el total y va aparte. */
+  payroll: { amount: number }
 }
 
 /** GET /sales/monthly (contrato S4 §3.5). */

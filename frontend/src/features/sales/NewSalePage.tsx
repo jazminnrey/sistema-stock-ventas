@@ -289,7 +289,7 @@ export function NewSalePage() {
 
         <div className={cn(card, 'flex flex-col gap-4')}>
           <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Forma de pago</h2>
-          {/* Seña y A cuenta, como en la demo (contrato S7, Cuentas). Solo con señas habilitado. */}
+          {/* Seña y A cuenta, como en la demo, y A prueba (contrato S7). Solo con señas habilitado. */}
           {reservations.data?.enabled && (
             <div role="group" aria-label="Tipo de operación" className="flex flex-wrap gap-2">
               {(
@@ -297,6 +297,7 @@ export function NewSalePage() {
                   ['SALE', 'Venta'],
                   ['RESERVATION', 'Seña'],
                   ['ACCOUNT', 'A cuenta'],
+                  ['TRIAL', 'A prueba'],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -318,6 +319,7 @@ export function NewSalePage() {
           {mode !== 'SALE' ? (
             <BookingPanel
               kind={mode}
+              channel={channel === 'CORDOBA' ? 'CORDOBA' : 'STORE'}
               items={items}
               onDone={(message) => {
                 setCart([])

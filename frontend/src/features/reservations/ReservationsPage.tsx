@@ -11,20 +11,31 @@ import {
   useRecords,
   useReservationsEnabled,
   useUpdateCustomer,
+  bookingMethods,
   type Debtor,
   type Entry,
 } from './api'
 import { useConfirmed, type Submit } from './Operation'
 
 const statusLabel = { PENDING: 'Pendientes', PAID: 'Saldadas', CANCELLED: 'Canceladas' }
-const stateLabel = { PENDING: 'Pendiente', PAID: 'Saldada', CANCELLED: 'Cancelada' }
+const stateLabel = {
+  PENDING: 'Pendiente',
+  PAID: 'Saldada',
+  CANCELLED: 'Cancelada',
+  RETURNED: 'Devuelta',
+}
 // Para buscar sin importar mayúsculas ni acentos ("sofia" encuentra "Sofía").
 const plain = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-const kindLabel = { ACCOUNT: 'Cuenta', RESERVATION: 'Seña', UNKNOWN: 'Revisar origen' }
+const kindLabel = {
+  ACCOUNT: 'Cuenta',
+  RESERVATION: 'Seña',
+  UNKNOWN: 'Revisar origen',
+  TRIAL: 'A prueba',
+}
 type Tab = 'DEBTORS' | keyof typeof statusLabel
 
 /** Una seña o cuenta, con sus abonos, su venta y lo que se puede hacer si está pendiente. */
@@ -46,6 +57,11 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
       </summary>
       <div className="mt-4 grid gap-3">
         <p className="break-words">{r.description}</p>
+        {r.kind === 'TRIAL' && (
+          <Link to="/a-prueba" className="font-semibold underline">
+            Se maneja en «A prueba»
+          </Link>
+        )}
         {r.deliveredAt && (
           <p className="font-semibold">
             Prenda entregada el {formatDateTime(r.deliveredAt)}
@@ -103,11 +119,12 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
             Prenda entregada
           </button>
         )}
-        {r.status === 'PENDING' && (
+        {r.status === 'PENDING' && r.kind !== 'TRIAL' && (
           <>
             <Abono
               key={r.balance}
               max={r.balance}
+              methods={bookingMethods(isOwner && account && r.customer.cashPrice)}
               label="Registrar abono"
               submit={(body, info) =>
                 submit(
@@ -158,6 +175,7 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
 
 /** Ficha de la clienta (RF-29, RF-31): datos editables, deuda, abono a la deuda y sus registros. */
 function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
+  const isOwner = useSession().user?.role === 'OWNER'
   const detail = useCustomerDetail(id)
   const update = useUpdateCustomer()
   const [editing, setEditing] = useState(false)
@@ -175,6 +193,9 @@ function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
         <div>
           <h2 className="font-serif text-xl font-semibold">{c.name}</h2>
           <p className="text-sm text-muted">{c.phone ?? 'Sin teléfono'}</p>
+          {c.cashPrice && (
+            <p className="text-sm font-semibold">Paga a precio efectivo (fiado y a prueba)</p>
+          )}
         </div>
         <strong className="font-serif text-2xl">Debe {money(c.debt)}</strong>
       </div>
@@ -231,6 +252,21 @@ function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
           Editar datos
         </button>
       )}
+      {isOwner && (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={c.cashPrice}
+            disabled={update.isPending}
+            onChange={(e) => update.mutate({ id, cashPrice: e.target.checked })}
+          />
+          <span>
+            <strong>Paga a precio efectivo</strong> (empleada): el fiado va a precio efectivo y
+            puede pagar con «Descontado del sueldo».
+          </span>
+        </label>
+      )}
       {c.debt > 0 && (
         <div className="grid gap-2 border-t border-brand-line/70 pt-4">
           <h3 className="font-semibold">Registrar abono a la deuda</h3>
@@ -238,6 +274,7 @@ function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
           <Abono
             key={c.debt}
             max={c.debt}
+            methods={bookingMethods(isOwner && c.cashPrice)}
             label="Registrar abono"
             submit={(body, info) =>
               submit('/customers/' + id + '/payments', body, 'Abono de ' + c.name + ' · ' + info)
@@ -303,15 +340,17 @@ export function ReservationsPage() {
   const text = plain(search.trim())
   const match = (r: Entry) =>
     plain([r.customer.name, r.customer.phone, r.description, '#' + r.id].join(' ')).includes(text)
-  const rows = list.data?.filter((r) => r.status === tab && match(r))
+  // Las prendas a prueba se manejan en su propia pantalla.
+  const records = list.data?.filter((r) => r.kind !== 'TRIAL')
+  const rows = records?.filter((r) => r.status === tab && match(r))
   const people = debtors.data?.filter((d) =>
     plain([d.customer.name, d.customer.phone].join(' ')).includes(text),
   )
   // Si lo que buscan está en otra pestaña (por ejemplo, una seña en Pendientes), se avisa.
   const elsewhere = text
-    ? (Object.keys(statusLabel) as Entry['status'][])
+    ? (Object.keys(statusLabel) as (keyof typeof statusLabel)[])
         .filter((k) => k !== tab)
-        .map((k) => [k, list.data?.filter((r) => r.status === k && match(r)).length ?? 0] as const)
+        .map((k) => [k, records?.filter((r) => r.status === k && match(r)).length ?? 0] as const)
         .filter(([, n]) => n > 0)
     : []
   const tabs: [Tab, string][] = [

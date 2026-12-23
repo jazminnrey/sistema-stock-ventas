@@ -35,6 +35,12 @@
   /* Subió o bajó contra el mes anterior (Ventas por mes, HU-14). */
   --color-up: #2f6b3a;
   --color-down: #a3341f;
+  /* A prueba (contrato S7), con los colores de la planilla de la clienta: rojo si pagó, celeste si la
+     devolvió. */
+  --color-trial-paid: #b3261e;
+  --color-trial-paid-bg: #fbe3df;
+  --color-trial-returned: #1f6f96;
+  --color-trial-returned-bg: #dff1fa;
   /* Textos en Hanken Grotesk; títulos en Lora (Google Fonts, index.html). El nombre del local en la
      etiqueta del inicio y en el ingreso es la imagen del logo (shared/assets), no una fuente. */
   --font-sans: 'Hanken Grotesk', system-ui, sans-serif;

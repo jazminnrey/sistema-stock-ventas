@@ -12,6 +12,7 @@ import {
   ReceiptText,
   Settings,
   Shirt,
+  Shuffle,
   Tag,
   Users,
   type LucideIcon,
@@ -69,6 +70,13 @@ const MENU: Item[] = [
     roles: ['OWNER', 'EMPLOYEE'],
     group: 1,
   },
+  {
+    to: '/a-prueba',
+    label: 'A prueba',
+    icon: Shuffle,
+    roles: ['OWNER', 'EMPLOYEE'],
+    group: 1,
+  },
   { to: '/ventas-por-mes', label: 'Ventas por mes', icon: ChartColumn, roles: ['OWNER'], group: 2 },
   { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['OWNER'], group: 2 },
   { to: '/configuracion', label: 'Configuración', icon: Settings, roles: ['OWNER'], group: 2 },
@@ -107,7 +115,7 @@ export function Dock({ role }: { role: Role }) {
     (item) =>
       item.roles.includes(role) &&
       (item.to !== '/caja' || cash.data?.enabled) &&
-      (item.to !== '/senas' || reservations.data?.enabled),
+      ((item.to !== '/senas' && item.to !== '/a-prueba') || reservations.data?.enabled),
   )
   // Solo los que esta usuaria puede ver (Caja aparece cuando está habilitada).
   const mobile = MOBILE.flatMap((to) => items.filter((m) => m.to === to))

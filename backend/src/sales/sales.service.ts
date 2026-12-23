@@ -1,3 +1,5 @@
+import { collect, enabled, reverseSale } from '../cash/cash.service.js';
+import { validationError as invalidCash } from '../common/api-exception.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   PriceList,
@@ -114,82 +116,90 @@ export class SalesService {
       );
     }
     const saleId = await this.prisma.$transaction(async (tx) => {
-      const priceList = priceListFor(dto.payments);
-      const priced = await priceLines(
-        tx,
-        dto.items,
-        priceList,
-        acceptsCashOnly(dto.payments),
-        true,
-      );
-
-      // 4. Pagos que suman exacto el total (RF-24).
-      const total = sum(priced.map((l) => l.lineTotal));
-      const paid = sum(dto.payments.map((p) => new Prisma.Decimal(p.amount)));
-      if (!paid.equals(total)) {
-        throw new ApiException(
-          HttpStatus.BAD_REQUEST,
-          'PAYMENTS_TOTAL_MISMATCH',
-          `Los pagos tienen que sumar ${formatPesos(total)}`,
-        );
-      }
-
-      // 5. Venta con sus líneas (precio cobrado, RF-20) y pagos; stock y movimientos SALE (RF-14).
-      // Un paso por tabla: el create anidado de Prisma manda las inserciones en paralelo por la misma
-      // conexión de la transacción.
-      const sale = await tx.sale.create({
-        data: {
+      if (
+        enabled() &&
+        dto.channel === 'CORDOBA' &&
+        methods.some((m) => m !== 'TRANSFER')
+      )
+        throw invalidCash(['Córdoba se cobra por transferencia']);
+      return collect(tx, actor, dto, 'SALE', async () => {
+        const priceList = priceListFor(dto.payments);
+        const priced = await priceLines(
+          tx,
+          dto.items,
           priceList,
-          total,
-          sellerId: actor.id,
-          channel: dto.channel ?? SaleChannel.STORE,
-          notes: dto.notes ?? null,
-        },
-        select: { id: true },
-      });
-      const kinds = priceKinds(priced, priceList);
-      await tx.saleItem.createMany({
-        data: priced.map((l, i) => ({
-          saleId: sale.id,
-          variantId: l.variant.id,
-          quantity: l.quantity,
-          unitPrice: l.unitPrice,
-          lineTotal: l.lineTotal,
-          priceKind: kinds[i],
-        })),
-      });
-      await tx.salePayment.createMany({
-        data: dto.payments.map((p) => ({
-          saleId: sale.id,
-          method: p.method,
-          amount: new Prisma.Decimal(p.amount),
-          installments: p.installments ?? null,
-          reference: p.reference ?? null,
-        })),
-      });
-      for (const { variant, quantity } of priced) {
-        // Condicional (stock sin carreras): con la fila bloqueada no debería fallar nunca.
-        const { count } = await tx.productVariant.updateMany({
-          where: { id: variant.id, stock: { gte: quantity } },
-          data: { stock: { decrement: quantity } },
+          acceptsCashOnly(dto.payments),
+          true,
+        );
+
+        // 4. Pagos que suman exacto el total (RF-24).
+        const total = sum(priced.map((l) => l.lineTotal));
+        const paid = sum(dto.payments.map((p) => new Prisma.Decimal(p.amount)));
+        if (!paid.equals(total)) {
+          throw new ApiException(
+            HttpStatus.BAD_REQUEST,
+            'PAYMENTS_TOTAL_MISMATCH',
+            `Los pagos tienen que sumar ${formatPesos(total)}`,
+          );
+        }
+
+        // 5. Venta con sus líneas (precio cobrado, RF-20) y pagos; stock y movimientos SALE (RF-14).
+        // Un paso por tabla: el create anidado de Prisma manda las inserciones en paralelo por la misma
+        // conexión de la transacción.
+        const sale = await tx.sale.create({
+          data: {
+            priceList,
+            total,
+            sellerId: actor.id,
+            channel: dto.channel ?? SaleChannel.STORE,
+            notes: dto.notes ?? null,
+          },
+          select: { id: true },
         });
-        if (count === 0) throw insufficientStock(variant);
-      }
-      await tx.stockMovement.createMany({
-        data: priced.map(({ variant, quantity }) => ({
-          variantId: variant.id,
-          type: StockMovementType.SALE,
-          quantity: -quantity,
-          stockAfter: variant.stock - quantity,
-          reason:
-            dto.channel === SaleChannel.CORDOBA
-              ? `Venta de Córdoba #${sale.id}`
-              : `Venta #${sale.id}`,
-          userId: actor.id,
-          saleId: sale.id,
-        })),
+        const kinds = priceKinds(priced, priceList);
+        await tx.saleItem.createMany({
+          data: priced.map((l, i) => ({
+            saleId: sale.id,
+            variantId: l.variant.id,
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+            lineTotal: l.lineTotal,
+            priceKind: kinds[i],
+          })),
+        });
+        await tx.salePayment.createMany({
+          data: dto.payments.map((p) => ({
+            saleId: sale.id,
+            method: p.method,
+            amount: new Prisma.Decimal(p.amount),
+            installments: p.installments ?? null,
+            reference: p.reference ?? null,
+          })),
+        });
+        for (const { variant, quantity } of priced) {
+          // Condicional (stock sin carreras): con la fila bloqueada no debería fallar nunca.
+          const { count } = await tx.productVariant.updateMany({
+            where: { id: variant.id, stock: { gte: quantity } },
+            data: { stock: { decrement: quantity } },
+          });
+          if (count === 0) throw insufficientStock(variant);
+        }
+        await tx.stockMovement.createMany({
+          data: priced.map(({ variant, quantity }) => ({
+            variantId: variant.id,
+            type: StockMovementType.SALE,
+            quantity: -quantity,
+            stockAfter: variant.stock - quantity,
+            reason:
+              dto.channel === SaleChannel.CORDOBA
+                ? `Venta de Córdoba #${sale.id}`
+                : `Venta #${sale.id}`,
+            userId: actor.id,
+            saleId: sale.id,
+          })),
+        });
+        return sale.id;
       });
-      return sale.id;
     });
     return this.get(saleId);
   }
@@ -275,70 +285,73 @@ export class SalesService {
     id: number,
     dto: VoidSaleDto,
     actor: AuthUser,
-  ): Promise<SaleView> {
-    await this.prisma.$transaction(async (tx) => {
-      // Update condicional: con dos anulaciones a la vez, la segunda espera y no cambia nada (409).
-      const { count } = await tx.sale.updateMany({
-        where: { id, status: SaleStatus.COMPLETED },
-        data: {
-          status: SaleStatus.VOIDED,
-          voidedAt: new Date(),
-          voidedById: actor.id,
-          voidReason: dto.reason,
-        },
-      });
-      if (count === 0) {
-        const exists = await tx.sale.findUnique({
-          where: { id },
-          select: { id: true },
+  ): Promise<SaleView | { review: true }> {
+    const review = await this.prisma.$transaction(async (tx) =>
+      reverseSale(tx, actor, id, dto, async () => {
+        // Update condicional: con dos anulaciones a la vez, la segunda espera y no cambia nada (409).
+        const { count } = await tx.sale.updateMany({
+          where: { id, status: SaleStatus.COMPLETED },
+          data: {
+            status: SaleStatus.VOIDED,
+            voidedAt: new Date(),
+            voidedById: actor.id,
+            voidReason: dto.reason,
+          },
         });
-        throw exists
-          ? new ApiException(
-              HttpStatus.CONFLICT,
-              'SALE_ALREADY_VOIDED',
-              'Esa venta ya está anulada',
-            )
-          : new ApiException(
-              HttpStatus.NOT_FOUND,
-              'SALE_NOT_FOUND',
-              'No existe esa venta',
-            );
-      }
+        if (count === 0) {
+          const exists = await tx.sale.findUnique({
+            where: { id },
+            select: { id: true },
+          });
+          throw exists
+            ? new ApiException(
+                HttpStatus.CONFLICT,
+                'SALE_ALREADY_VOIDED',
+                'Esa venta ya está anulada',
+              )
+            : new ApiException(
+                HttpStatus.NOT_FOUND,
+                'SALE_NOT_FOUND',
+                'No existe esa venta',
+              );
+        }
 
-      // La venta ya quedó bloqueada por el update: un cambio a la vez espera, y después la ve anulada.
-      if ((await tx.exchange.count({ where: { saleId: id } })) > 0) {
-        throw new ApiException(
-          HttpStatus.CONFLICT,
-          'SALE_HAS_EXCHANGE',
-          'Esa venta tiene un cambio y no se puede anular',
-        );
-      }
+        // La venta ya quedó bloqueada por el update: un cambio a la vez espera, y después la ve anulada.
+        if ((await tx.exchange.count({ where: { saleId: id } })) > 0) {
+          throw new ApiException(
+            HttpStatus.CONFLICT,
+            'SALE_HAS_EXCHANGE',
+            'Esa venta tiene un cambio y no se puede anular',
+          );
+        }
 
-      const items = await tx.saleItem.findMany({
-        where: { saleId: id },
-        select: { variantId: true, quantity: true },
-        orderBy: { variantId: 'asc' },
-      });
-      const movements: Prisma.StockMovementCreateManyInput[] = [];
-      // De a una y en orden de variante (como al vender), para leer el stock que quedó.
-      for (const { variantId, quantity } of items) {
-        const { stock } = await tx.productVariant.update({
-          where: { id: variantId },
-          data: { stock: { increment: quantity } },
-          select: { stock: true },
+        const items = await tx.saleItem.findMany({
+          where: { saleId: id },
+          select: { variantId: true, quantity: true },
+          orderBy: { variantId: 'asc' },
         });
-        movements.push({
-          variantId,
-          type: StockMovementType.SALE_VOID,
-          quantity,
-          stockAfter: stock,
-          reason: `Anulación de la venta #${id}: ${dto.reason}`,
-          userId: actor.id,
-          saleId: id,
-        });
-      }
-      await tx.stockMovement.createMany({ data: movements });
-    });
+        const movements: Prisma.StockMovementCreateManyInput[] = [];
+        // De a una y en orden de variante (como al vender), para leer el stock que quedó.
+        for (const { variantId, quantity } of items) {
+          const { stock } = await tx.productVariant.update({
+            where: { id: variantId },
+            data: { stock: { increment: quantity } },
+            select: { stock: true },
+          });
+          movements.push({
+            variantId,
+            type: StockMovementType.SALE_VOID,
+            quantity,
+            stockAfter: stock,
+            reason: `Anulación de la venta #${id}: ${dto.reason}`,
+            userId: actor.id,
+            saleId: id,
+          });
+        }
+        await tx.stockMovement.createMany({ data: movements });
+      }),
+    );
+    if (review) return { review: true };
     return this.get(id);
   }
 

@@ -340,6 +340,41 @@ describe('Cambios y devoluciones (HU-26)', () => {
       });
     });
 
+    it('solo registra los billetes de la diferencia una vez en caja', async () => {
+      const sale = await sell([[v.remeraM, 1]], 20000);
+      const prior = process.env.CASH_ENABLED;
+      process.env.CASH_ENABLED = 'true';
+      try {
+        await post(
+          '/cash/reserve',
+          { amount: 0, requestId: randomUUID() },
+          owner,
+        ).expect(201);
+        const body = {
+          ...confirm(swap(sale, [[v.camperaM, 1]]), {
+            amountDue: 10000,
+            payments: [
+              { method: 'CASH', amount: 4000 },
+              { method: 'QR', amount: 6000 },
+            ],
+          }),
+          cashSessionId: 1,
+        };
+        await post('/exchanges', body, owner).expect(409);
+        await post('/cash/sessions', {
+          counted: 0,
+          shift: 'MORNING',
+          requestId: randomUUID(),
+        }).expect(201);
+        await post('/exchanges', body, owner).expect(201);
+        await post('/exchanges', body, owner).expect(201);
+        expect((await get('/cash/status')).body.session.expected).toBe(4000);
+        expect(await prisma.cashMovement.count()).toBe(1);
+      } finally {
+        if (prior === undefined) delete process.env.CASH_ENABLED;
+        else process.env.CASH_ENABLED = prior;
+      }
+    });
     it('una más cara: cobra la diferencia y suma en el día, el mes y su medio', async () => {
       const sale = await sell([[v.remeraM, 1]], 20000);
       const res = await post(

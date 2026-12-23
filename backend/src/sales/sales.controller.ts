@@ -1,5 +1,7 @@
+import type { Response } from 'express';
 import {
   Body,
+  Res,
   Controller,
   Get,
   HttpCode,
@@ -44,12 +46,15 @@ export class SalesController {
   @Post(':id/void')
   @Roles(UserRole.OWNER)
   @HttpCode(HttpStatus.OK)
-  voidSale(
+  async voidSale(
     @Param('id', ParseIdPipe) id: number,
     @Body() dto: VoidSaleDto,
     @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    return this.sales.voidSale(id, dto, user);
+    const result = await this.sales.voidSale(id, dto, user);
+    if ('review' in result) res.status(202);
+    return result;
   }
 
   @Get()

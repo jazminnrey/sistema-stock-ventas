@@ -5,6 +5,7 @@ import {
   IsArray,
   IsDefined,
   IsInt,
+  IsOptional,
   IsNotEmpty,
   IsNumber,
   IsPositive,
@@ -147,6 +148,7 @@ export class CreditHolderDto {
 
 /** POST /exchanges (contrato S5 §3.4). */
 export class CreateExchangeDto extends ExchangeInputDto {
+  @IsOptional() @IsInt({ message: 'Revisá el turno' }) cashSessionId?: number;
   @IsUUID(undefined, { message: 'Falta el identificador del pedido' })
   requestId: string;
 

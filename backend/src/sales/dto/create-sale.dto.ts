@@ -5,6 +5,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsUUID,
   IsNumber,
   IsOptional,
   IsPositive,
@@ -97,6 +98,10 @@ export class SalePaymentInputDto {
 
 /** POST /sales (contrato S3 §3.2). */
 export class CreateSaleDto {
+  @IsOptional()
+  @IsUUID(undefined, { message: 'Falta el identificador del pedido' })
+  requestId?: string;
+  @IsOptional() @IsInt({ message: 'Revisá el turno' }) cashSessionId?: number;
   @IsArray({ message: 'Agregá al menos una prenda' })
   @ArrayMinSize(1, { message: 'Agregá al menos una prenda' })
   @ArrayMaxSize(50, { message: 'La venta puede tener hasta 50 líneas' })

@@ -1,3 +1,4 @@
+import { collect } from '../cash/cash.service.js';
 import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
@@ -186,14 +187,16 @@ export class ExchangesService {
     const requestHash = hashOf(dto);
     try {
       const id = await this.prisma.$transaction(async (tx) => {
-        await lockForExchange(tx, dto);
-        const previous = await findRequest(
-          tx,
-          dto.requestId,
-          requestHash,
-          actor,
-        );
-        return previous ?? (await save(tx, dto, requestHash, actor));
+        return collect(tx, actor, dto, 'EXCHANGE', async () => {
+          await lockForExchange(tx, dto);
+          const previous = await findRequest(
+            tx,
+            dto.requestId,
+            requestHash,
+            actor,
+          );
+          return previous ?? (await save(tx, dto, requestHash, actor));
+        });
       });
       return await this.get(id);
     } catch (error) {
@@ -448,6 +451,7 @@ async function lockForExchange(tx: Db, dto: ExchangeInputDto) {
 /** Huella del pedido, con los campos en un orden fijo. */
 function hashOf(dto: CreateExchangeDto): string {
   const content = [
+    ...(dto.cashSessionId === undefined ? [] : [dto.cashSessionId]),
     dto.saleId,
     dto.returns.map((r) => [
       r.saleItemId,

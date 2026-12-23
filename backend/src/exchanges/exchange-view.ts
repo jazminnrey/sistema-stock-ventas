@@ -142,7 +142,8 @@ export function toExchangeView(
 /** Contrato S5 §2, `StoreCredit`. */
 export interface StoreCreditView {
   id: number;
-  exchangeId: number;
+  exchangeId: number | null;
+  reservationId?: number;
   holderName: string;
   /** Solo para la jefa. */
   holderPhone?: string;
@@ -167,6 +168,7 @@ export function toStoreCreditView(
   return {
     id: row.id,
     exchangeId: row.exchangeId,
+    ...(row.reservationId ? { reservationId: row.reservationId } : {}),
     holderName: row.holderName,
     ...(role === UserRole.OWNER ? { holderPhone: row.holderPhone } : {}),
     originalAmount: amount,

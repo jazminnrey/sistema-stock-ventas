@@ -1,3 +1,5 @@
+import { ReservationsModule } from './reservations/reservations.module.js';
+import { CashModule } from './cash/cash.module.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
@@ -28,6 +30,8 @@ import { UsersModule } from './users/users.module.js';
     CatalogModule,
     ProductsModule,
     SettingsModule,
+    CashModule,
+    ReservationsModule,
     SalesModule,
     StockMovementsModule,
     ExportsModule,

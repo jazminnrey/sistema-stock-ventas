@@ -1,12 +1,23 @@
-import { formatDay, money } from '@/shared/lib/format'
+import { useState } from 'react'
+import { apiErrorMessage } from '@/shared/api/client'
+import { formatDateTime, formatDay, money } from '@/shared/lib/format'
+import { alertClass } from '@/shared/lib/styles'
 import { cn } from '@/shared/lib/utils'
-import type { LegacyTrial } from './legacy-trials'
-import { TRIAL_LABEL, TRIAL_TONE } from './trial-tones'
+import { useChangeLegacyTrial, type LegacyTrial } from './legacy-trials'
+import { TRIAL_LABEL, TRIAL_STATUSES, TRIAL_TONE } from './trial-tones'
 
-/** Una prenda de la hoja CORDOBA (HU-31), de antes de usar la app. Solo para consultar. */
+/**
+ * Una prenda de la hoja CORDOBA (HU-31), de antes de usar la app. Todas pueden corregir en qué quedó; eso solo
+ * cambia la lista, porque lo cobrado ya está en las ventas viejas.
+ */
 export function LegacyTrialRow({ t }: { t: LegacyTrial }) {
+  const [editing, setEditing] = useState(false)
+  const change = useChangeLegacyTrial()
   const tone = TRIAL_TONE[t.status]
   const quantity = t.quantity && t.quantity !== '1' ? `${t.quantity} × ` : ''
+  // A prueba es una prenda apartada del stock: solo puede volver a eso la que vino así de la planilla.
+  const original = t.changed?.from ?? t.status
+  const options = TRIAL_STATUSES.filter((s) => s !== 'ON_TRIAL' || original === 'ON_TRIAL')
   return (
     <article
       className={cn(
@@ -26,11 +37,61 @@ export function LegacyTrialRow({ t }: { t: LegacyTrial }) {
         </span>
         {t.price !== null && <span className="whitespace-nowrap">{money(t.price)}</span>}
       </div>
-      <p className="text-sm break-words text-muted">
-        {[t.date && formatDay(t.date), t.seller, t.observation, 'De la planilla']
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <p className="min-w-0 text-sm break-words text-muted">
+          {[t.date && formatDay(t.date), t.seller, t.observation, 'De la planilla']
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <button
+          type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing(!editing)}
+          className="min-h-9 text-sm font-semibold text-brand-ink underline underline-offset-2"
+        >
+          {editing ? 'Cerrar' : 'Cambiar estado'}
+        </button>
+      </div>
+      {t.changed && (
+        <p className="text-sm text-muted">
+          La planilla decía «{TRIAL_LABEL[t.changed.from]}». Lo cambió {t.changed.by} el{' '}
+          {formatDateTime(t.changed.at)}.
+        </p>
+      )}
+      {editing && (
+        <div className="grid gap-2 border-t border-brand-line/60 pt-2">
+          <p className="text-sm text-brand-ink">
+            Corrige cómo quedó anotada. No mueve stock ni suma plata: si paga ahora, cargá la venta
+            en Nueva venta.
+          </p>
+          <div role="group" aria-label="Nuevo estado" className="flex flex-wrap gap-2 text-sm">
+            {options.map((s) => (
+              <button
+                type="button"
+                key={s}
+                aria-pressed={t.status === s}
+                disabled={change.isPending || t.status === s}
+                onClick={() =>
+                  change.mutate({ id: t.id, status: s }, { onSuccess: () => setEditing(false) })
+                }
+                className={cn(
+                  'min-h-9 rounded-full border bg-white/80 px-3 py-1 text-brand-ink',
+                  t.status === s
+                    ? 'border-brand font-semibold ring-1 ring-brand'
+                    : 'border-brand-line hover:bg-white',
+                )}
+              >
+                {TRIAL_LABEL[s]}
+              </button>
+            ))}
+          </div>
+          {change.isError && (
+            <p role="alert" className={alertClass}>
+              {apiErrorMessage(change.error)}
+            </p>
+          )}
+        </div>
+      )}
     </article>
   )
 }

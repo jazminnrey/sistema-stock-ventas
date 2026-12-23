@@ -67,7 +67,12 @@ function TrialCard({ r, status, submit }: { r: Entry; status: LegacyTrialStatus;
         <span className="text-sm font-semibold">{TRIAL_LABEL[status]}</span>
       </div>
       <div className="grid gap-3 text-brand-ink">
-        <p className="text-sm text-muted">Salió el {formatDateTime(r.createdAt)}</p>
+        <p className="text-sm text-muted">
+          Salió el{' '}
+          {r.fromSheet
+            ? formatDateTime(r.createdAt).split(' ')[0] + ' · De la planilla'
+            : formatDateTime(r.createdAt)}
+        </p>
         <p className="break-words">{r.description}</p>
         <p className="font-semibold">
           {money(r.total)}
@@ -156,7 +161,7 @@ function TrialCard({ r, status, submit }: { r: Entry; status: LegacyTrialStatus;
 
 /**
  * Prendas a prueba de Córdoba y de las empleadas (contrato S7), con el color de su estado. Primero las de la
- * app, que quedan apartadas hasta que deciden; después las de la hoja CORDOBA (HU-31), solo para consultar.
+ * app, que quedan apartadas hasta que deciden; después las de la hoja CORDOBA (HU-31) que ya estaban cerradas.
  */
 export function TrialsPage() {
   const enabled = useReservationsEnabled()
@@ -234,8 +239,7 @@ export function TrialsPage() {
         <Link to="/ventas/nueva" className="underline">
           Nueva venta
         </Link>{' '}
-        y elegí «A prueba». Lo que dice «De la planilla» es de antes de usar la app y queda para
-        consultar.
+        y elegí «A prueba». Lo que dice «De la planilla» se anotó antes de usar la app.
       </p>
       <div role="group" aria-label="Estado" className="flex flex-wrap gap-2 text-sm">
         <Chip on={!status} onClick={() => filter({ status: '' })} className="bg-white/80">

@@ -1,4 +1,9 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
 import type { Page } from '@/shared/api/catalog'
 import { api } from '@/shared/api/client'
 
@@ -16,12 +21,14 @@ export interface LegacyTrial {
   customer: string
   observation: string
   status: LegacyTrialStatus
+  /** Si lo corrigieron desde la app: qué decía la planilla, quién y cuándo. */
+  changed: { from: LegacyTrialStatus; by: string; at: string } | null
 }
 /** Una clienta de Córdoba o una empleada. */
 export type TrialOrigin = 'CORDOBA' | 'STORE'
 type TrialPage = Page<LegacyTrial> & { counts: Record<LegacyTrialStatus, number> }
 
-/** GET /legacy-trials (HU-31): hoja CORDOBA de antes de la app, la más nueva primero. Solo lectura. */
+/** GET /legacy-trials (HU-31): hoja CORDOBA de antes de la app, la más nueva primero. */
 export function useLegacyTrials(
   status: LegacyTrialStatus | '',
   origin: TrialOrigin | '',
@@ -44,5 +51,15 @@ export function useLegacyTrials(
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** PATCH /legacy-trials/:id: corrige en qué quedó. Solo cambia la lista, no mueve stock ni plata. */
+export function useChangeLegacyTrial() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: LegacyTrialStatus }) =>
+      (await api.patch<LegacyTrial>(`/legacy-trials/${id}`, { status })).data,
+    onSettled: () => client.invalidateQueries({ queryKey: ['legacy-trials'] }),
   })
 }

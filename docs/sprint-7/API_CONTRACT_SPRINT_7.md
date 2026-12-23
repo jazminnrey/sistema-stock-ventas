@@ -160,7 +160,7 @@ Las tres responden 400 "La operación ya no está pendiente. Actualizá la lista
 
 ## Lo anterior a la app: ventas, Córdoba, cuentas y caja (HU-31, RF-40)
 
-Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le corresponde. Solo se agrega: no cambia ventas, stock, caja ni cuentas de la app.
+Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le corresponde. Solo se agrega: no cambia ventas, caja ni cuentas de la app. El único stock que se mueve es el de las prendas de Córdoba que siguen a prueba, que quedan apartadas.
 
 | Hoja | Dónde se ve |
 | --- | --- |
@@ -175,6 +175,8 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 - `GET /sales/daily?month=aaaa-mm` (solo la jefa): `{ month, days: [{ date, total, salesCount, legacyGarments }] }`, del día más nuevo al más viejo.
 - `GET /sales/summary` y cada mes de `GET /sales/monthly` suman `legacy: { garments, collected, unknownMethod }` y `oldDebts: { count, collected }`. **Los dos ya están dentro del total.** `oldDebts` son los pagos hechos en la app de deudas que vinieron de la planilla: antes entraban en caja y no sumaban en las ventas.
 - `GET /legacy-trials?status&origin&q&page&pageSize` (las dos): lista vieja de Córdoba y `counts` por estado. `status`: `ON_TRIAL`, `PAID`, `RETURNED`, `ACCOUNT`, `EXCHANGE` o `UNCLEAR`. `origin`: `CORDOBA` o `STORE` (empleadas; la hoja no lo dice, se reconoce porque la clienta es una de las que anotan). No suma plata: lo que se pagó ya está en DETALLE.
+- `PATCH /legacy-trials/:id` con `{ status }` (las dos): corrige una prenda cerrada y responde la prenda con `changed: { from, by, at }`. 404 si no existe; 400 si está apartada en la app o si se quiere pasar a `ON_TRIAL` una que no vino así.
+- `GET /reservations` suma `fromSheet`: una prenda a prueba que venía de la planilla.
 - `GET /cash/history` suma `legacy: [{ id, seller, description, amount }]`, con `amount` negativo si salió plata. No es parte de ningún turno ni cambia el efectivo. Mismos permisos: la empleada, solo hoy.
 
 **Carga (script, desde la PC de Jazmin)**
@@ -191,6 +193,8 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 19. El 23/12 suma las dos partes: la mañana está en la planilla y la tarde, en la app.
 20. La fecha de cada venta es la del título del día en DETALLE, porque la columna FECHA tiene errores.
 21. Las hojas no se copian enteras: cada una va a su apartado. HISTORIAL, NOTIFICACIONES_STOCK y las hojas sueltas quedan afuera.
-22. Las 17 prendas de Córdoba que siguen a prueba no apartan stock: se ven en A prueba como «De la planilla». Si alguna se define después, se carga en la app.
+22. Las prendas de Córdoba que siguen a prueba quedan apartadas en la app al cargar la planilla: descuentan del stock y tienen las mismas tres salidas que una prenda nueva, para la jefa y las empleadas. Si paga, es una venta de ese día. La que no tiene código o unidades en la app no se fuerza: el script la lista.
 23. "Exportar ventas" baja solo las ventas de la app.
 24. "Volver" deja la pantalla anterior como estaba: solapa, búsqueda, mes o día (guardados en la URL) y altura.
+25. Las que ya estaban cerradas se pueden corregir (jefa y empleadas). Solo cambia la lista: lo cobrado ya está en las ventas viejas. Queda quién lo cambió, cuándo y qué decía la planilla.
+26. `--quitar` devuelve al stock las que nadie marcó. Lo que ya marcaron o corrigieron se queda, y una carga nueva no lo pisa.

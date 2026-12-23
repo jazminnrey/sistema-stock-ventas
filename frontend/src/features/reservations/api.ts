@@ -14,6 +14,8 @@ export type Entry = {
   status: 'PENDING' | 'PAID' | 'CANCELLED' | 'RETURNED'
   channel: 'STORE' | 'CORDOBA'
   legacy: boolean
+  /** A prueba que venía anotada en la planilla (HU-31): la hora no se sabe. */
+  fromSheet?: boolean
   total: number
   paid: number
   balance: number

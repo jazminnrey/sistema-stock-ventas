@@ -12,6 +12,10 @@ const PAGE_MESSAGE = 'La página tiene que ser un entero desde 1';
 const PAGE_SIZE_MESSAGE =
   'El tamaño de página tiene que ser un entero de 1 a 100';
 
+/** Quién se la llevó: una clienta de Córdoba o una empleada (la hoja anota las dos juntas). */
+export const LEGACY_TRIAL_ORIGINS = ['CORDOBA', 'STORE'] as const;
+export type LegacyTrialOrigin = (typeof LEGACY_TRIAL_ORIGINS)[number];
+
 /** GET /legacy-trials (HU-31). */
 export class ListLegacyTrialsQuery {
   /** Contiene el texto en la clienta, la prenda, el código o la nota, sin importar mayúsculas. */
@@ -25,6 +29,10 @@ export class ListLegacyTrialsQuery {
     message: 'Elegí un estado válido',
   })
   status?: LegacyTrialStatus;
+
+  @IsOptional()
+  @IsIn(LEGACY_TRIAL_ORIGINS, { message: 'Elegí Córdoba o empleadas' })
+  origin?: LegacyTrialOrigin;
 
   @IsOptional()
   @Transform(toInt)

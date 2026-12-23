@@ -437,6 +437,20 @@ describe('Planilla anterior a la app (HU-31)', () => {
       const some = await get('legacy-trials?status=PAID&q=inventada');
       expect(some.body).toMatchObject({ total: 1, counts: { RETURNED: 1 } });
       await get('legacy-trials?status=OTRO').expect(400);
+      // Una empleada que se llevó algo está en la misma hoja: se reconoce por el nombre.
+      await db.legacyTrial.updateMany({
+        where: { status: 'RETURNED' },
+        data: { customer: 'ANGY' },
+      });
+      const ours = await get('legacy-trials?origin=STORE');
+      expect(ours.body).toMatchObject({
+        total: 1,
+        items: [{ customer: 'ANGY' }],
+        counts: { RETURNED: 1, PAID: 0 },
+      });
+      const cordoba = await get('legacy-trials?origin=CORDOBA');
+      expect(cordoba.body).toMatchObject({ total: 2, counts: { RETURNED: 0 } });
+      await get('legacy-trials?origin=OTRO').expect(400);
     });
 
     it('el historial de caja muestra los movimientos de la planilla ese día; solo la jefa', async () => {

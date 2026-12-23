@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { LegacyTrialStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Page } from '../products/products.service.js';
-import type { ListLegacyTrialsQuery } from './dto/list-legacy-trials.query.js';
+import type {
+  LegacyTrialOrigin,
+  ListLegacyTrialsQuery,
+} from './dto/list-legacy-trials.query.js';
 
 export interface LegacyTrialView {
   id: number;
@@ -26,22 +29,24 @@ export class LegacyTrialsService {
   async list({
     q,
     status,
+    origin,
     page,
     pageSize,
   }: ListLegacyTrialsQuery): Promise<
     Page<LegacyTrialView> & { counts: Record<LegacyTrialStatus, number> }
   > {
     const contains = { contains: q, mode: 'insensitive' as const };
-    const search: Prisma.LegacyTrialWhereInput = q
-      ? {
-          OR: [
-            { customer: contains },
-            { description: contains },
-            { code: contains },
-            { observation: contains },
-          ],
-        }
-      : {};
+    const search: Prisma.LegacyTrialWhereInput = {
+      ...(await this.byOrigin(origin)),
+      ...(q && {
+        OR: [
+          { customer: contains },
+          { description: contains },
+          { code: contains },
+          { observation: contains },
+        ],
+      }),
+    };
     const where = { ...search, status };
     const [total, rows, groups] = await Promise.all([
       this.prisma.legacyTrial.count({ where }),
@@ -74,5 +79,23 @@ export class LegacyTrialsService {
       pageSize,
       counts,
     };
+  }
+
+  /** La hoja no distingue: es de una empleada si la clienta es una de las que anotan. */
+  private async byOrigin(
+    origin?: LegacyTrialOrigin,
+  ): Promise<Prisma.LegacyTrialWhereInput> {
+    if (!origin) return {};
+    const sellers = await this.prisma.legacyTrial.findMany({
+      distinct: ['seller'],
+      select: { seller: true },
+    });
+    const employees: Prisma.LegacyTrialWhereInput = {
+      customer: {
+        in: sellers.map((s) => s.seller).filter(Boolean),
+        mode: 'insensitive',
+      },
+    };
+    return origin === 'STORE' ? employees : { NOT: employees };
   }
 }

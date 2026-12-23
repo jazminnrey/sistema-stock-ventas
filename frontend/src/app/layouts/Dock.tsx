@@ -117,6 +117,8 @@ export function Dock({ role }: { role: Role }) {
       (item.to !== '/caja' || cash.data?.enabled) &&
       ((item.to !== '/senas' && item.to !== '/a-prueba') || reservations.data?.enabled),
   )
+  // Caja, Cuentas y A prueba aparecen después, al saber que están habilitadas: la lupa las tiene que sumar.
+  const shown = items.map((item) => item.to).join()
   // Solo los que esta usuaria puede ver (Caja aparece cuando está habilitada).
   const mobile = MOBILE.flatMap((to) => items.filter((m) => m.to === to))
   const extra = items.filter((m) => !MOBILE.includes(m.to))
@@ -191,7 +193,7 @@ export function Dock({ role }: { role: Role }) {
       row.removeEventListener('focusin', onFocus)
       row.removeEventListener('focusout', onLeave)
     }
-  }, [role])
+  }, [shown])
 
   return (
     <nav aria-label="Menú">

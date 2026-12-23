@@ -85,6 +85,7 @@ Documentación disponible por sprint:
 - [`docs/sprint-3/`](sprint-3/): `HISTORIAS_SPRINT_3.md` y `API_CONTRACT_SPRINT_3.md` (todas las historias hechas y en `main` el 17/12/2026).
 - [`docs/sprint-4/`](sprint-4/): `HISTORIAS_SPRINT_4.md` y `API_CONTRACT_SPRINT_4.md` (borrador v1 del 17/12/2026; fechas a confirmar).
 - [Sprint 5](sprint-5/HISTORIAS_SPRINT_5.md) — planificación de HU-10 y HU-26. [Contrato de API](sprint-5/API_CONTRACT_SPRINT_5.md) y [modelo de datos](sprint-5/MODELO_DE_DATOS_SPRINT_5.md) en borrador.
+- [Sprint 6](sprint-6/HISTORIAS_SPRINT_6.md) — HU-18, criterios propuestos el 23/12/2026.
 
 
 ## Alcance adicional por estimar

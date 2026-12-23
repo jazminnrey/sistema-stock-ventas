@@ -48,6 +48,8 @@ con el mismo ID y cada commit la menciona (por ejemplo `HU-07`).
 
 ## Sprints
 
+**Adelanto acordado el 23/12/2026.** Se priorizan HU-23 y HU-27 junto con la trazabilidad necesaria para HU-28. El historial completo y la conciliación siguen en una segunda entrega. La tabla conserva las estimaciones y la numeración originales hasta reasignar los sprints. Ver [plan por capa](PLAN_CAJA.md) y [borrador de contratos](CONTRATO_CAJA.md).
+
 | Sprint | Objetivo | Historias | Horas | Entrega |
 |---|---|---|---|---|
 | 1 | Base técnica, datos ordenados e inicio de sesión con roles | HU-01, HU-02 | 16 h + margen | — |

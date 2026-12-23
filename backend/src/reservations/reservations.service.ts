@@ -244,6 +244,7 @@ export class ReservationsService {
         deliveredBy: { select: { id: true, name: true } },
         credit: { select: { id: true, expiresOn: true } },
         payments: { orderBy: { id: 'asc' } },
+        legacyTrial: { select: { id: true } },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
@@ -259,6 +260,8 @@ export class ReservationsService {
       paid: r.paid.toNumber(),
       balance: r.status === 'PENDING' ? r.total.minus(r.paid).toNumber() : 0,
       legacy: !!r.legacyKey,
+      // A prueba que venía anotada en la planilla (HU-31): se maneja igual, pero no se sabe la hora.
+      fromSheet: !!r.legacyTrial,
       originalPayments:
         (r.legacyData as Prisma.JsonObject | null)?.payments ?? null,
       saleId: r.saleId,

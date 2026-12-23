@@ -6,7 +6,9 @@
 // Sin --apply no guarda nada: muestra qué haría. Con --apply guarda todo en una transacción: o entra todo o nada.
 //
 // SOLO AGREGA. No borra ni cambia ventas, stock, caja, clientas ni cuentas de la app:
-//   - las ventas y los movimientos de caja (DETALLE) y CORDOBA van a tablas propias, de solo lectura;
+//   - las ventas y los movimientos de caja (DETALLE) y CORDOBA van a tablas propias;
+//   - las de CORDOBA que siguen a prueba quedan además apartadas: descuentan del stock, como una prenda a prueba
+//     cargada en la app. Es lo único que mueve stock;
 //   - las cuentas y señas entran como registros importados, sin mover stock ni caja.
 //
 // Para dar marcha atrás, --quitar saca solo lo que entró con este comando (no hace falta volver a una copia de
@@ -52,6 +54,10 @@ export interface ExcelReport {
   applied: boolean;
   sales: OldSales;
   trials: OldTrial[];
+  /** De las que siguen a prueba, cuántas quedan apartadas en la app. */
+  heldTrials: number;
+  /** Las que no se pudieron apartar: solo se ven en la lista. */
+  looseTrials: Notice[];
   accounts: OldAccount[];
   /** Cuentas ya importadas antes. */
   already: number;
@@ -134,7 +140,14 @@ export async function runImportExcel(
         throw new ImportError(
           `no hay una jefa activa con usuario ${options.user}`,
         );
-      if ((await tx.legacySale.count()) + (await tx.legacyTrial.count()) > 0)
+      // Las prendas de Córdoba que ya marcaron en la app sobreviven a --quitar: no cuentan, y no se pisan.
+      const kept = await tx.legacyTrial.findMany({
+        select: { sheetRow: true, changedAt: true, reservationId: true },
+      });
+      if (
+        (await tx.legacySale.count()) > 0 ||
+        kept.some((t) => !t.changedAt && !t.reservationId)
+      )
         throw new ImportError(
           'la planilla ya está cargada. Para cargar una más nueva, primero sacá la anterior con --quitar',
         );
@@ -173,9 +186,18 @@ export async function runImportExcel(
         return true;
       });
       const accounts = pending.filter((a) => !duplicated.includes(a));
+      const keptRows = new Set(kept.map((t) => t.sheetRow));
+      const newTrials = trials.filter((t) => !keptRows.has(t.sheetRow));
+      const { held, loose } = await placeTrials(
+        tx,
+        newTrials.filter((t) => t.status === 'ON_TRIAL'),
+        options.apply,
+      );
+      for (const h of held) h.name = merge.get(plain(h.name)) ?? h.name;
+
       // Con varias formas de escribir el nombre, queda la primera.
       const created = new Map<string, string>();
-      for (const { name } of accounts)
+      for (const { name } of [...accounts, ...held])
         if (!byName.has(plain(name)) && !created.has(plain(name)))
           created.set(plain(name), name);
 
@@ -183,6 +205,8 @@ export async function runImportExcel(
         applied: options.apply,
         sales,
         trials,
+        heldTrials: held.length,
+        looseTrials: loose,
         accounts,
         already: existing.size,
         duplicated,
@@ -204,7 +228,7 @@ export async function runImportExcel(
 
       await saveSales(tx, sales);
       await tx.legacyTrial.createMany({
-        data: trials.map((t) => ({
+        data: newTrials.map((t) => ({
           ...t,
           date: t.date && new Date(`${t.date}T00:00:00Z`),
         })),
@@ -236,10 +260,174 @@ export async function runImportExcel(
           },
         })),
       });
+      await holdTrials(tx, held, ids, user.id);
       return report;
     },
     { timeout: 120_000, maxWait: 20_000 },
   );
+}
+
+/** Una prenda de CORDOBA que sigue a prueba, con la variante de la app a la que corresponde. */
+interface HeldTrial {
+  trial: OldTrial;
+  name: string;
+  quantity: number;
+  unitPrice: Prisma.Decimal;
+  variantId: number;
+  cardPrice: Prisma.Decimal | null;
+}
+const sameCode = (code: string) => code.replace(/\s/g, '').toUpperCase();
+
+/** Busca cada prenda que sigue a prueba en el stock de la app. La que no está clara no se fuerza: se avisa. */
+async function placeTrials(
+  tx: Prisma.TransactionClient,
+  trials: OldTrial[],
+  lock: boolean,
+): Promise<{ held: HeldTrial[]; loose: Notice[] }> {
+  const wanted = new Set(trials.map((t) => sameCode(t.code)));
+  const find = () =>
+    tx.product.findMany({
+      where: { active: true },
+      include: {
+        variants: { where: { active: true }, orderBy: { id: 'asc' } },
+      },
+    });
+  let products = (await find()).filter((p) => wanted.has(sameCode(p.code)));
+  const ids = products.flatMap((p) => p.variants.map((v) => v.id));
+  if (lock && ids.length) {
+    // El local puede estar vendiendo: se bloquean y se vuelve a leer el stock.
+    await tx.$queryRaw`SELECT id FROM product_variants WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+    products = (await find()).filter((p) => wanted.has(sameCode(p.code)));
+  }
+  const left = new Map(
+    products.flatMap((p) => p.variants.map((v) => [v.id, v.stock] as const)),
+  );
+  const held: HeldTrial[] = [];
+  const loose: Notice[] = [];
+  for (const trial of trials) {
+    const skip = (why: string) =>
+      loose.push({
+        sheet: 'CORDOBA',
+        row: trial.sheetRow,
+        message: `${trial.code} ${trial.description}, ${trial.customer}: ${why}`,
+      });
+    const quantity = Number(trial.quantity || '1');
+    const product = products.find(
+      (p) => sameCode(p.code) === sameCode(trial.code),
+    );
+    const variants = (product?.variants ?? []).filter(
+      (v) => left.get(v.id)! >= quantity,
+    );
+    if (!trial.customer) skip('no dice quién la tiene');
+    else if (!trial.price || !Number.isInteger(quantity) || quantity < 1)
+      skip('no tiene precio o cantidad');
+    else if (!product) skip('ese código no está en la app');
+    else if (!variants.length) skip('no quedan unidades en la app');
+    else if (variants.length > 1)
+      skip('hay varios talles o colores y la planilla no dice cuál');
+    else {
+      const [variant] = variants;
+      left.set(variant.id, left.get(variant.id)! - quantity);
+      held.push({
+        trial,
+        name: trial.customer,
+        quantity,
+        unitPrice: new Prisma.Decimal(trial.price),
+        variantId: variant.id,
+        cardPrice: product.cardPrice,
+      });
+    }
+  }
+  return { held, loose };
+}
+
+/** Las aparta igual que una prenda a prueba cargada en la app (contrato S7). */
+async function holdTrials(
+  tx: Prisma.TransactionClient,
+  held: HeldTrial[],
+  customerIds: Map<string, number>,
+  userId: number,
+) {
+  // Una empleada figura como clienta en la misma hoja: es la que también anota ventas.
+  const sellers = new Set(
+    (
+      await tx.legacyTrial.findMany({
+        distinct: ['seller'],
+        select: { seller: true },
+      })
+    ).map((t) => plain(t.seller)),
+  );
+  for (const h of held) {
+    const { trial, quantity, variantId } = h;
+    const reservation = await tx.reservation.create({
+      data: {
+        kind: 'TRIAL',
+        channel: sellers.has(plain(trial.customer)) ? 'STORE' : 'CORDOBA',
+        customerId: customerIds.get(plain(h.name))!,
+        total: h.unitPrice.mul(quantity),
+        paid: 0,
+        createdById: userId,
+        // La planilla no guarda la hora: va el mediodía de Argentina.
+        createdAt: trial.date ? new Date(`${trial.date}T15:00:00Z`) : undefined,
+        description: `${quantity} × ${trial.code} · ${trial.description}`,
+        items: {
+          create: {
+            variantId,
+            quantity,
+            unitPrice: h.unitPrice,
+            cardUnitPrice: h.cardPrice,
+          },
+        },
+        legacyTrial: { connect: { sheetRow: trial.sheetRow } },
+      },
+    });
+    const variant = await tx.productVariant.update({
+      where: { id: variantId },
+      data: { stock: { decrement: quantity } },
+    });
+    await tx.stockMovement.create({
+      data: {
+        variantId,
+        reservationId: reservation.id,
+        type: 'RESERVATION',
+        quantity: -quantity,
+        stockAfter: variant.stock,
+        userId,
+        reason: `A prueba #${reservation.id} · de la planilla`,
+      },
+    });
+  }
+}
+
+/** --quitar: las que nadie marcó vuelven al stock. El registro queda cancelado, porque el historial no se borra. */
+async function releaseTrials(
+  tx: Prisma.TransactionClient,
+  reservations: Prisma.ReservationGetPayload<{ include: { items: true } }>[],
+) {
+  const items = reservations
+    .flatMap((r) => r.items.map((i) => ({ ...i, userId: r.createdById! })))
+    .sort((a, b) => a.variantId - b.variantId);
+  for (const i of items) {
+    const variant = await tx.productVariant.update({
+      where: { id: i.variantId },
+      data: { stock: { increment: i.quantity } },
+    });
+    await tx.stockMovement.create({
+      data: {
+        variantId: i.variantId,
+        reservationId: i.reservationId,
+        type: 'RESERVATION_RELEASE',
+        quantity: i.quantity,
+        stockAfter: variant.stock,
+        userId: i.userId,
+        reason: `A prueba #${i.reservationId} · se sacó lo de la planilla`,
+      },
+    });
+  }
+  await tx.reservation.updateMany({
+    where: { id: { in: reservations.map((r) => r.id) } },
+    data: { status: 'CANCELLED', cancelReason: 'Se sacó lo de la planilla' },
+  });
 }
 
 async function saveSales(
@@ -273,6 +461,10 @@ export interface RemoveReport {
   applied: boolean;
   sales: number;
   trials: number;
+  /** De esas, las que vuelven al stock porque nadie las marcó. */
+  releasedTrials: number;
+  /** Prendas de Córdoba que ya marcaron en la app: no se tocan. */
+  keptTrials: number;
   cashMovements: number;
   accounts: number;
   customers: number;
@@ -323,10 +515,24 @@ export async function runRemoveExcel(
         },
         select: { id: true },
       });
+      if (options.apply)
+        await tx.$queryRaw`SELECT id FROM reservations WHERE id IN (SELECT reservation_id FROM legacy_trials) ORDER BY id FOR UPDATE`;
+      const trials = await tx.legacyTrial.findMany({
+        include: { reservation: { include: { items: true } } },
+      });
+      const release = trials.flatMap(({ reservation: r }) =>
+        r && r.kind === 'TRIAL' && r.status === 'PENDING' ? [r] : [],
+      );
+      const releaseIds = new Set(release.map((r) => r.id));
+      const removeTrials = trials.filter((t) =>
+        t.reservationId ? releaseIds.has(t.reservationId) : !t.changedAt,
+      );
       const report: RemoveReport = {
         applied: options.apply,
         sales: await tx.legacySale.count(),
-        trials: await tx.legacyTrial.count(),
+        trials: removeTrials.length,
+        releasedTrials: release.length,
+        keptTrials: trials.length - removeTrials.length,
         cashMovements: await tx.legacyCashMovement.count(),
         accounts: remove.length,
         customers: customers.length,
@@ -336,7 +542,10 @@ export async function runRemoveExcel(
       };
       if (!options.apply) return report;
       await tx.legacySale.deleteMany();
-      await tx.legacyTrial.deleteMany();
+      await tx.legacyTrial.deleteMany({
+        where: { id: { in: removeTrials.map((t) => t.id) } },
+      });
+      await releaseTrials(tx, release);
       await tx.legacyCashMovement.deleteMany();
       // Si justo entra un pago de una de estas, la clave foránea corta todo y no se saca nada.
       await tx.reservation.deleteMany({ where: { id: { in: removeIds } } });
@@ -437,6 +646,11 @@ export function formatExcelReport(r: ExcelReport): string {
     ),
     '',
     `Prendas de Córdoba: ${r.trials.length} (siguen a prueba: ${r.trials.filter((t) => t.status === 'ON_TRIAL').length})`,
+    `  Quedan apartadas en la app, y descuentan del stock: ${r.heldTrials}`,
+    ...list(
+      'Siguen a prueba pero NO se pudieron apartar',
+      r.looseTrials.map((n) => `fila ${n.row}: ${n.message}`),
+    ),
     '',
     `Cuentas y señas: ${r.accounts.length}`,
     `  Cuentas con deuda: ${accounts.length}, deben ${debt(accounts)}`,
@@ -475,7 +689,10 @@ export function formatRemoveReport(r: RemoveReport): string {
       ? 'LISTO: se sacó lo importado. Lo cargado en la app no se tocó.'
       : 'PRUEBA: no se sacó nada. Para sacarlo, agregá --apply.',
     `Ventas y cobros viejos: ${r.sales}`,
-    `Prendas de Córdoba: ${r.trials}`,
+    `Prendas de Córdoba: ${r.trials} (vuelven al stock: ${r.releasedTrials})`,
+    ...(r.keptTrials
+      ? [`  Se quedan ${r.keptTrials}, porque ya las marcaron en la app`]
+      : []),
     `Movimientos de caja: ${r.cashMovements}`,
     `Cuentas y señas: ${r.accounts}`,
     `Clientas creadas por la carga: ${r.customers}`,

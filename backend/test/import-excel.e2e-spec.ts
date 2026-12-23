@@ -56,6 +56,27 @@ describe('Planilla anterior a la app (HU-31)', () => {
       ...over,
     });
 
+  /** La prenda de la planilla ficticia que sigue a prueba (CB-03). */
+  const addTrialProduct = async (stock: number) => {
+    const size = await db.size.findFirstOrThrow();
+    const category = await db.category.findFirstOrThrow();
+    const product = await db.product.create({
+      data: {
+        code: 'CB-03',
+        name: 'Top ficticio',
+        categoryId: category.id,
+        cashPrice: 50,
+        cardPrice: 70,
+        cardSurchargePct: 40,
+        variants: { create: { sizeId: size.id, color: '', stock } },
+      },
+      include: { variants: true },
+    });
+    return product.variants[0].id;
+  };
+  const stockOf = async (id: number) =>
+    (await db.productVariant.findUniqueOrThrow({ where: { id } })).stock;
+
   /** Todo lo que usa la app, para ver que la carga no lo toca. */
   const snapshot = async () =>
     JSON.stringify([
@@ -453,6 +474,105 @@ describe('Planilla anterior a la app (HU-31)', () => {
       await get('legacy-trials?origin=OTRO').expect(400);
     });
 
+    it('corregir el estado de una prenda cerrada queda registrado y no mueve plata ni stock', async () => {
+      const { items } = (await get('legacy-trials?status=PAID')).body;
+      const before = await snapshot();
+      const day = (await get('sales/summary?date=2026-10-05')).body;
+      const change = (id: number, status: string) =>
+        http()
+          .patch(`/api/legacy-trials/${id}`)
+          .auth(employee, { type: 'bearer' })
+          .send({ status });
+      const { body } = await change(items[0].id, 'RETURNED').expect(200);
+      expect(body).toMatchObject({
+        status: 'RETURNED',
+        changed: { from: 'PAID', by: expect.any(String) },
+      });
+      expect(await snapshot()).toBe(before);
+      expect((await get('sales/summary?date=2026-10-05')).body).toEqual(day);
+      await change(items[0].id, 'ON_TRIAL').expect(400);
+      await change(items[0].id, 'OTRO').expect(400);
+      await change(999999, 'PAID').expect(404);
+
+      // Sacar lo viejo y volver a cargarlo no pisa la corrección.
+      expect(await runRemoveExcel(db, { apply: true })).toMatchObject({
+        trials: 2,
+        keptTrials: 1,
+      });
+      await load();
+      expect((await get('legacy-trials')).body).toMatchObject({
+        total: 3,
+        counts: { PAID: 0, RETURNED: 2 },
+      });
+    });
+
+    it('la que no está clara en el stock no se aparta: se avisa', async () => {
+      await runRemoveExcel(db, { apply: true });
+      expect((await load()).looseTrials[0].message).toContain(
+        'ese código no está en la app',
+      );
+      await runRemoveExcel(db, { apply: true });
+      const id = await addTrialProduct(0);
+      expect((await load()).looseTrials[0].message).toContain(
+        'no quedan unidades',
+      );
+      expect(await stockOf(id)).toBe(0);
+    });
+
+    it('la que sigue a prueba queda apartada y se marca como una de la app, también una empleada', async () => {
+      await runRemoveExcel(db, { apply: true });
+      const id = await addTrialProduct(2);
+      expect(await load()).toMatchObject({ heldTrials: 1, looseTrials: [] });
+      expect(await stockOf(id)).toBe(1);
+      expect((await get('legacy-trials')).body.total).toBe(2);
+      const trial = async () =>
+        (await get('reservations', employee)).body.find(
+          (r: { kind: string; status: string }) =>
+            r.kind === 'TRIAL' && r.status !== 'CANCELLED',
+        );
+      expect(await trial()).toMatchObject({
+        status: 'PENDING',
+        channel: 'CORDOBA',
+        fromSheet: true,
+        legacy: false,
+        total: 50,
+        customer: { name: 'FICTICIA CBA' },
+      });
+
+      // Sin tocarla, --quitar la devuelve al stock y se puede volver a cargar.
+      expect(await runRemoveExcel(db, { apply: true })).toMatchObject({
+        releasedTrials: 1,
+        keptTrials: 0,
+      });
+      expect(await stockOf(id)).toBe(2);
+      await load();
+      expect(await stockOf(id)).toBe(1);
+
+      // Paga hoy: una venta de hoy en la app, una sola vez, y el stock no se mueve de nuevo.
+      const sold = (await get('sales/summary')).body;
+      const paid = await post(
+        `reservations/${(await trial()).id}/payments`,
+        { payment: { method: 'TRANSFER', amount: 50 } },
+        employee,
+      ).expect(201);
+      expect(paid.body.saleId).toEqual(expect.any(Number));
+      expect((await get('sales/summary')).body).toMatchObject({
+        total: sold.total + 50,
+        oldDebts: sold.oldDebts,
+      });
+      expect(await stockOf(id)).toBe(1);
+
+      // Ya marcada, ni sacar lo viejo ni volver a cargarlo la cambian.
+      expect(await runRemoveExcel(db, { apply: true })).toMatchObject({
+        releasedTrials: 0,
+        keptTrials: 1,
+      });
+      await load();
+      expect(await stockOf(id)).toBe(1);
+      expect(await trial()).toMatchObject({ status: 'PAID' });
+      expect((await get('legacy-trials')).body.total).toBe(2);
+    });
+
     it('el historial de caja muestra los movimientos de la planilla ese día; solo la jefa', async () => {
       const { body } = await get('cash/history?date=2026-10-01').expect(200);
       expect(body).toEqual({
@@ -474,10 +594,10 @@ describe('Planilla anterior a la app (HU-31)', () => {
       expect(today.body.sessions[0].expected).toBe(1000);
     });
 
-    it('sin sesión, 401; y es solo lectura', async () => {
+    it('sin sesión, 401', async () => {
       for (const path of ['legacy-trials', 'sales/legacy', 'sales/daily'])
         await http().get(`/api/${path}`).expect(401);
-      await post('legacy-trials', {}).expect(404);
+      await http().patch('/api/legacy-trials/1').expect(401);
     });
   });
 });

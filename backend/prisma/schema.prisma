@@ -102,13 +102,14 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  sessions       Session[]
-  sales          Sale[]                @relation("SaleSeller")
-  voidedSales    Sale[]                @relation("SaleVoider")
-  stockMovements StockMovement[]
-  priceChanges   ProductPriceHistory[]
-  exchanges      Exchange[]
-  storeCredits   StoreCredit[]
+  sessions           Session[]
+  sales              Sale[]                @relation("SaleSeller")
+  voidedSales        Sale[]                @relation("SaleVoider")
+  stockMovements     StockMovement[]
+  priceChanges       ProductPriceHistory[]
+  exchanges          Exchange[]
+  storeCredits       StoreCredit[]
+  legacyTrialChanges LegacyTrial[]
 
   @@map("users")
 }
@@ -471,18 +472,26 @@ enum LegacyTrialStatus {
 
 /// Hoja CORDOBA anterior a la app (HU-31). Solo lectura: lo que se pagó ya está en `legacy_sales`, no suma.
 model LegacyTrial {
-  id          Int               @id @default(autoincrement())
-  sheetRow    Int               @unique @map("sheet_row")
-  date        DateTime?         @db.Date
-  seller      String
-  code        String
-  description String
-  quantity    String
-  price       Decimal?          @db.Decimal(12, 2)
-  customer    String
+  id            Int                @id @default(autoincrement())
+  sheetRow      Int                @unique @map("sheet_row")
+  date          DateTime?          @db.Date
+  seller        String
+  code          String
+  description   String
+  quantity      String
+  price         Decimal?           @db.Decimal(12, 2)
+  customer      String
   /// Lo que anotaron al lado, tal cual.
-  observation String
-  status      LegacyTrialStatus
+  observation   String
+  status        LegacyTrialStatus
+  /// Corrección hecha desde la app: solo cambia la lista, no mueve stock ni plata. NULL = como vino de la planilla.
+  sheetStatus   LegacyTrialStatus? @map("sheet_status")
+  changedAt     DateTime?          @map("changed_at")
+  changedById   Int?               @map("changed_by_id")
+  changedBy     User?              @relation(fields: [changedById], references: [id])
+  /// Las que seguían a prueba y tenían unidades quedan apartadas en la app con este registro, que es el que se ve.
+  reservationId Int?               @unique @map("reservation_id")
+  reservation   Reservation?       @relation(fields: [reservationId], references: [id])
 
   @@map("legacy_trials")
 }
@@ -767,6 +776,7 @@ model Reservation {
   items         ReservationItem[]
   payments      ReservationPayment[]
   movements     StockMovement[]
+  legacyTrial   LegacyTrial?
 
   @@map("reservations")
 }

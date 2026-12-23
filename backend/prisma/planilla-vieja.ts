@@ -379,7 +379,7 @@ export function readTrials(sheet: Sheet): OldTrial[] {
 }
 
 // ---------------------------------------------------------------------------------------------
-// CUENTAS y las hojas propias de una clienta (VANE EPEC, VANE 911)
+// CUENTAS y las hojas propias de una clienta
 // ---------------------------------------------------------------------------------------------
 
 /** Las 3 horas de Argentina: la planilla guarda la hora del local. */

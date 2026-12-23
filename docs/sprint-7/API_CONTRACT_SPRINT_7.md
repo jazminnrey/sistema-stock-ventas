@@ -166,7 +166,7 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 | --- | --- |
 | DETALLE de cada mes | Ventas (por día) y Ventas por mes. Sus movimientos de efectivo, en Historial de caja |
 | CORDOBA | A prueba, pestaña "Lista vieja de Córdoba" |
-| CUENTAS y VANE EPEC | Cuentas y señas, en la ficha de cada clienta |
+| CUENTAS y las hojas propias de una clienta | Cuentas y señas, en la ficha de cada clienta |
 | BASE DE DATOS | Stock. Ya se cargó con la HU-16; esta carga no lo toca |
 | CAJA_HOY y VENTA | Nada para cargar: son el resumen del día y el formulario vacío |
 
@@ -181,7 +181,7 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 1. Cerrar la planilla y bajarla como Excel (.xlsx), **fuera del repo**: tiene datos de clientas.
 2. Hacer una copia (branch) de la base en Neon.
 3. Prueba, no guarda nada: `npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa>`. Muestra cantidades, deudas, avisos y clientas con nombres parecidos.
-4. Si dos nombres son la misma clienta: agregar `--unir "CINTHIA=CINTIA"`. Se puede repetir.
+4. Si dos nombres son la misma clienta: agregar `--unir "NOMBRE EN LA PLANILLA=NOMBRE QUE QUEDA"`. Para no cargar una clienta: `--sin "NOMBRE"`, o `--sin "HOJA:FILA"` para una sola cuenta. Las dos se pueden repetir. Lo que ya cobraron sigue en las ventas viejas.
 5. Guardar: el mismo comando con `--apply`. Entra todo o nada, y una segunda vez se rechaza.
 6. En PowerShell, si `npm run` no toma las opciones, correr `node --experimental-strip-types prisma/import-excel.ts` con las mismas.
 7. Para dar marcha atrás: `npm run db:import-excel -- --quitar` muestra qué sacaría y con `--apply` lo saca. Solo borra lo importado; una cuenta que ya tuvo un movimiento en la app se queda. No volver a la copia de Neon: se perderían las ventas nuevas.

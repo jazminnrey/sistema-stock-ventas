@@ -47,7 +47,14 @@ describe('Planilla anterior a la app (HU-31)', () => {
         .send({ username, password: PASSWORD })
     ).body.accessToken as string;
   const load = (over: Partial<ExcelOptions> = {}) =>
-    runImportExcel(db, { file, user: 'jefa', merge: [], apply: true, ...over });
+    runImportExcel(db, {
+      file,
+      user: 'jefa',
+      merge: [],
+      skip: [],
+      apply: true,
+      ...over,
+    });
 
   /** Todo lo que usa la app, para ver que la carga no lo toca. */
   const snapshot = async () =>
@@ -184,6 +191,30 @@ describe('Planilla anterior a la app (HU-31)', () => {
       await expect(load({ merge: [['Nadie', 'Otra']] })).rejects.toThrow(
         'no hay ninguna cuenta de "Nadie"',
       );
+    });
+
+    it('--sin deja afuera una clienta o una sola cuenta, y no cambia las ventas', async () => {
+      const all = await load({ apply: false });
+      const report = await load({ skip: ['ficticia dos', 'vane inventada:3'] });
+      const out = all.accounts.filter(
+        (a) => a.name === 'FICTICIA DOS' || a.sheet === 'VANE INVENTADA',
+      );
+      expect(out.length).toBeGreaterThan(1);
+      expect(report.leftOut.map((a) => a.key).sort()).toEqual(
+        out.map((a) => a.key).sort(),
+      );
+      expect(report.accounts).toHaveLength(all.accounts.length - out.length);
+      expect(report.sales.sales).toEqual(all.sales.sales);
+      expect(
+        await db.customer.count({
+          where: { name: { in: ['FICTICIA DOS', 'VANE INVENTADA'] } },
+        }),
+      ).toBe(0);
+      await runRemoveExcel(db, { apply: true });
+      for (const skip of [['Nadie'], ['CUENTAS:9999']])
+        await expect(load({ skip })).rejects.toThrow(
+          `--sin: no hay ninguna cuenta de "${skip[0]}"`,
+        );
     });
 
     it('--quitar saca solo lo importado y deja lo que tuvo movimientos', async () => {

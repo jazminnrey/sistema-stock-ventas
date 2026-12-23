@@ -1,7 +1,7 @@
 // Suma a la app lo viejo de la planilla "CB - BASE DATOS GENERAL" (HU-31), para consultarlo. Se corre desde la PC
 // de jazmin, con la planilla bajada como Excel (.xlsx):
 //
-//   npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa> [--unir "NOMBRE=NOMBRE"] [--apply]
+//   npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa> [--unir "NOMBRE=NOMBRE"] [--sin "NOMBRE"] [--apply]
 //
 // Sin --apply no guarda nada: muestra qué haría. Con --apply guarda todo en una transacción: o entra todo o nada.
 //
@@ -44,6 +44,8 @@ export interface ExcelOptions {
   user: string;
   /** Nombre de la planilla → nombre con el que entra. */
   merge: [string, string][];
+  /** Clientas (nombre) o cuentas sueltas ("HOJA:FILA") que no se cargan. */
+  skip: string[];
   apply: boolean;
 }
 export interface ExcelReport {
@@ -55,6 +57,8 @@ export interface ExcelReport {
   already: number;
   /** Abiertas que ya están cargadas a mano en la app: no entran, para no duplicar la deuda. */
   duplicated: OldAccount[];
+  /** Las que se pidió no cargar con --sin. */
+  leftOut: OldAccount[];
   repeated: Notice[];
   notices: Notice[];
   newCustomers: string[];
@@ -91,6 +95,21 @@ export async function runImportExcel(
   const sales = readSales(named((n) => n.startsWith('DETALLE')));
   const trials = readTrials(named((n) => n === 'CORDOBA')[0]);
   const read = readAccounts(named((n) => n === 'CUENTAS' || /^VANE /.test(n)));
+
+  // Lo que la jefa pidió no cargar. Sus ventas y cobros de DETALLE entran igual: ya se cobraron.
+  const leftOut: OldAccount[] = [];
+  for (const target of options.skip) {
+    const [, sheet, row] = /^(.+):(\d+)$/.exec(target) ?? [];
+    const found = read.accounts.filter((a) =>
+      row
+        ? plain(a.sheet) === plain(sheet) && a.row === Number(row)
+        : plain(a.name) === plain(target),
+    );
+    if (!found.length)
+      throw new ImportError(`--sin: no hay ninguna cuenta de "${target}"`);
+    leftOut.push(...found);
+    read.accounts = read.accounts.filter((a) => !found.includes(a));
+  }
 
   const merge = new Map(options.merge.map(([a, b]) => [plain(a), b]));
   const known = new Set(read.accounts.map((a) => plain(a.name)));
@@ -167,8 +186,14 @@ export async function runImportExcel(
         accounts,
         already: existing.size,
         duplicated,
+        leftOut,
         repeated: read.repeated,
-        notices: [...sales.notices, ...read.notices],
+        notices: [
+          ...sales.notices,
+          ...read.notices.filter(
+            (n) => !leftOut.some((a) => a.sheet === n.sheet && a.row === n.row),
+          ),
+        ],
         newCustomers: [...created.values()],
         similar: similarNames([
           ...customers.map((c) => c.name),
@@ -329,7 +354,7 @@ export async function runRemoveExcel(
 // ---------------------------------------------------------------------------------------------
 
 export const USAGE = `Uso:
-  npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa> [--unir "NOMBRE=NOMBRE"] [--apply]
+  npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa> [--unir "NOMBRE=NOMBRE"] [--sin "NOMBRE"] [--apply]
   npm run db:import-excel -- --quitar [--apply]`;
 
 export function readExcelArgs(
@@ -343,6 +368,7 @@ export function readExcelArgs(
         file: { type: 'string' },
         user: { type: 'string' },
         unir: { type: 'string', multiple: true },
+        sin: { type: 'string', multiple: true },
         quitar: { type: 'boolean' },
         apply: { type: 'boolean' },
       },
@@ -352,7 +378,7 @@ export function readExcelArgs(
   }
   const apply = values.apply ?? false;
   if (values.quitar) {
-    if (values.file || values.user || values.unir)
+    if (values.file || values.user || values.unir || values.sin)
       throw new ImportError('--quitar va solo, o con --apply');
     return { remove: true, apply };
   }
@@ -366,11 +392,17 @@ export function readExcelArgs(
       );
     return [names[0], names[1]];
   });
+  const skip = (values.sin ?? []).map((name) => name.trim());
+  if (skip.includes(''))
+    throw new ImportError(
+      '--sin se escribe "NOMBRE", o "HOJA:FILA" para una sola cuenta',
+    );
   return {
     remove: false,
     file: values.file,
     user: values.user,
     merge,
+    skip,
     apply,
   };
 }
@@ -416,6 +448,16 @@ export function formatExcelReport(r: ExcelReport): string {
       'NO entran porque la app ya tiene esa cuenta abierta (misma clienta y total)',
       r.duplicated.map(
         (a) => `${a.sheet}, fila ${a.row}: ${a.name}, ${pesos(a.total)}`,
+      ),
+    ),
+    ...list(
+      'NO entran porque se pidió con --sin',
+      r.leftOut.map(
+        (a) =>
+          `${a.sheet}, fila ${a.row}: ${a.name}, ${pesos(a.total)}` +
+          (a.settled
+            ? ', saldada'
+            : `, figura debiendo ${pesos(a.total - a.paid)}`),
       ),
     ),
     ...list('Repetidas en otra hoja (vale CUENTAS)', notices(r.repeated)),

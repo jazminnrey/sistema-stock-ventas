@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatDay, money } from '@/shared/lib/format'
 import { METHOD_LABEL } from '@/shared/lib/payments'
@@ -37,6 +37,13 @@ const kindLabel = {
   TRIAL: 'A prueba',
 }
 type Tab = 'DEBTORS' | keyof typeof statusLabel
+/** La solapa en la URL: `/senas?ver=pendientes&buscar=ana`, y la ficha en `&clienta=12`. */
+const TAB_PARAM: Record<Tab, string> = {
+  DEBTORS: '',
+  PENDING: 'pendientes',
+  PAID: 'saldadas',
+  CANCELLED: 'canceladas',
+}
 
 /** Una seña o cuenta, con sus abonos, su venta y lo que se puede hacer si está pendiente. */
 function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
@@ -299,9 +306,33 @@ export function ReservationsPage() {
   const on = !!enabled.data?.enabled
   const list = useRecords<Entry>('', on)
   const debtors = useRecords<Debtor>('/debtors', on)
-  const [tab, setTab] = useState<Tab>('DEBTORS')
-  const [search, setSearch] = useState('')
-  const [customerId, setCustomerId] = useState<number | null>(null)
+  // Todo en la URL: así «Volver» desde una ficha o una venta deja la lista como estaba.
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const fromList = !!(useLocation().state as { fromList?: boolean } | null)?.fromList
+  const [tab, setTabState] = useState<Tab>(
+    () =>
+      (Object.keys(TAB_PARAM) as Tab[]).find((k) => TAB_PARAM[k] === params.get('ver')) ??
+      'DEBTORS',
+  )
+  const [search, setSearchText] = useState(params.get('buscar') ?? '')
+  const customerId = Number(params.get('clienta')) || null
+  const listParams = (nextTab: Tab, nextSearch: string) => ({
+    ...(TAB_PARAM[nextTab] && { ver: TAB_PARAM[nextTab] }),
+    ...(nextSearch && { buscar: nextSearch }),
+  })
+  const setTab = (next: Tab) => {
+    setTabState(next)
+    setParams(listParams(next, search), { replace: true })
+  }
+  const setSearch = (next: string) => {
+    setSearchText(next)
+    setParams(listParams(tab, next), { replace: true })
+  }
+  // La ficha es otra pantalla: se agrega al historial.
+  const openCustomer = (id: number) =>
+    setParams({ ...listParams(tab, search), clienta: String(id) }, { state: { fromList: true } })
+  const closeCustomer = () => (fromList ? void navigate(-1) : setTab(tab))
   const [message, setMessage] = useState('')
   const op = useConfirmed((r, cmd) => {
     if (cmd.path.endsWith('/deliver')) {
@@ -376,7 +407,6 @@ export function ReservationsPage() {
             key={k}
             onClick={() => {
               setTab(k)
-              setCustomerId(null)
               setMessage('')
               op.action.reset()
             }}
@@ -400,11 +430,7 @@ export function ReservationsPage() {
       )}
       {customerId !== null ? (
         <>
-          <button
-            type="button"
-            className="justify-self-start underline"
-            onClick={() => setCustomerId(null)}
-          >
+          <button type="button" className="justify-self-start underline" onClick={closeCustomer}>
             ← Volver a la lista
           </button>
           <CustomerCard id={customerId} submit={op.submit} />
@@ -448,7 +474,7 @@ export function ReservationsPage() {
                 <button
                   type="button"
                   key={d.customer.id}
-                  onClick={() => setCustomerId(d.customer.id)}
+                  onClick={() => openCustomer(d.customer.id)}
                   className={card + ' flex items-baseline justify-between gap-3 text-left'}
                 >
                   <span>
@@ -471,7 +497,7 @@ export function ReservationsPage() {
                   <button
                     type="button"
                     className="justify-self-start text-sm underline"
-                    onClick={() => setCustomerId(r.customer.id)}
+                    onClick={() => openCustomer(r.customer.id)}
                   >
                     Ver ficha de {r.customer.name}
                   </button>

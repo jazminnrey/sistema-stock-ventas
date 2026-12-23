@@ -165,7 +165,7 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 | Hoja | Dónde se ve |
 | --- | --- |
 | DETALLE de cada mes | Ventas (por día) y Ventas por mes. Sus movimientos de efectivo, en Historial de caja |
-| CORDOBA | A prueba, pestaña "Lista vieja de Córdoba" |
+| CORDOBA | A prueba, junto con las prendas de la app, con el color de su estado |
 | CUENTAS y las hojas propias de una clienta | Cuentas y señas, en la ficha de cada clienta |
 | BASE DE DATOS | Stock. Ya se cargó con la HU-16; esta carga no lo toca |
 | CAJA_HOY y VENTA | Nada para cargar: son el resumen del día y el formulario vacío |
@@ -174,7 +174,7 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 - `GET /sales/legacy` (las dos), con los filtros de `GET /sales`. Página de `{ id, date, seller, kind, code, description, quantity, amount, collected, note, payments: [{ method, amount }] }`. `kind`: `SALE`, `ACCOUNT` (se llevó a cuenta, no cobra), `DEPOSIT`, `ACCOUNT_PAYMENT` o `EXCHANGE_DIFFERENCE`. `method: null` = la planilla no dice con qué se pagó. No hay hora: `date` es aaaa-mm-dd.
 - `GET /sales/daily?month=aaaa-mm` (solo la jefa): `{ month, days: [{ date, total, salesCount, legacyGarments }] }`, del día más nuevo al más viejo.
 - `GET /sales/summary` y cada mes de `GET /sales/monthly` suman `legacy: { garments, collected, unknownMethod }` y `oldDebts: { count, collected }`. **Los dos ya están dentro del total.** `oldDebts` son los pagos hechos en la app de deudas que vinieron de la planilla: antes entraban en caja y no sumaban en las ventas.
-- `GET /legacy-trials?status&q&page&pageSize` (las dos): lista vieja de Córdoba y `counts` por estado. `status`: `ON_TRIAL`, `PAID`, `RETURNED`, `ACCOUNT`, `EXCHANGE` o `UNCLEAR`. No suma plata: lo que se pagó ya está en DETALLE.
+- `GET /legacy-trials?status&origin&q&page&pageSize` (las dos): lista vieja de Córdoba y `counts` por estado. `status`: `ON_TRIAL`, `PAID`, `RETURNED`, `ACCOUNT`, `EXCHANGE` o `UNCLEAR`. `origin`: `CORDOBA` o `STORE` (empleadas; la hoja no lo dice, se reconoce porque la clienta es una de las que anotan). No suma plata: lo que se pagó ya está en DETALLE.
 - `GET /cash/history` suma `legacy: [{ id, seller, description, amount }]`, con `amount` negativo si salió plata. No es parte de ningún turno ni cambia el efectivo. Mismos permisos: la empleada, solo hoy.
 
 **Carga (script, desde la PC de Jazmin)**
@@ -191,5 +191,6 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 19. El 23/12 suma las dos partes: la mañana está en la planilla y la tarde, en la app.
 20. La fecha de cada venta es la del título del día en DETALLE, porque la columna FECHA tiene errores.
 21. Las hojas no se copian enteras: cada una va a su apartado. HISTORIAL, NOTIFICACIONES_STOCK y las hojas sueltas quedan afuera.
-22. Las 17 prendas de Córdoba que siguen a prueba no apartan stock: se ven en la lista vieja. Si alguna se define después, se carga en la app.
+22. Las 17 prendas de Córdoba que siguen a prueba no apartan stock: se ven en A prueba como «De la planilla». Si alguna se define después, se carga en la app.
 23. "Exportar ventas" baja solo las ventas de la app.
+24. "Volver" deja la pantalla anterior como estaba: solapa, búsqueda, mes o día (guardados en la URL) y altura.

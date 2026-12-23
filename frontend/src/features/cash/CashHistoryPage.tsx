@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatTime, money, todayInArgentina } from '@/shared/lib/format'
@@ -152,7 +151,11 @@ function FromSheet({ movements }: { movements: LegacyMovement[] }) {
 export function CashHistoryPage() {
   const owner = useSession().user?.role === 'OWNER'
   const today = todayInArgentina()
-  const [date, setDate] = useState(today)
+  // `?dia=` en la URL: así «Volver» desde una venta deja el mismo día. La empleada ve solo hoy.
+  const [params, setParams] = useSearchParams()
+  const day = params.get('dia') ?? ''
+  const date = owner && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : today
+  const setDate = (next: string) => setParams({ dia: next }, { replace: true })
   const history = useCashHistory(date)
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-4 text-brand-ink">

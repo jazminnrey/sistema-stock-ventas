@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDay, money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -67,8 +66,14 @@ export function MonthlySalesPage() {
   const today = todayInArgentina()
   const thisYear = Number(today.slice(0, 4))
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => thisYear - i)
-  const [year, setYear] = useState(thisYear)
-  const [month, setMonth] = useState(() => defaultMonth(thisYear, today))
+  // `?mes=aaaa-mm` en la URL: así «Volver» desde un día deja el mismo mes.
+  const [params, setParams] = useSearchParams()
+  const [, y, m] = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(params.get('mes') ?? '') ?? []
+  const year = years.includes(Number(y)) ? Number(y) : thisYear
+  const month = year === Number(y) ? Number(m) - 1 : defaultMonth(thisYear, today)
+  const choose = (nextYear: number, nextMonth: number) =>
+    setParams({ mes: `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}` }, { replace: true })
+  const setMonth = (next: number) => choose(year, next)
   const data = useMonthlySales(year)
   const months = data.data?.months
   const selected = months?.[month]
@@ -90,8 +95,7 @@ export function MonthlySalesPage() {
               value={year}
               onChange={(e) => {
                 const next = Number(e.target.value)
-                setYear(next)
-                setMonth(defaultMonth(next, today))
+                choose(next, defaultMonth(next, today))
               }}
               className={field}
             >

@@ -17,16 +17,27 @@ export interface LegacyTrial {
   observation: string
   status: LegacyTrialStatus
 }
+/** Una clienta de Córdoba o una empleada. */
+export type TrialOrigin = 'CORDOBA' | 'STORE'
 type TrialPage = Page<LegacyTrial> & { counts: Record<LegacyTrialStatus, number> }
 
 /** GET /legacy-trials (HU-31): hoja CORDOBA de antes de la app, la más nueva primero. Solo lectura. */
-export function useLegacyTrials(status: LegacyTrialStatus | '', q: string) {
+export function useLegacyTrials(
+  status: LegacyTrialStatus | '',
+  origin: TrialOrigin | '',
+  q: string,
+) {
   return useInfiniteQuery({
-    queryKey: ['legacy-trials', status, q],
+    queryKey: ['legacy-trials', status, origin, q],
     queryFn: async ({ pageParam }) =>
       (
         await api.get<TrialPage>('/legacy-trials', {
-          params: { status: status || undefined, q: q || undefined, page: pageParam },
+          params: {
+            status: status || undefined,
+            origin: origin || undefined,
+            q: q || undefined,
+            page: pageParam,
+          },
         })
       ).data,
     initialPageParam: 1,

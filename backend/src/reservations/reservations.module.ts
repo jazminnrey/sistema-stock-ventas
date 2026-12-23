@@ -1,6 +1,7 @@
 import {
   Get,
   Post,
+  Patch,
   Controller,
   Body,
   Module,
@@ -17,6 +18,7 @@ import {
   CancelDto,
   PaymentDto,
   BookingDto,
+  UpdateCustomerDto,
 } from './reservations.dto.js';
 import {
   ReservationsService,
@@ -33,6 +35,25 @@ class ReservationsController {
   }
   @Get('customers') customers(@Query('q') q?: string) {
     return this.service.customers(typeof q === 'string' ? q : '');
+  }
+  @Get('debtors') debtors() {
+    return this.service.debtors();
+  }
+  @Get('customers/:id') detail(@Param('id', ParseIdPipe) id: number) {
+    return this.service.customerDetail(id);
+  }
+  @Patch('customers/:id') update(
+    @Param('id', ParseIdPipe) id: number,
+    @Body() d: UpdateCustomerDto,
+  ) {
+    return this.service.updateCustomer(id, d);
+  }
+  @Post('customers/:id/payments') payDebt(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() d: PaymentDto,
+  ) {
+    return this.service.payDebt(u, id, d);
   }
   @Post('customers') customer(
     @CurrentUser() u: AuthUser,

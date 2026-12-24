@@ -15,7 +15,7 @@ import {
   toDateColumn,
 } from '../closed-days/business-days.js';
 import { ApiException, validationError } from '../common/api-exception.js';
-import { todayInArgentina } from '../common/date-range.js';
+import { dayRange, todayInArgentina } from '../common/date-range.js';
 import { formatPesos } from '../common/money.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MAX_AMOUNT } from '../products/dto/create-product.dto.js';
@@ -40,6 +40,7 @@ import type {
 import type {
   CandidatesQuery,
   ListExchangesQuery,
+  ListStoreCreditsQuery,
 } from './dto/list-exchanges.query.js';
 import {
   type CandidateView,
@@ -75,21 +76,57 @@ const notAllowed = () =>
 const hasDuplicates = (ids: (number | undefined)[]) =>
   new Set(ids).size !== ids.length;
 
+/** Las palabras de una búsqueda, sin mayúsculas ni tildes: "Maria" encuentra a "María". */
+const words = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+
 /** Cambios, devoluciones y saldos a favor (HU-26, RF-42, RF-43, RF-48; contrato S5). */
 @Injectable()
 export class ExchangesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Cada palabra tiene que estar en la prenda o en el nombre de la clienta (§3.2). */
+  private async matching(q: string): Promise<Prisma.SaleItemWhereInput[]> {
+    const typed = q.split(/\s+/).filter(Boolean);
+    if (typed.length === 0) return [];
+    const customers = await this.prisma.customer.findMany({
+      select: { id: true, name: true },
+    });
+    return typed.map((word) => {
+      const contains = {
+        contains: likeText(word),
+        mode: 'insensitive' as const,
+      };
+      const [plain = ''] = words(word);
+      const ids = customers
+        .filter((c) => plain && words(c.name).join(' ').includes(plain))
+        .map((c) => c.id);
+      return {
+        OR: [
+          { variant: { color: contains } },
+          { variant: { product: { name: contains } } },
+          { variant: { product: { code: contains } } },
+          { sale: { reservation: { customerId: { in: ids } } } },
+        ],
+      };
+    });
+  }
+
   /** GET /exchanges/candidates (§3.2): también las que no tienen cambio, con el motivo. */
   async candidates(query: CandidatesQuery): Promise<Page<CandidateView>> {
     const { page, pageSize } = query;
     const where: Prisma.SaleItemWhereInput = {
-      sale: { status: SaleStatus.COMPLETED, channel: SaleChannel.STORE },
-      variant: {
-        product: {
-          code: { equals: likeText(query.code), mode: 'insensitive' },
-        },
+      sale: {
+        status: SaleStatus.COMPLETED,
+        channel: SaleChannel.STORE,
+        ...(query.date && { createdAt: dayRange(query.date, query.date) }),
       },
+      AND: await this.matching(query.q ?? ''),
     };
     const [total, rows, closed] = await Promise.all([
       this.prisma.saleItem.count({ where }),
@@ -101,7 +138,12 @@ export class ExchangesService {
           quantity: true,
           unitPrice: true,
           priceKind: true,
-          sale: { select: { createdAt: true } },
+          sale: {
+            select: {
+              createdAt: true,
+              reservation: { select: { customer: { select: { name: true } } } },
+            },
+          },
           variant: { select: VARIANT_SELECT },
           exchangeReturns: { select: { quantity: true } },
         },
@@ -125,6 +167,7 @@ export class ExchangesService {
         saleId: row.saleId,
         saleItemId: row.id,
         createdAt: row.sale.createdAt.toISOString(),
+        customerName: row.sale.reservation?.customer.name ?? null,
         variant: row.variant,
         quantity: row.quantity,
         remainingQuantity: remaining,
@@ -250,7 +293,38 @@ export class ExchangesService {
     return { items: rows.map(toExchangeView), total, page, pageSize };
   }
 
-  /** GET /store-credits/:id (§3.6): por el número del papel. */
+  /** GET /store-credits (§3.6): por el nombre de la clienta, el más nuevo primero. */
+  async storeCredits(
+    query: ListStoreCreditsQuery,
+    actor: AuthUser,
+  ): Promise<Page<StoreCreditView>> {
+    const { page, pageSize } = query;
+    const wanted = words(query.q);
+    const all = await this.prisma.storeCredit.findMany({
+      select: { id: true, holderName: true },
+      orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
+    });
+    const ids = all
+      .filter((c) => {
+        const name = words(c.holderName).join(' ');
+        return wanted.every((w) => name.includes(w));
+      })
+      .map((c) => c.id);
+    const rows = await this.prisma.storeCredit.findMany({
+      where: { id: { in: ids.slice((page - 1) * pageSize, page * pageSize) } },
+      include: { issuedBy: { select: { id: true, name: true } } },
+      orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
+    });
+    const today = todayInArgentina();
+    return {
+      items: rows.map((row) => toStoreCreditView(row, actor.role, today)),
+      total: ids.length,
+      page,
+      pageSize,
+    };
+  }
+
+  /** GET /store-credits/:id (§3.6): el enlace del detalle de un cambio. */
   async storeCredit(id: number, actor: AuthUser): Promise<StoreCreditView> {
     const row = await this.prisma.storeCredit.findUnique({
       where: { id },

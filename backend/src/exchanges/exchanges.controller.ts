@@ -19,6 +19,7 @@ import {
 import {
   CandidatesQuery,
   ListExchangesQuery,
+  ListStoreCreditsQuery,
 } from './dto/list-exchanges.query.js';
 import { ExchangesService } from './exchanges.service.js';
 
@@ -61,6 +62,11 @@ export class ExchangesController {
 @Controller('store-credits')
 export class StoreCreditsController {
   constructor(private readonly exchanges: ExchangesService) {}
+
+  @Get()
+  list(@Query() query: ListStoreCreditsQuery, @CurrentUser() user: AuthUser) {
+    return this.exchanges.storeCredits(query, user);
+  }
 
   @Get(':id')
   get(@Param('id', ParseIdPipe) id: number, @CurrentUser() user: AuthUser) {

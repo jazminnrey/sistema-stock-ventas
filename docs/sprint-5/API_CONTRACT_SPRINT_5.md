@@ -24,12 +24,12 @@ Prefijo `/api`, todos con sesión.
 | GET | `/closed-days?year=` | Jefa | §3.1 |
 | POST | `/closed-days` | Jefa | §3.1 |
 | DELETE | `/closed-days/:date` | Jefa | §3.1 |
-| GET | `/exchanges/candidates?code=` | Todas | §3.2 |
+| GET | `/exchanges/candidates?q=&date=` | Todas | §3.2 |
 | POST | `/exchanges/preview` | Todas | §3.3 |
 | POST | `/exchanges` | Todas | §3.4 |
 | GET | `/exchanges/:id` | Todas | §3.5 |
 | GET | `/exchanges?unlinked=` | Jefa | §3.5 |
-| GET | `/store-credits/:id` | Todas (el teléfono, solo la jefa) | §3.6 |
+| GET | `/store-credits?q=`, `/store-credits/:id` | Todas (el teléfono, solo la jefa) | §3.6 |
 | POST | `/sales` (cambia: guarda cómo se cobró cada línea) | Todas | §3.7 |
 | POST | `/sales/:id/void` (cambia: no anula una venta con cambios) | Jefa | §3.7 |
 | GET | `/sales/:id`, `/sales/summary`, `/sales/monthly`, `/stock-movements` (cambian) | Como hoy | §3.7 |
@@ -55,6 +55,7 @@ type CandidateStatus =
 
 interface Candidate {
   saleId: number; saleItemId: number; createdAt: string;
+  customerName: string | null; // solo en compras a cuenta o con seña
   variant: ExchangeVariant;
   quantity: number;            // vendidas
   remainingQuantity: number;   // las que todavía se pueden cambiar
@@ -144,10 +145,12 @@ ventas ya hechas; los saldos ya emitidos conservan el vencimiento que dice el pa
 
 ### 3.2 `GET /exchanges/candidates` (todas)
 
-`code` obligatorio: el código de la etiqueta, exacto, sin importar mayúsculas ni espacios en los bordes. `page` desde 1,
+`q` opcional, hasta 80 caracteres: cada palabra tiene que estar en la prenda (nombre, color o código) o en el nombre de la
+clienta, sin importar mayúsculas (en la clienta, tampoco tildes). `date` opcional (aaaa-mm-dd): el día de la compra. Sin
+ninguno, las últimas compras. Una venta común no guarda clienta: solo la tienen las que salieron de una cuenta o una seña. `page` desde 1,
 `pageSize` de 1 a 100 (por defecto 20), con los mensajes del Sprint 4.
 
-**200** `Page<Candidate>`: las líneas de ventas del local, no anuladas, que llevaron esa prenda; la más nueva primero. Trae
+**200** `Page<Candidate>`: las líneas de ventas del local, no anuladas, que cumplen la búsqueda; la más nueva primero. Trae
 también las que no se pueden cambiar, con su `status`, para poder explicarle a la clienta por qué. Si varios motivos se
 cumplen, gana el primero de: `EXCHANGED`, `EXCLUDED`, `EXPIRED`, `UNKNOWN`. Sin resultados, página vacía.
 
@@ -210,10 +213,13 @@ Cuerpo `CreateExchangeInput`. **201** `Exchange`. Repite los controles de §3.3 
 - `GET /exchanges?unlinked=true` (jefa): **200** `Page<Exchange>`, los cambios sin venta identificada, el más nuevo primero, para que
   los revise. `unlinked` es opcional; sin él trae todos. `page` y `pageSize` como en §3.2.
 
-### 3.6 `GET /store-credits/:id` (todas)
+### 3.6 Saldos a favor (todas)
 
-**200** `StoreCredit` o 404 `STORE_CREDIT_NOT_FOUND`. Se busca solo por el número del papel: no hay búsqueda por nombre ni por
-teléfono. `availableAmount` es 0 si venció.
+- `GET /store-credits?q=`: **200** `Page<StoreCredit>`, los que tienen todas las palabras de `q` en el nombre de la clienta, sin
+  importar mayúsculas ni tildes; el más nuevo primero. `q` obligatorio: 400 "Escribí el nombre de la clienta".
+- `GET /store-credits/:id`: **200** `StoreCredit` o 404 `STORE_CREDIT_NOT_FOUND`. Lo usa el enlace del detalle de un cambio.
+
+`availableAmount` es 0 si venció. El teléfono le llega solo a la jefa.
 
 ### 3.7 Lo que cambia en lo que ya existe
 
@@ -328,7 +334,7 @@ Respondidas por jazmin el 22/12/2026:
 | 2 | Misma prenda en otro talle, con aumento | No se cobra la diferencia. *Propuesta: si bajó, tampoco queda saldo* |
 | 3 | Ofertas "solo contado" y precio por cantidad | No tienen cambio, igual que las promociones |
 | 4 | Compra en día cerrado | El día 1 es el primer día hábil siguiente |
-| 5 | Saldo | El día de emisión es el día 1; usar una parte no lo extiende; se busca por el número del papel |
+| 5 | Saldo | El día de emisión es el día 1; usar una parte no lo extiende; se busca por el nombre de la clienta. *Reemplaza "por el número del papel" (pedido de jazmin, 24/12)* |
 | 6 | Anular o corregir un cambio | "No va a pasar": no se programa y una venta con cambios no se anula. *Reemplaza C12 y CA-26.11* |
 | 7 | Feriados | Los carga la jefa en Configuración |
 | 8 | Promociones | Se guarda desde ahora cómo se cobró cada línea. En ventas anteriores se avisa que no se sabe y decide la empleada |
@@ -338,7 +344,7 @@ Respondidas por jazmin el 22/12/2026:
 | 12 | Entrega | En partes, cada una con su PR |
 
 Propuestas técnicas que se aprueban con este contrato: `requestId` para los reintentos, largo de nombre y teléfono, teléfono visible
-solo para la jefa, buscar el saldo solo por número y todos los mensajes nuevos.
+solo para la jefa y todos los mensajes nuevos.
 
 **Lo que la app no puede controlar:** el estado de la prenda devuelta y si una prenda ya vino de otro cambio cuando no hay venta
 identificada. Lo mira la empleada.

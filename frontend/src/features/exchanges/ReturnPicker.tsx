@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { apiErrorMessage } from '@/shared/api/client'
-import { formatDateTime, money } from '@/shared/lib/format'
+import { formatDateTime, money, todayInArgentina } from '@/shared/lib/format'
 import { alertClass, field, secondaryButton } from '@/shared/lib/styles'
 import { cn } from '@/shared/lib/utils'
 import { useCandidates } from './api'
@@ -19,13 +19,20 @@ interface Props {
 }
 
 /**
- * Buscar la compra por el código de la etiqueta y elegir qué devuelve (CA-26.1; contrato S5 §3.2). Las que no
+ * Buscar la compra por prenda, clienta o día (sin buscar, las últimas) y elegir qué devuelve (CA-26.1; contrato S5 §3.2). Las que no
  * tienen cambio también se ven, con el motivo, para explicárselo a la clienta. Un cambio es de una sola venta.
  */
 export function ReturnPicker({ lines, onChange }: Props) {
   const [text, setText] = useState('')
-  const [code, setCode] = useState('')
-  const results = useCandidates(code)
+  const [q, setQ] = useState('')
+  const [date, setDate] = useState('')
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(text.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [text])
+
+  const results = useCandidates(q, date)
   const items = results.data?.pages.flatMap((p) => p.items) ?? []
   const saleId = lines[0]?.candidate.saleId
 
@@ -54,102 +61,118 @@ export function ReturnPicker({ lines, onChange }: Props) {
         </ul>
       )}
 
-      <form
-        className="flex flex-wrap items-end gap-2.5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setCode(text.trim())
-        }}
-      >
-        <label className="flex flex-[2_1_180px] flex-col gap-1">
-          <span className="text-sm font-semibold text-brand-ink">Código de la etiqueta</span>
+      <div className="flex flex-wrap gap-2.5">
+        <label className="flex flex-[2_1_200px] flex-col gap-1">
+          <span className="text-sm font-semibold text-brand-ink">Prenda o clienta</span>
           <input
             type="search"
             autoComplete="off"
+            maxLength={80}
+            placeholder="Ej.: remera negra"
             value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              setCode('')
-            }}
+            onChange={(e) => setText(e.target.value)}
             className={field}
           />
         </label>
-        <button type="submit" disabled={text.trim() === ''} className={secondaryButton}>
-          Buscar
-        </button>
-      </form>
+        <label className="flex flex-[1_1_150px] flex-col gap-1">
+          <span className="text-sm font-semibold text-brand-ink">Día de la compra</span>
+          <input
+            type="date"
+            max={todayInArgentina()}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={field}
+          />
+        </label>
+      </div>
+      <p className="text-sm text-muted">
+        {q === '' && date === ''
+          ? 'Estas son las últimas ventas. Escribí qué compró o elegí el día para achicar la lista.'
+          : 'La clienta figura solo en las compras a cuenta o con seña.'}
+      </p>
 
-      {code !== '' && (
-        <div aria-live="polite" className="flex flex-col gap-3">
-          {results.isPending && <p className="text-sm text-muted">Buscando…</p>}
-          {results.isError && (
-            <p role="alert" className={alertClass}>
-              {apiErrorMessage(results.error)}
+      <div aria-live="polite" className="flex flex-col gap-3">
+        {results.isPending && <p className="text-sm text-muted">Buscando…</p>}
+        {results.isError && (
+          <p role="alert" className={alertClass}>
+            {apiErrorMessage(results.error)}
+          </p>
+        )}
+        {results.data &&
+          (items.length === 0 ? (
+            <p className="text-sm text-muted">
+              {q === '' && date === ''
+                ? 'Todavía no hay ventas del local.'
+                : 'No hay ventas del local con esa búsqueda.'}
             </p>
-          )}
-          {results.data &&
-            (items.length === 0 ? (
-              <p className="text-sm text-muted">No hay ventas del local con ese código.</p>
-            ) : (
-              <ul className="divide-y divide-brand-line/60 overflow-hidden rounded-xl border border-brand-line">
-                {items.map((c) => {
-                  const reason = blocked(c)
-                  return (
-                    <li
-                      key={c.saleItemId}
-                      className="flex items-center justify-between gap-3 bg-white/80 px-3.5 py-2.5"
-                    >
-                      <div>
-                        <p className="font-semibold text-brand-ink">
-                          {formatDateTime(c.createdAt)} · {variantText(c.variant)}
-                        </p>
-                        <p className="text-sm text-muted">
-                          {c.variant.product.name} · Llevó {c.quantity}
-                          {c.remainingQuantity > 0 &&
-                            c.remainingQuantity < c.quantity &&
-                            ` (${c.remainingQuantity} sin cambiar)`}{' '}
-                          · {money(c.unitPrice)} c/u
-                        </p>
-                        <p
-                          className={cn(
-                            'text-sm',
-                            reason ? 'font-semibold text-[#8a2f1f]' : 'text-brand-ink',
-                          )}
-                        >
-                          {reason ?? candidateText(c)}
-                        </p>
-                      </div>
-                      {!reason && (
-                        <button
-                          type="button"
-                          aria-label={`Elegir ${c.variant.product.name}, ${variantText(c.variant)}, del ${formatDateTime(c.createdAt)}`}
-                          onClick={() => {
-                            onChange([...lines, { candidate: c, quantity: 1 }])
-                            setText('')
-                            setCode('')
-                          }}
-                          className={cn(secondaryButton, 'shrink-0')}
-                        >
-                          Elegir
-                        </button>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            ))}
-          {results.hasNextPage && (
-            <button
-              type="button"
-              onClick={() => void results.fetchNextPage()}
-              disabled={results.isFetchingNextPage}
-              className={secondaryButton}
+          ) : (
+            <ul
+              className={cn(
+                'divide-y divide-brand-line/60 overflow-hidden rounded-xl border border-brand-line',
+                results.isPlaceholderData && 'opacity-60',
+              )}
             >
-              {results.isFetchingNextPage ? 'Cargando…' : 'Ver más'}
-            </button>
-          )}
-        </div>
-      )}
+              {items.map((c) => {
+                const reason = blocked(c)
+                return (
+                  <li
+                    key={c.saleItemId}
+                    className="flex items-center justify-between gap-3 bg-white/80 px-3.5 py-2.5"
+                  >
+                    <div>
+                      <p className="font-semibold text-brand-ink">
+                        {c.variant.product.name} · {variantText(c.variant)}
+                      </p>
+                      <p className="text-sm text-muted">
+                        {formatDateTime(c.createdAt)} ·{' '}
+                        <span className="whitespace-nowrap">{c.variant.product.code}</span>
+                      </p>
+                      <p className="text-sm text-muted">
+                        {c.customerName && `${c.customerName} · `}Llevó {c.quantity}
+                        {c.remainingQuantity > 0 &&
+                          c.remainingQuantity < c.quantity &&
+                          ` (${c.remainingQuantity} sin cambiar)`}{' '}
+                        · {money(c.unitPrice)} c/u
+                      </p>
+                      <p
+                        className={cn(
+                          'text-sm',
+                          reason ? 'font-semibold text-[#8a2f1f]' : 'text-brand-ink',
+                        )}
+                      >
+                        {reason ?? candidateText(c)}
+                      </p>
+                    </div>
+                    {!reason && (
+                      <button
+                        type="button"
+                        aria-label={`Elegir ${c.variant.product.name}, ${variantText(c.variant)}, del ${formatDateTime(c.createdAt)}`}
+                        onClick={() => {
+                          onChange([...lines, { candidate: c, quantity: 1 }])
+                          setText('')
+                          setQ('')
+                        }}
+                        className={cn(secondaryButton, 'shrink-0')}
+                      >
+                        Elegir
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          ))}
+        {results.hasNextPage && (
+          <button
+            type="button"
+            onClick={() => void results.fetchNextPage()}
+            disabled={results.isFetchingNextPage}
+            className={secondaryButton}
+          >
+            {results.isFetchingNextPage ? 'Cargando…' : 'Ver más'}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

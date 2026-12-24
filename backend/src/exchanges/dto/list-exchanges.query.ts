@@ -6,9 +6,10 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
-import { normalizeCode } from '../../products/dto/create-product.dto.js';
+import { IsDay } from '../../common/date-range.js';
 import { MAX_INT } from '../../products/dto/variant-input.dto.js';
 
 const toInt = ({ value }: { value: unknown }) =>
@@ -17,6 +18,11 @@ const toInt = ({ value }: { value: unknown }) =>
 const PAGE_MESSAGE = 'La página tiene que ser un entero desde 1';
 const PAGE_SIZE_MESSAGE =
   'El tamaño de página tiene que ser un entero de 1 a 100';
+
+const SEARCH_MESSAGE = 'La búsqueda puede tener hasta 80 caracteres';
+
+const trimmed = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 class PageQuery {
   @IsOptional()
@@ -36,10 +42,26 @@ class PageQuery {
 
 /** GET /exchanges/candidates (contrato S5 §3.2). */
 export class CandidatesQuery extends PageQuery {
-  @Transform(normalizeCode)
-  @IsString({ message: 'Escribí el código de la prenda' })
-  @IsNotEmpty({ message: 'Escribí el código de la prenda' })
-  code: string;
+  /** Palabras de la prenda (nombre, color o código) o de la clienta. Sin `q`: las últimas compras. */
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString({ message: SEARCH_MESSAGE })
+  @MaxLength(80, { message: SEARCH_MESSAGE })
+  q?: string;
+
+  /** Día de la compra, en hora de Argentina. */
+  @IsOptional()
+  @IsDay()
+  date?: string;
+}
+
+/** GET /store-credits (contrato S5 §3.6). */
+export class ListStoreCreditsQuery extends PageQuery {
+  @Transform(trimmed)
+  @IsString({ message: 'Escribí el nombre de la clienta' })
+  @IsNotEmpty({ message: 'Escribí el nombre de la clienta' })
+  @MaxLength(80, { message: SEARCH_MESSAGE })
+  q: string;
 }
 
 /** GET /exchanges (contrato S5 §3.5). */

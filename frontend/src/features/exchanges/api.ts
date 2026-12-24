@@ -21,19 +21,25 @@ import type {
 const nextPage = (last: Page<unknown>) =>
   last.page * last.pageSize < last.total ? last.page + 1 : undefined
 
-/** GET /exchanges/candidates (§3.2): las compras de una prenda, por el código de la etiqueta. */
-export function useCandidates(code: string) {
+/** GET /exchanges/candidates (§3.2): las compras, por prenda, clienta o día; sin nada, las últimas. */
+export function useCandidates(q: string, date: string) {
   return useInfiniteQuery({
-    queryKey: ['exchanges', 'candidates', code],
+    queryKey: ['exchanges', 'candidates', q, date],
     queryFn: async ({ pageParam }) =>
       (
         await api.get<Page<Candidate>>('/exchanges/candidates', {
-          params: { code, page: pageParam },
+          params: {
+            q: q || undefined,
+            date: date || undefined,
+            page: pageParam,
+            // Sin buscar, pocas: en el celular el resto del cambio queda más abajo.
+            pageSize: q || date ? 20 : 5,
+          },
         })
       ).data,
     initialPageParam: 1,
     getNextPageParam: nextPage,
-    enabled: code !== '',
+    placeholderData: keepPreviousData,
     retry: false,
   })
 }
@@ -92,7 +98,21 @@ export function useExchanges(unlinked: boolean) {
   })
 }
 
-/** GET /store-credits/:id (§3.6): por el número del papel. */
+/** GET /store-credits (§3.6): por el nombre de la clienta. */
+export function useStoreCredits(q: string) {
+  return useInfiniteQuery({
+    queryKey: ['exchanges', 'store-credits', q],
+    queryFn: async ({ pageParam }) =>
+      (await api.get<Page<StoreCredit>>('/store-credits', { params: { q, page: pageParam } })).data,
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
+    enabled: q !== '',
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
+/** GET /store-credits/:id (§3.6): el que abre el detalle de un cambio. */
 export function useStoreCredit(id: string) {
   return useQuery({
     queryKey: ['exchanges', 'store-credit', id],

@@ -14,6 +14,9 @@
 // Para dar marcha atrás, --quitar saca solo lo que entró con este comando (no hace falta volver a una copia de
 // la base, que perdería las ventas nuevas). Una cuenta importada que ya tuvo un movimiento en la app se queda.
 //
+// Con --solo "HOJA:FILA" entra nada más que esa cuenta, aunque la planilla ya esté cargada. Es para una que se había
+// dejado afuera y al final se debe. Con "HOJA:FILA=MONTO" se corrige lo que falta pagar.
+//
 // La planilla tiene datos reales: no se commitea ni se usa en las pruebas (usan una ficticia).
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -48,7 +51,15 @@ export interface ExcelOptions {
   merge: [string, string][];
   /** Clientas (nombre) o cuentas sueltas ("HOJA:FILA") que no se cargan. */
   skip: string[];
+  /** Si no está vacío, entran solo estas cuentas, y nada de ventas ni de Córdoba. */
+  only?: OnlyAccount[];
   apply: boolean;
+}
+/** Una cuenta de la planilla. `owed` corrige lo que falta pagar. */
+export interface OnlyAccount {
+  sheet: string;
+  row: number;
+  owed: number | null;
 }
 export interface ExcelReport {
   applied: boolean;
@@ -98,9 +109,21 @@ export async function runImportExcel(
   const book = readBook(options.file);
   const named = (test: (name: string) => boolean) =>
     book.filter((s) => test(plain(s.name)));
-  const sales = readSales(named((n) => n.startsWith('DETALLE')));
-  const trials = readTrials(named((n) => n === 'CORDOBA')[0]);
+  const only = options.only ?? [];
+  const partial = only.length > 0;
+  const sales: OldSales = partial
+    ? { sales: [], cashMovements: [], days: 0, mismatches: [], notices: [] }
+    : readSales(named((n) => n.startsWith('DETALLE')));
+  const trials = partial ? [] : readTrials(named((n) => n === 'CORDOBA')[0]);
   const read = readAccounts(named((n) => n === 'CUENTAS' || /^VANE /.test(n)));
+
+  if (partial) {
+    read.accounts = only.map((o) => pickAccount(read.accounts, o));
+    read.notices = read.notices.filter((n) =>
+      read.accounts.some((a) => a.sheet === n.sheet && a.row === n.row),
+    );
+    read.repeated = [];
+  }
 
   // Lo que la jefa pidió no cargar. Sus ventas y cobros de DETALLE entran igual: ya se cobraron.
   const leftOut: OldAccount[] = [];
@@ -145,8 +168,9 @@ export async function runImportExcel(
         select: { sheetRow: true, changedAt: true, reservationId: true },
       });
       if (
-        (await tx.legacySale.count()) > 0 ||
-        kept.some((t) => !t.changedAt && !t.reservationId)
+        !partial &&
+        ((await tx.legacySale.count()) > 0 ||
+          kept.some((t) => !t.changedAt && !t.reservationId))
       )
         throw new ImportError(
           'la planilla ya está cargada. Para cargar una más nueva, primero sacá la anterior con --quitar',
@@ -265,6 +289,30 @@ export async function runImportExcel(
     },
     { timeout: 120_000, maxWait: 20_000 },
   );
+}
+
+/** La cuenta de --solo, con lo que falta pagar corregido si se indicó. */
+function pickAccount(accounts: OldAccount[], only: OnlyAccount): OldAccount {
+  const place = `${only.sheet}:${only.row}`;
+  const found = accounts.find(
+    (a) => plain(a.sheet) === plain(only.sheet) && a.row === only.row,
+  );
+  if (!found)
+    throw new ImportError(`--solo: no hay ninguna cuenta en ${place}`);
+  if (only.owed === null) return found;
+  if (only.owed <= 0 || only.owed > found.total)
+    throw new ImportError(
+      `--solo: en ${place} lo que falta tiene que ser mayor que 0 y hasta ${pesos(found.total)}`,
+    );
+  return {
+    ...found,
+    paid: Math.round((found.total - only.owed) * 100) / 100,
+    settled: false,
+    // La historia de la planilla no se cambia: queda aclarado al lado.
+    history: [found.history, `Falta pagar ${pesos(only.owed)} (corregido)`]
+      .filter(Boolean)
+      .join('\n'),
+  };
 }
 
 /** Una prenda de CORDOBA que sigue a prueba, con la variante de la app a la que corresponde. */
@@ -564,6 +612,7 @@ export async function runRemoveExcel(
 
 export const USAGE = `Uso:
   npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa> [--unir "NOMBRE=NOMBRE"] [--sin "NOMBRE"] [--apply]
+  npm run db:import-excel -- --file <planilla.xlsx> --user <usuario de la jefa> --solo "HOJA:FILA[=LO QUE FALTA]" [--unir "NOMBRE=NOMBRE"] [--apply]
   npm run db:import-excel -- --quitar [--apply]`;
 
 export function readExcelArgs(
@@ -578,6 +627,7 @@ export function readExcelArgs(
         user: { type: 'string' },
         unir: { type: 'string', multiple: true },
         sin: { type: 'string', multiple: true },
+        solo: { type: 'string', multiple: true },
         quitar: { type: 'boolean' },
         apply: { type: 'boolean' },
       },
@@ -587,7 +637,7 @@ export function readExcelArgs(
   }
   const apply = values.apply ?? false;
   if (values.quitar) {
-    if (values.file || values.user || values.unir || values.sin)
+    if (values.file || values.user || values.unir || values.sin || values.solo)
       throw new ImportError('--quitar va solo, o con --apply');
     return { remove: true, apply };
   }
@@ -606,12 +656,26 @@ export function readExcelArgs(
     throw new ImportError(
       '--sin se escribe "NOMBRE", o "HOJA:FILA" para una sola cuenta',
     );
+  const only = (values.solo ?? []).map((target): OnlyAccount => {
+    const [, sheet, row, , owed] =
+      /^\s*(.+?):(\d+)\s*(=\s*(\d+(?:\.\d{1,2})?)\s*)?$/.exec(target) ?? [];
+    if (!sheet)
+      throw new ImportError(
+        '--solo se escribe "HOJA:FILA", o "HOJA:FILA=LO QUE FALTA" con el monto sin puntos de miles',
+      );
+    return { sheet, row: Number(row), owed: owed ? Number(owed) : null };
+  });
+  if (new Set(only.map((o) => `${plain(o.sheet)}:${o.row}`)).size < only.length)
+    throw new ImportError('--solo: hay una cuenta repetida');
+  if (only.length && skip.length)
+    throw new ImportError('--solo y --sin no van juntos');
   return {
     remove: false,
     file: values.file,
     user: values.user,
     merge,
     skip,
+    only,
     apply,
   };
 }

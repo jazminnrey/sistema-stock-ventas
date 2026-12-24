@@ -10,6 +10,7 @@ export type StockMovementType =
   | 'EXCHANGE_DELIVERY'
   | 'RESERVATION'
   | 'RESERVATION_RELEASE'
+  | 'OWNER_WITHDRAWAL'
 
 /** Contrato S3 §2. */
 export type SaleChannel = 'STORE' | 'CORDOBA'

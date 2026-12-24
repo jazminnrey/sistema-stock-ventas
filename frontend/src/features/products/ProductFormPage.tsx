@@ -15,6 +15,7 @@ import { PriceHistoryDialog } from './PriceHistoryDialog'
 import { ghostButton } from './styles'
 import { ProductForm } from './ProductForm'
 import { ProductVariants } from './ProductVariants'
+import { WithdrawDialog } from './WithdrawDialog'
 
 const pct = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 })
 
@@ -101,6 +102,7 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
   const setProduct = useSetProduct()
   const [confirming, setConfirming] = useState(false)
   const [showingHistory, setShowingHistory] = useState(false)
+  const [withdrawing, setWithdrawing] = useState(false)
   const queryClient = useQueryClient()
 
   const onActionError = (e: unknown) => onError(apiErrorMessage(e))
@@ -129,12 +131,36 @@ function ProductDetail({ product, notice, error, onNotice, onError, onActionStar
 
   return (
     <section className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">{product.name}</h1>
-        <p className="text-sm text-muted">
-          {product.code} · {product.category.name}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="page-title">{product.name}</h1>
+          <p className="text-sm text-muted">
+            {product.code} · {product.category.name}
+          </p>
+        </div>
+        {product.active && product.variants.some((v) => v.active && v.stock > 0) && (
+          <button
+            type="button"
+            className="min-h-11 rounded-full border border-brand-line bg-white/70 px-4.5 py-2 font-semibold text-brand-ink hover:bg-white/95"
+            onClick={() => {
+              onActionStart()
+              setWithdrawing(true)
+            }}
+          >
+            Me la llevo sin pagar
+          </button>
+        )}
       </div>
+      {withdrawing && (
+        <WithdrawDialog
+          product={product}
+          onDone={(message) => {
+            setWithdrawing(false)
+            onNotice(message)
+          }}
+          onClose={() => setWithdrawing(false)}
+        />
+      )}
 
       {notice && (
         <p

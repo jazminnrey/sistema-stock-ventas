@@ -217,6 +217,47 @@ describe('Movimientos de stock (HU-12)', () => {
       expect(await stockOf(v.mNegro)).toBe(0);
     });
 
+    it('retiro de la jefa: baja el stock, queda en el historial y no crea venta ni movimiento de caja', async () => {
+      const res = await move(owner, {
+        type: 'OWNER_WITHDRAWAL',
+        reason: 'Se la llevó sin pagar',
+        items: [{ variantId: v.mNegro, quantity: -1 }],
+      }).expect(201);
+      expect(res.body[0]).toMatchObject({
+        type: 'OWNER_WITHDRAWAL',
+        quantity: -1,
+        stockAfter: 1,
+        reason: 'Se la llevó sin pagar',
+        user: { id: ownerId, name: 'jefa' },
+        sale: null,
+      });
+      expect(await stockOf(v.mNegro)).toBe(1);
+      expect(await prisma.sale.count()).toBe(0);
+      expect(await prisma.cashMovement.count()).toBe(0);
+
+      const list = await history(owner, '?type=OWNER_WITHDRAWAL').expect(200);
+      expect(list.body.total).toBe(1);
+    });
+
+    it('retiro de más de lo que hay: 409 y no guarda nada', async () => {
+      const res = await move(owner, {
+        type: 'OWNER_WITHDRAWAL',
+        reason: 'x',
+        items: [{ variantId: v.mNegro, quantity: -3 }],
+      }).expect(409);
+      expect(res.body.code).toBe('INSUFFICIENT_STOCK');
+      await nothingChanged();
+    });
+
+    it('la empleada no puede hacer un retiro: 403', async () => {
+      await move(employee, {
+        type: 'OWNER_WITHDRAWAL',
+        reason: 'x',
+        items: [{ variantId: v.mNegro, quantity: -1 }],
+      }).expect(403);
+      await nothingChanged();
+    });
+
     it('ajuste que dejaría negativo: 409 y no guarda nada, tampoco la otra línea (CA-12.3)', async () => {
       const res = await move(owner, {
         type: 'ADJUSTMENT',
@@ -285,7 +326,7 @@ describe('Movimientos de stock (HU-12)', () => {
       [
         'tipo de venta',
         { type: 'SALE', reason: 'x', items: [{ variantId: 1, quantity: 1 }] },
-        'El movimiento tiene que ser un ingreso o un ajuste',
+        'El movimiento tiene que ser un ingreso, un ajuste o un retiro',
       ],
       [
         'ingreso negativo',
@@ -304,6 +345,15 @@ describe('Movimientos de stock (HU-12)', () => {
           items: [{ variantId: 1, quantity: 0 }],
         },
         'La cantidad del ajuste tiene que ser un entero de −999 a 999, distinto de 0',
+      ],
+      [
+        'retiro que suma',
+        {
+          type: 'OWNER_WITHDRAWAL',
+          reason: 'x',
+          items: [{ variantId: 1, quantity: 1 }],
+        },
+        'La cantidad del retiro tiene que ser un entero de −999 a −1',
       ],
       [
         'sin líneas',

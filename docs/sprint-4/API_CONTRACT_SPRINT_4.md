@@ -58,7 +58,7 @@ type SizeKind = 'LETTER' | 'NUMBER' | 'ONE_SIZE' | 'UNASSIGNED'                 
 
 // Lo que se pide para cargar un ingreso o un ajuste (§3.1)
 interface StockMovementInput {
-  type: 'RESTOCK' | 'ADJUSTMENT'
+  type: 'RESTOCK' | 'ADJUSTMENT' | 'OWNER_WITHDRAWAL'
   reason: string
   items: { variantId: number; quantity: number }[]
 }
@@ -133,10 +133,10 @@ la jefa (RF-19).
 
 | Campo | Tipo | Reglas |
 |---|---|---|
-| `type` | `'RESTOCK' \| 'ADJUSTMENT'` | obligatorio. `RESTOCK` = ingreso de mercadería; `ADJUSTMENT` = ajuste por conteo o falla |
+| `type` | `'RESTOCK' \| 'ADJUSTMENT' \| 'OWNER_WITHDRAWAL'` | obligatorio. `RESTOCK` = ingreso de mercadería; `ADJUSTMENT` = ajuste por conteo o falla; `OWNER_WITHDRAWAL` = la jefa se la lleva sin pagar (24/12/2026): baja el stock, no es venta ni pasa por la caja |
 | `reason` | string | obligatorio, de 1 a 200, sin espacios en los bordes (RF-13, §8 #2) |
 | `items` | `{ variantId; quantity }[]` | obligatorio, de 1 a 50 líneas, sin repetir `variantId` |
-| `items[].quantity` | number | entero. Con `RESTOCK`, de 1 a 999. Con `ADJUSTMENT`, de −999 a 999 y distinto de 0 (§8 #3) |
+| `items[].quantity` | number | entero. Con `RESTOCK`, de 1 a 999. Con `ADJUSTMENT`, de −999 a 999 y distinto de 0 (§8 #3). Con `OWNER_WITHDRAWAL`, de −999 a −1 |
 
 **Reglas, en este orden:**
 

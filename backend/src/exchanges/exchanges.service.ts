@@ -33,6 +33,7 @@ import {
   sum,
 } from '../sales/pricing.js';
 import type { Page } from '../sales/sales.service.js';
+import { unspent, VALID_USES } from '../sales/store-credit.js';
 import type {
   CreateExchangeDto,
   ExchangeInputDto,
@@ -50,6 +51,7 @@ import {
   type ExchangeVariantView,
   type ExchangeView,
   hasExchange,
+  STORE_CREDIT_INCLUDE,
   type StoreCreditView,
   toExchangeView,
   toStoreCreditView,
@@ -301,18 +303,27 @@ export class ExchangesService {
     const { page, pageSize } = query;
     const wanted = words(query.q);
     const all = await this.prisma.storeCredit.findMany({
-      select: { id: true, holderName: true },
+      where: query.usable
+        ? { expiresOn: { gte: toDateColumn(todayInArgentina()) } }
+        : {},
+      select: {
+        id: true,
+        holderName: true,
+        originalAmount: true,
+        uses: VALID_USES,
+      },
       orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
     });
     const ids = all
       .filter((c) => {
+        if (query.usable && unspent(c).lessThanOrEqualTo(0)) return false;
         const name = words(c.holderName).join(' ');
         return wanted.every((w) => name.includes(w));
       })
       .map((c) => c.id);
     const rows = await this.prisma.storeCredit.findMany({
       where: { id: { in: ids.slice((page - 1) * pageSize, page * pageSize) } },
-      include: { issuedBy: { select: { id: true, name: true } } },
+      include: STORE_CREDIT_INCLUDE,
       orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
     });
     const today = todayInArgentina();
@@ -328,7 +339,7 @@ export class ExchangesService {
   async storeCredit(id: number, actor: AuthUser): Promise<StoreCreditView> {
     const row = await this.prisma.storeCredit.findUnique({
       where: { id },
-      include: { issuedBy: { select: { id: true, name: true } } },
+      include: STORE_CREDIT_INCLUDE,
     });
     if (!row) {
       throw new ApiException(

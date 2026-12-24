@@ -116,8 +116,10 @@ function RecordCard({
         )}
         {r.credit && (
           <p>
-            Saldo a favor #{r.credit.id} · {money(r.paid)} · vence el{' '}
-            {formatDay(r.credit.expiresOn)}
+            <Link to={'/cambios?saldo=' + r.credit.id} className="underline">
+              Saldo a favor #{r.credit.id}
+            </Link>{' '}
+            · de {money(r.paid)} · vence el {formatDay(r.credit.expiresOn)}
           </p>
         )}
         {r.kind === 'RESERVATION' && r.status !== 'CANCELLED' && !r.deliveredAt && (

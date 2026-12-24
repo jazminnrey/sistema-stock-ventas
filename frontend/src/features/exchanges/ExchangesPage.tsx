@@ -102,16 +102,36 @@ function CreditSearch() {
 
 function Credit({ credit: c }: { credit: StoreCredit }) {
   const expired = c.status === 'EXPIRED'
+  const uses = c.uses ?? []
   return (
     <div className="flex flex-col gap-1 border-t border-brand-line/70 pt-3 text-brand-ink">
       <p className="font-semibold">
         {c.holderName} · N.º {c.id}
       </p>
       {c.holderPhone && <p>Teléfono: {c.holderPhone}</p>}
-      <p className="text-xl font-bold">Disponible: {money(c.availableAmount)}</p>
-      <p className={cn(expired && 'font-semibold text-[#8a2f1f]')}>
-        {expired ? 'Venció' : 'Vence'} el {formatDay(c.expiresOn)}
+      <p className="text-xl font-bold">
+        {c.status === 'USED' ? 'Ya se usó todo' : `Disponible: ${money(c.availableAmount)}`}
       </p>
+      {c.status !== 'USED' && (
+        <p className={cn(expired && 'font-semibold text-[#8a2f1f]')}>
+          {expired ? 'Venció' : 'Vence'} el {formatDay(c.expiresOn)}
+        </p>
+      )}
+      {uses.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {uses.map((u) => (
+            <li key={u.saleId}>
+              Usó {money(u.amount)} en la{' '}
+              <Link to={`/ventas/${u.saleId}`} className={linkText}>
+                venta #{u.saleId}
+              </Link>{' '}
+              <span className="text-sm text-muted">
+                · {formatDateTime(u.createdAt)} · {u.seller.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="text-sm text-muted">
         Era de {money(c.originalAmount)}. Lo registró {c.issuedBy.name} el{' '}
         {formatDateTime(c.issuedAt)} ·{' '}
@@ -126,6 +146,11 @@ function Credit({ credit: c }: { credit: StoreCredit }) {
         )}
         .
       </p>
+      {c.status === 'AVAILABLE' && (
+        <Link to={`/ventas/nueva?saldo=${c.id}`} className={cn(primaryButton, 'mt-1 self-start')}>
+          Usar en una venta
+        </Link>
+      )}
     </div>
   )
 }

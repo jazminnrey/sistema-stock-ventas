@@ -3,8 +3,9 @@ import { BookingPanel } from '@/features/reservations/BookingPanel'
 import { useReservationsEnabled, type Kind } from '@/features/reservations/api'
 import type { CreateSaleBody } from './types'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
-import { money } from '@/shared/lib/format'
+import { formatDay, money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import {
   creditText,
@@ -17,6 +18,7 @@ import { fromApi, toApi, toCents } from '@/shared/lib/money-input'
 import { type PaymentRow, PaymentPicker } from '@/shared/components/PaymentPicker'
 import { type CartLine, ProductPicker } from '@/shared/components/ProductPicker'
 import { alertClass, card, field, optionClass, primaryButton } from '@/shared/lib/styles'
+import { StoreCreditPicker } from './StoreCreditPicker'
 import type { SaleChannel } from './types'
 
 /**
@@ -36,6 +38,12 @@ export function NewSalePage() {
   // RF-26: las ventas de Córdoba salen del mismo stock y se marcan (contrato S3 §3.2, §8 #13).
   const [channel, setChannel] = useState<SaleChannel>('STORE')
   const [notes, setNotes] = useState('')
+  // Saldo a favor (contrato S5 §7). Desde Cambios llega elegido en la dirección, con `?saldo=`.
+  const [params, setParams] = useSearchParams()
+  const linkedCredit = Number(params.get('saldo'))
+  const creditId = Number.isInteger(linkedCredit) && linkedCredit > 0 ? linkedCredit : null
+  const setCreditId = (id: number | null) =>
+    setParams(id === null ? {} : { saldo: String(id) }, { replace: true })
   const reservations = useReservationsEnabled()
   const [mode, setMode] = useState<'SALE' | Kind>('SALE')
   const [notice, setNotice] = useState<string | null>(null)
@@ -54,12 +62,16 @@ export function NewSalePage() {
       : creditCents !== null && creditCents > 0n
         ? { installments: credit.installments, creditAmount: toApi(creditCents) }
         : undefined
-  const preview = usePreview(items, isCredit ? 'CARD' : 'CASH', creditQuery)
+  const preview = usePreview(items, isCredit ? 'CARD' : 'CASH', creditQuery, creditId ?? undefined)
   const createSale = useCreateSale()
 
   // "Falta cobrar" (pago mixto): ayuda mientras se escribe, en centavos exactos. Lo que vale es lo que
   // responde el backend (excepción aprobada en HU-09).
-  const totalCents = preview.data ? fromApi(preview.data.total) : null
+  // Con saldo a favor, se cobra lo que el saldo no cubre.
+  const due = preview.data ? (preview.data.amountDue ?? preview.data.total) : null
+  const totalCents = due === null ? null : fromApi(due)
+  const usedCredit = creditId === null ? null : (preview.data?.storeCredit ?? null)
+  const covered = usedCredit !== null && due === 0
   const amounts = rows.map((row) => toCents(row.amount))
   const amountsOk = amounts.every((cents) => cents !== null && cents > 0n)
   const remaining =
@@ -68,7 +80,11 @@ export function NewSalePage() {
       : totalCents - amounts.reduce<bigint>((acc, cents) => acc + (cents ?? 0n), 0n)
 
   const ready =
-    cart.length > 0 && preview.isSuccess && !preview.isFetching && (!mixed || remaining === 0n)
+    cart.length > 0 &&
+    preview.isSuccess &&
+    !preview.isFetching &&
+    (creditId === null || usedCredit?.id === creditId) &&
+    (covered || !mixed || remaining === 0n)
 
   function add(line: CartLine) {
     setNotice(null)
@@ -88,17 +104,24 @@ export function NewSalePage() {
   }
 
   function confirm() {
-    if (!ready) return
+    if (!ready || due === null) return
     setNotice(null)
     setError(null)
-    const payments: SalePaymentInput[] = rows.map((row, i) => ({
-      method: row.method,
-      amount: mixed ? toApi(amounts[i]!) : preview.data.total,
-      ...(row.method === 'CREDIT' && { installments: row.installments }),
-    }))
+    const payments: SalePaymentInput[] = covered
+      ? []
+      : rows.map((row, i) => ({
+          method: row.method,
+          amount: mixed ? toApi(amounts[i]!) : due,
+          ...(row.method === 'CREDIT' && { installments: row.installments }),
+        }))
     send({
       items,
       payments,
+      // Con el identificador, un reintento no gasta el saldo dos veces.
+      ...(usedCredit && {
+        requestId: crypto.randomUUID(),
+        storeCredit: { id: usedCredit.id, amount: usedCredit.used },
+      }),
       ...(payments.some((p) => p.method === 'CASH') &&
         cash.data?.enabled && {
           requestId: crypto.randomUUID(),
@@ -108,11 +131,13 @@ export function NewSalePage() {
     })
   }
   function send(body: CreateSaleBody) {
+    const left = usedCredit?.remaining ?? 0
     createSale.mutate(body, {
       onSuccess: (sale) => {
         setRetry(null)
         const n = sale.items.reduce((acc, item) => acc + item.quantity, 0)
         setCart([])
+        setCreditId(null)
         // Queda el primer medio, como venía; los montos se vuelven a escribir en la próxima.
         setRows((current) => [{ ...current[0], amount: '' }])
         // Vuelve al local, para que la próxima del mostrador no quede como de Córdoba (decisión de jazmin).
@@ -121,7 +146,13 @@ export function NewSalePage() {
         setNotice(
           `${sale.channel === 'CORDOBA' ? 'Venta de Córdoba' : 'Venta'} registrada: ${money(sale.total)}. ${
             n > 1 ? `Se descontaron ${n} prendas` : 'Se descontó 1 prenda'
-          } del stock.`,
+          } del stock.${
+            !sale.storeCredit
+              ? ''
+              : left > 0
+                ? ` A ${sale.storeCredit.holderName} le quedan ${money(left)} a favor.`
+                : ` ${sale.storeCredit.holderName} ya usó todo su saldo a favor.`
+          }`,
         )
       },
       // Si otra vendió antes (INSUFFICIENT_STOCK) o cambió un precio, el stock y el preview se
@@ -136,6 +167,9 @@ export function NewSalePage() {
 
   // Con crédito y una prenda "solo contado", el aviso lo da el preview (CASH_ONLY_ITEM).
   const hasCashOnly = cart.some((line) => line.cashOnly)
+
+  // Un saldo que viene de una compra con crédito también lleva la venta a precio tarjeta (S5 §7.2).
+  const isCardPrice = isCredit || (usedCredit !== null && preview.data?.priceList === 'CARD')
 
   const priceOf = (variantId: number) =>
     mode === 'SALE' ? preview.data?.items.find((item) => item.variantId === variantId) : undefined
@@ -202,7 +236,11 @@ export function NewSalePage() {
                     key={value}
                     type="button"
                     aria-pressed={channel === value}
-                    onClick={() => setChannel(value)}
+                    onClick={() => {
+                      setChannel(value)
+                      // El saldo a favor se usa en el local (contrato S5 §7.1).
+                      if (value === 'CORDOBA' && creditId !== null) setCreditId(null)
+                    }}
                     className={optionClass(channel === value)}
                   >
                     {label}
@@ -254,12 +292,12 @@ export function NewSalePage() {
                           Talle {sizeAndColor(line.sizeLabel, line.color)}
                           {/* Con precios por cantidad, el total de la línea: el de cada una puede venir
                               redondeado. Con crédito va el precio tarjeta (S4 §3.11.2), no la promo (§8 #3). */}
-                          {line.hasQuantityPrices && !isCredit ? (
+                          {line.hasQuantityPrices && !isCardPrice ? (
                             price && ` · ${money(price.lineTotal)} en total`
                           ) : (
                             <>
                               {price && ` · ${money(price.unitPrice)} c/u`}
-                              {line.promo && !isCredit && mode === 'SALE' && ' (promo)'}
+                              {line.promo && !isCardPrice && mode === 'SALE' && ' (promo)'}
                             </>
                           )}
                         </p>
@@ -328,16 +366,29 @@ export function NewSalePage() {
             />
           ) : (
             <>
-              <PaymentPicker
-                rows={rows}
-                onChange={(next) => {
-                  setRows(next)
-                  setError(null)
-                }}
-                installmentAmount={preview.data?.installmentAmount ?? null}
-                totalCents={totalCents}
-                cashOnly={hasCashOnly}
-              />
+              {channel === 'STORE' && (
+                <StoreCreditPicker
+                  creditId={creditId}
+                  onChange={(id) => {
+                    setCreditId(id)
+                    setError(null)
+                  }}
+                />
+              )}
+              {covered ? (
+                <p className="text-brand-ink">El saldo cubre toda la compra: no hay que cobrar.</p>
+              ) : (
+                <PaymentPicker
+                  rows={rows}
+                  onChange={(next) => {
+                    setRows(next)
+                    setError(null)
+                  }}
+                  installmentAmount={preview.data?.installmentAmount ?? null}
+                  totalCents={totalCents}
+                  cashOnly={hasCashOnly}
+                />
+              )}
 
               <div
                 aria-live="polite"
@@ -353,14 +404,20 @@ export function NewSalePage() {
                   <p className="text-muted">Calculando…</p>
                 ) : (
                   <div className={cn('flex flex-col gap-1', preview.isFetching && 'opacity-60')}>
-                    {!mixed ? (
+                    {usedCredit && (
+                      <p className="flex justify-between gap-3 text-brand-ink">
+                        <span>Saldo a favor</span>
+                        <span className="whitespace-nowrap">{money(usedCredit.covered)}</span>
+                      </p>
+                    )}
+                    {covered ? null : !mixed ? (
                       <p className="flex justify-between gap-3 text-brand-ink">
                         <span>
                           {credit ? creditText(credit.installments) : METHOD_LABEL[rows[0].method]}
                         </span>
                         {/* Con crédito, al lado va el valor de cada cuota (lo calcula el backend, §8 #14). */}
                         <span className="whitespace-nowrap">
-                          {money(preview.data.installmentAmount ?? preview.data.total)}
+                          {money(preview.data.installmentAmount ?? due ?? 0)}
                         </span>
                       </p>
                     ) : remaining === null ? (
@@ -380,6 +437,16 @@ export function NewSalePage() {
                       <span>Total</span>
                       <span className="whitespace-nowrap">{money(preview.data.total)}</span>
                     </p>
+                    {usedCredit && (
+                      <p className="text-sm text-muted">
+                        {isCardPrice &&
+                          !isCredit &&
+                          'Va a precio tarjeta porque el saldo viene de una compra a ese precio. '}
+                        {usedCredit.remaining > 0
+                          ? `Le quedan ${money(usedCredit.remaining)} a favor hasta el ${formatDay(usedCredit.expiresOn)}.`
+                          : 'Usa todo su saldo a favor.'}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -398,7 +465,7 @@ export function NewSalePage() {
                   !ready ||
                   createSale.isPending ||
                   !!retry ||
-                  (rows.some((r) => r.method === 'CASH') && !cash.data)
+                  (!covered && rows.some((r) => r.method === 'CASH') && !cash.data)
                 }
                 className={cn(primaryButton, 'w-full')}
               >

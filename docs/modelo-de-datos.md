@@ -120,6 +120,8 @@ valor nuevo de un enum en la misma transacción que lo agrega.
 - **Reintentos:** `request_id` es único y `request_hash` distingue un reintento de otro pedido con el mismo id.
 - **`store_credits`:** el saldo a favor, uno por cambio como mucho. Su `id` es el número del papel y `expires_on` queda
   fijo al emitirlo. El teléfono de la clienta lo ve solo la jefa.
+- **`store_credit_uses`** (migración `usos_del_saldo`)**:** en qué venta se usó un saldo y cuánto se gastó, uno por venta como mucho. Lo
+  disponible es el importe original menos los usos de ventas sin anular: al anular la venta, el saldo vuelve solo.
 - **`closed_days`:** feriados con el local cerrado, para contar los 10 días hábiles. Se pueden borrar: no son historial.
 - **Movimientos:** `EXCHANGE_RETURN` (+) y `EXCHANGE_DELIVERY` (−), siempre con `exchange_id`; los demás tipos nunca lo llevan
   (CHECK `stock_movements_exchange`).

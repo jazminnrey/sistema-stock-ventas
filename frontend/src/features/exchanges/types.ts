@@ -101,5 +101,12 @@ export interface StoreCredit {
   issuedBy: { id: number; name: string }
   /** aaaa-mm-dd, inclusive. */
   expiresOn: string
-  status: 'AVAILABLE' | 'EXPIRED'
+  status: 'AVAILABLE' | 'EXPIRED' | 'USED'
+  /** Las ventas en las que se usó, sin las anuladas. Falta mientras se publica el backend nuevo. */
+  uses?: {
+    saleId: number
+    amount: number
+    createdAt: string
+    seller: { id: number; name: string }
+  }[]
 }

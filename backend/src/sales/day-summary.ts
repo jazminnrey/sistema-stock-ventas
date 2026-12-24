@@ -54,6 +54,8 @@ export interface DaySummaryView {
   exchanges: { count: number; collected: number };
   /** Descontado del sueldo (contrato S7): suma en `total` y va aparte, no en `byMethod`. */
   payroll: { count: number; amount: number };
+  /** Lo cubierto con saldo a favor (contrato S5 §7.3): ya se había cobrado, no suma en nada. */
+  storeCredit: { count: number; amount: number };
   /** Ventas y cobros de la planilla (HU-31), ya sumados en `total`. */
   legacy: LegacyTotals;
   /** Pagos de cuentas y señas importadas (HU-31), ya sumados en `total`. */
@@ -89,6 +91,8 @@ export function daySummary(
   const completed = sales.filter((s) => s.status === SaleStatus.COMPLETED);
   const voided = sales.filter((s) => s.status === SaleStatus.VOIDED);
 
+  const withCredit = completed.filter((s) => s.total.greaterThan(paidOf(s)));
+
   const byMethod = PAYMENT_METHODS.map((method) => {
     let amount = ZERO;
     let count = 0;
@@ -108,14 +112,14 @@ export function daySummary(
     const ofChannel = completed.filter((s) => s.channel === channel);
     return {
       channel,
-      amount: sumOf(ofChannel.map((s) => s.total)).toNumber(),
+      amount: sumOf(ofChannel.map(paidOf)).toNumber(),
       count: ofChannel.length,
     };
   });
 
   return {
     date,
-    // Suma de los pagos (§2): los de las ventas dan sus totales, porque al vender se exige (RF-24).
+    // Suma de los pagos (§2): los de las ventas dan sus totales (RF-24), menos lo cubierto con saldo a favor.
     total: sumOf(
       [...completed.flatMap((s) => s.payments), ...collected].map(
         (p) => p.amount,
@@ -136,6 +140,10 @@ export function daySummary(
       ...completed.map((s) => s.payments),
       ...oldDebts.map((p) => [p]),
     ]),
+    storeCredit: {
+      count: withCredit.length,
+      amount: sumOf(withCredit.map((s) => s.total.sub(paidOf(s)))).toNumber(),
+    },
     legacy: legacyTotals(legacy),
     oldDebts: {
       count: oldDebts.length,
@@ -176,6 +184,9 @@ export function payrollOf(
   }
   return { count, amount: amount.toNumber() };
 }
+
+/** Lo cobrado en una venta. */
+const paidOf = (sale: SummarySale) => sumOf(sale.payments.map((p) => p.amount));
 
 function sumOf(values: Prisma.Decimal[]): Prisma.Decimal {
   return values.reduce((acc, v) => acc.plus(v), ZERO);

@@ -36,7 +36,7 @@ export function SalePage() {
   }
 
   const s = sale.data
-  const mixed = s.payments.length > 1
+  const mixed = s.payments.length > 1 || (!!s.storeCredit && s.payments.length > 0)
   return (
     <section className="flex flex-col gap-5">
       <BackLink day={dayInArgentina(s.createdAt)} />
@@ -84,6 +84,20 @@ export function SalePage() {
         <h2 className="font-serif text-[19px] font-semibold text-brand-ink">Pago</h2>
         {/* Con varios medios, cada fila lleva su monto y la cuota va en el texto. */}
         <ul className="flex flex-col gap-1">
+          {s.storeCredit && (
+            <li className="flex justify-between gap-3 text-brand-ink">
+              <span>
+                <Link
+                  to={`/cambios?saldo=${s.storeCredit.id}`}
+                  className="font-semibold text-brand-dark underline underline-offset-2"
+                >
+                  Saldo a favor
+                </Link>{' '}
+                de {s.storeCredit.holderName}
+              </span>
+              <span className="whitespace-nowrap">{money(s.storeCredit.covered)}</span>
+            </li>
+          )}
           {s.payments.map((p) => (
             <li key={p.id} className="flex justify-between gap-3 text-brand-ink">
               <span>
@@ -139,6 +153,7 @@ export function SalePage() {
       )}
       {voiding && (
         <VoidSaleDialog
+          hasStoreCredit={!!s.storeCredit}
           hasCash={s.payments.some((p) => p.method === 'CASH')}
           saleId={s.id}
           onClose={() => setVoiding(false)}

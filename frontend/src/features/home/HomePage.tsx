@@ -12,9 +12,8 @@ import {
 import { Link } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { useDaySummary, useMonthlySales, useSales } from '@/features/sales/api'
-import type { SaleSummary } from '@/features/sales/types'
 import { useStock } from '@/features/stock/api'
-import { METHOD_LABEL } from '@/shared/lib/payments'
+import { methodsText } from '@/shared/lib/payments'
 import { formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { HealthStatus } from './HealthStatus'
 import { SpinningTag } from './SpinningTag'
@@ -45,7 +44,6 @@ function longDate() {
 }
 
 const garmentsText = (n: number) => (n === 1 ? '1 prenda' : `${n} prendas`)
-const methodsText = (s: SaleSummary) => s.methods.map((m) => METHOD_LABEL[m]).join(' + ')
 
 /**
  * Inicio (devolución 06 + dirección 08, aprobado por jazmin el 21/12/2026): la foto del local de fondo,
@@ -201,7 +199,7 @@ export function HomePage() {
                     {garmentsText(sale.itemCount)}
                     {sale.channel === 'CORDOBA' && ' · Córdoba'}
                     <small className="block text-[12.5px] text-muted">
-                      {methodsText(sale)}
+                      {methodsText(sale.methods, sale.usesStoreCredit)}
                       {isOwner && `, ${sale.seller.name}`}
                     </small>
                   </span>

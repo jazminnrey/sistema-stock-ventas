@@ -62,6 +62,14 @@ export class ListStoreCreditsQuery extends PageQuery {
   @IsNotEmpty({ message: 'Escribí el nombre de la clienta' })
   @MaxLength(80, { message: SEARCH_MESSAGE })
   q: string;
+
+  /** `true`: solo los que se pueden usar hoy (contrato S5 §7). */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean({ message: 'El filtro de saldos tiene que ser true o false' })
+  usable?: boolean;
 }
 
 /** GET /exchanges (contrato S5 §3.5). */

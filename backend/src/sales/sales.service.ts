@@ -26,9 +26,15 @@ import {
   type MonthlySalesQuery,
 } from './dto/monthly-sales.query.js';
 import type { VoidSaleDto } from './dto/void-sale.dto.js';
-import { insufficientStock, priceLines } from './price-lines.js';
+import {
+  checkStock,
+  insufficientStock,
+  loadLines,
+  priceLines,
+} from './price-lines.js';
 import {
   acceptsCashOnly,
+  cashOnlyError,
   installmentAmount,
   priceKinds,
   priceListFor,
@@ -43,6 +49,11 @@ import {
   toSaleSummaryView,
   toSaleView,
 } from './sale-view.js';
+import {
+  quoteWithCredit,
+  usableCredit,
+  type UsableCredit,
+} from './store-credit.js';
 import { daySummary, type DaySummaryView } from './day-summary.js';
 import {
   dailyTotals,
@@ -74,16 +85,20 @@ export class SalesService {
    * reglas de las líneas que la venta, sin bloquear: el stock puede cambiar hasta que se confirma.
    */
   async preview(dto: PreviewSaleDto): Promise<SalePreviewView> {
-    const lines = await priceLines(
+    const credit =
+      dto.storeCreditId === undefined
+        ? null
+        : await usableCredit(this.prisma, dto.storeCreditId);
+    const { priceList, lines, total, used, amountDue } = await quoteSale(
       this.prisma,
       dto.items,
       dto.priceList,
       dto.priceList === PriceList.CASH,
+      credit,
       false,
     );
-    const total = sum(lines.map((l) => l.lineTotal));
     return {
-      priceList: dto.priceList,
+      priceList,
       items: lines.map((l) => ({
         variantId: l.variant.id,
         product: {
@@ -99,11 +114,21 @@ export class SalesService {
         available: l.variant.stock,
       })),
       total: total.toNumber(),
+      amountDue: amountDue.toNumber(),
+      storeCredit: credit && {
+        id: credit.id,
+        holderName: credit.holderName,
+        expiresOn: credit.expiresOn,
+        available: credit.available.toNumber(),
+        covered: total.sub(amountDue).toNumber(),
+        used: used.toNumber(),
+        remaining: credit.available.sub(used).toNumber(),
+      },
       // En un pago mixto, la cuota es de lo que va con crédito (§8 #14).
       installmentAmount: dto.installments
         ? installmentAmount(
             dto.creditAmount === undefined
-              ? total
+              ? amountDue
               : new Prisma.Decimal(dto.creditAmount),
             dto.installments,
           ).toNumber()
@@ -133,24 +158,45 @@ export class SalesService {
         methods.some((m) => m !== 'TRANSFER')
       )
         throw invalidCash(['Córdoba se cobra por transferencia']);
+      if (dto.storeCredit && dto.channel === SaleChannel.CORDOBA)
+        throw invalidCash([
+          'El saldo a favor se usa en el local, no en una venta de Córdoba',
+        ]);
+      // El saldo se bloquea antes que la caja y las variantes, y se mira recién cuando no es un reintento.
+      const creditId = dto.storeCredit?.id;
+      if (creditId !== undefined) {
+        await tx.$queryRaw`SELECT id FROM store_credits WHERE id = ${creditId} FOR UPDATE`;
+      }
       return collect(tx, actor, dto, 'SALE', async () => {
-        const priceList = priceListFor(dto.payments);
-        const priced = await priceLines(
+        const {
+          priceList,
+          lines: priced,
+          total,
+          used,
+          amountDue,
+        } = await quoteSale(
           tx,
           dto.items,
-          priceList,
+          priceListFor(dto.payments),
           acceptsCashOnly(dto.payments),
+          creditId === undefined ? null : await usableCredit(tx, creditId),
           true,
         );
+        if (dto.storeCredit && !used.equals(dto.storeCredit.amount)) {
+          throw new ApiException(
+            HttpStatus.CONFLICT,
+            'STORE_CREDIT_CHANGED',
+            'Cambió el saldo a favor o el total. Revisalos y volvé a confirmar',
+          );
+        }
 
-        // 4. Pagos que suman exacto el total (RF-24).
-        const total = sum(priced.map((l) => l.lineTotal));
+        // 4. Pagos que suman exacto lo que no cubre el saldo (RF-24).
         const paid = sum(dto.payments.map((p) => new Prisma.Decimal(p.amount)));
-        if (!paid.equals(total)) {
+        if (!paid.equals(amountDue)) {
           throw new ApiException(
             HttpStatus.BAD_REQUEST,
             'PAYMENTS_TOTAL_MISMATCH',
-            `Los pagos tienen que sumar ${formatPesos(total)}`,
+            `Los pagos tienen que sumar ${formatPesos(amountDue)}`,
           );
         }
 
@@ -187,6 +233,11 @@ export class SalesService {
             reference: p.reference ?? null,
           })),
         });
+        if (creditId !== undefined) {
+          await tx.storeCreditUse.create({
+            data: { storeCreditId: creditId, saleId: sale.id, amount: used },
+          });
+        }
         for (const { variant, quantity } of priced) {
           // Condicional (stock sin carreras): con la fila bloqueada no debería fallar nunca.
           const { count } = await tx.productVariant.updateMany({
@@ -482,6 +533,43 @@ export class SalesService {
     }
     return toSaleView(sale);
   }
+}
+
+/** Las líneas con su precio y cuánto se cobra. Con saldo a favor, las cuentas de contrato S5 §7.2. */
+async function quoteSale(
+  db: Prisma.TransactionClient,
+  items: CreateSaleDto['items'],
+  paymentList: PriceList,
+  cashOnlyAllowed: boolean,
+  credit: UsableCredit | null,
+  lock: boolean,
+) {
+  if (!credit) {
+    const lines = await priceLines(
+      db,
+      items,
+      paymentList,
+      cashOnlyAllowed,
+      lock,
+    );
+    const total = sum(lines.map((l) => l.lineTotal));
+    return {
+      priceList: paymentList,
+      lines,
+      total,
+      used: new Prisma.Decimal(0),
+      amountDue: total,
+    };
+  }
+  const lines = await loadLines(db, items, lock);
+  const quote = quoteWithCredit(lines, credit, paymentList);
+  // "Solo contado" solo importa si queda algo para cobrar, como en un cambio (§4.3).
+  if (quote.amountDue.greaterThan(0) && !cashOnlyAllowed) {
+    const error = cashOnlyError(lines.map((l) => l.variant));
+    if (error) throw error;
+  }
+  checkStock(lines);
+  return quote;
 }
 
 /**

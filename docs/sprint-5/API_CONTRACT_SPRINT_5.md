@@ -2,7 +2,7 @@
 
 **Versión:** v1, **aprobada por jazmin el 22/12/2026** (la parte 1). Reemplaza al borrador v0.1. Las decisiones de la §8 salen de las respuestas de la clienta
 ([`../PREGUNTAS_CLIENTA.md`](../PREGUNTAS_CLIENTA.md)) y de las de jazmin del 22/12; lo marcado *propuesta* en la
-§8 se aprobó junto con el contrato. La §7 (parte 2) no está aprobada.
+§8 se aprobó junto con el contrato. La §7 (parte 2) se detalló el 24/12/2026, a pedido de jazmin.
 
 Sigue vigente lo de los sprints 1 a 4 que acá no se cambia. Para cambios y devoluciones, este contrato reemplaza la
 decisión 11 del Sprint 3 y la 5 del Sprint 4 ("anular y volver a vender"). La anulación queda para ventas mal cargadas.
@@ -12,7 +12,7 @@ decisión 11 del Sprint 3 y la 5 del Sprint 4 ("anular y volver a vender"). La a
 | Parte | Qué incluye | Estado |
 |---|---|---|
 | 1 | Feriados, cambios y devoluciones, stock, cobro de la diferencia, emisión del saldo, reportes | Este contrato |
-| 2 | Usar el saldo a favor en una venta | Bosquejo en §7. Se detalla y se aprueba aparte |
+| 2 | Usar el saldo a favor en una venta | §7 |
 | 3 | Corregir o anular un cambio | No se hace (§8 #6) |
 
 ## 1. Endpoints (parte 1)
@@ -122,7 +122,8 @@ interface StoreCredit {
   originalAmount: number; availableAmount: number;
   issuedAt: string; issuedBy: { id: number; name: string };
   expiresOn: string;           // aaaa-mm-dd, inclusive
-  status: 'AVAILABLE' | 'EXPIRED';                            // la parte 2 suma 'USED'
+  status: 'AVAILABLE' | 'EXPIRED' | 'USED';
+  uses: { saleId: number; amount: number; createdAt: string; seller: { id: number; name: string } }[]; // §7
 }
 ```
 
@@ -318,11 +319,56 @@ CHECK a mano: cantidades e importes positivos, cuotas como en `sale_payments`, s
 cambios y los saldos no se editan ni se borran (trigger, como los movimientos). Las ventas anteriores quedan con
 `price_kind` en `NULL`: no se inventa el dato.
 
-## 7. Parte 2 (bosquejo, sin aprobar)
+## 7. Parte 2: usar el saldo en una venta
 
-`POST /sales` y su preview suman `storeCredit?: { id, amount }`: un saldo por compra, con uso parcial en distintos días y el resto
-con cualquier medio. Lo cubierto con saldo no cuenta como cobrado. Falta definir la lista de precios si el saldo cubre todo y
-qué pasa al anular una venta pagada con saldo.
+Detallada el 24/12/2026. Un saldo por venta, con uso parcial en distintos días y el resto con cualquier medio.
+
+### 7.1 Endpoints
+
+- **`POST /sales/preview`** suma `storeCreditId?`. `priceList` es la de cómo se paga lo que falte. La respuesta suma `amountDue` (lo
+  que falta cobrar; sin saldo, el total) y `storeCredit: { id, holderName, expiresOn, available, covered, used, remaining } | null`. Con
+  cuotas, `installmentAmount` es sobre `amountDue`. No guarda ni aparta nada.
+- **`POST /sales`** suma `storeCredit?: { id, amount }`, donde `amount` es el `used` del preview. Si ya no da lo mismo: 409
+  `STORE_CREDIT_CHANGED`. `payments` tiene que sumar `amountDue` y puede ir vacío solo si el saldo cubre todo. Con saldo, `requestId` es
+  obligatorio: un reintento devuelve la misma venta. En una venta de Córdoba no se acepta (400), igual que los cambios.
+- **`GET /sales/:id`** suma `storeCredit: { id, holderName, covered, used } | null`. **`GET /sales`** suma `usesStoreCredit` en cada venta.
+- **`GET /store-credits?q=&usable=true`**: solo los que se pueden usar hoy. `StoreCredit` suma `uses` y el estado `USED`.
+
+Errores nuevos: 409 `STORE_CREDIT_EXPIRED` "Ese saldo a favor venció el {dd/mm/aaaa}", 409 `STORE_CREDIT_USED` "Ese saldo a favor ya se
+usó" y 409 `STORE_CREDIT_CHANGED` "Cambió el saldo a favor o el total. Revisalos y volvé a confirmar".
+
+### 7.2 A qué precio va (§8 #13)
+
+Igual que en un cambio (§4.3), con el saldo en lugar de lo devuelto:
+
+1. Se calcula con la **lista de origen del saldo**: la de la venta que se cambió (sin venta, `CASH`), `CASH` si era una seña y `CARD` si
+   era una cuenta (`CASH` en las fichas con precio efectivo). Si alcanza, no se cobra nada y queda lo que sobra.
+2. Si no alcanza, la lista la define cómo se paga el resto: con algo de crédito, `CARD`; si no, `CASH`.
+3. Si con esa lista la diferencia desaparece, no se cobra nada y el saldo **se gasta entero** (`used` mayor que `covered`).
+
+Las prendas "solo contado" van siempre a su precio efectivo. Con saldo, solo se rechazan si lo que falta se paga con crédito.
+
+| Saldo | Lleva (efectivo / tarjeta) | Paga el resto con | Resultado |
+|---|---|---|---|
+| $ 20.000, de una compra en efectivo | $ 12.000 / $ 16.200 | — | Le quedan $ 8.000 |
+| $ 27.000, de una compra con crédito | $ 20.000 / $ 27.000 | — | Usa todo |
+| $ 20.000 | $ 30.000 / $ 40.500 | Efectivo | Paga $ 10.000 |
+| $ 20.000 | $ 30.000 / $ 40.500 | Crédito | Paga $ 20.500 |
+| $ 27.000, de una compra con crédito | $ 24.000 / $ 32.400 | Efectivo | No paga nada y usa todo |
+
+### 7.3 Reportes
+
+Lo cubierto con saldo ya se cobró antes: no suma en el total del día ni del mes, en ningún medio, en `byChannel` ni en la caja. La venta sí
+cuenta en `salesCount`. `GET /sales/summary` lo muestra aparte en `storeCredit: { count, amount }`. En el Excel, la columna Pagos lo nombra.
+
+### 7.4 Anular
+
+Al anular una venta pagada con saldo, el saldo vuelve solo, con el **mismo vencimiento** (D5). Si ya venció, no se puede usar.
+
+### 7.5 Esquema
+
+Migración `usos_del_saldo`: `store_credit_uses` (`store_credit_id`, `sale_id` único, `amount` mayor que 0), sin edición ni borrado (trigger). Lo
+disponible es el importe original menos los usos de ventas sin anular. Al vender se bloquea el saldo, y dos ventas a la vez no gastan lo mismo.
 
 ## 8. Decisiones
 
@@ -342,6 +388,7 @@ Respondidas por jazmin el 22/12/2026:
 | 10 | Reportes | La diferencia suma en el día, el mes y su medio, y va también aparte. El Excel, después |
 | 11 | La jefa registra cambios | Sí |
 | 12 | Entrega | En partes, cada una con su PR |
+| 13 | Precio si el saldo cubre todo (24/12) | Igual que en un cambio: la lista de la compra original |
 
 Propuestas técnicas que se aprueban con este contrato: `requestId` para los reintentos, largo de nombre y teléfono, teléfono visible
 solo para la jefa y todos los mensajes nuevos.

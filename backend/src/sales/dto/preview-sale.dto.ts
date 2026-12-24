@@ -4,16 +4,19 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
+  IsInt,
   IsNumber,
   IsOptional,
   IsPositive,
   Max,
+  Min,
   ValidateBy,
   ValidateNested,
   type ValidationArguments,
 } from 'class-validator';
 import { PriceList } from '@prisma/client';
 import { MAX_AMOUNT, MONEY } from '../../products/dto/create-product.dto.js';
+import { MAX_INT } from '../../products/dto/variant-input.dto.js';
 import { INSTALLMENTS, SaleItemInputDto } from './create-sale.dto.js';
 
 /** Opcional. Con CARD: 1, 3 o 6. Con CASH no van (son del crédito). */
@@ -74,4 +77,11 @@ export class PreviewSaleDto {
   @IsPositive({ message: 'El monto tiene que ser mayor que 0' })
   @Max(MAX_AMOUNT, { message: 'El monto es demasiado grande' })
   creditAmount?: number;
+
+  /** Saldo a favor con el que se paga (contrato S5 §7). `priceList` es la de cómo se paga lo que falte. */
+  @IsOptional()
+  @IsInt({ message: 'Elegí un saldo a favor válido' })
+  @Min(1, { message: 'Elegí un saldo a favor válido' })
+  @Max(MAX_INT, { message: 'Elegí un saldo a favor válido' })
+  storeCreditId?: number;
 }

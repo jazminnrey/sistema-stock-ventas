@@ -5,7 +5,7 @@ import type {
   SaleChannel,
   SaleStatus,
 } from '@prisma/client';
-import { installmentAmount } from './pricing.js';
+import { installmentAmount, sum } from './pricing.js';
 
 /** Lo que se lee de la base para armar una venta (contrato S3 §2, `Sale`). */
 export const SALE_INCLUDE = {
@@ -25,6 +25,12 @@ export const SALE_INCLUDE = {
   },
   payments: { orderBy: { id: 'asc' } },
   exchanges: { select: { id: true, createdAt: true }, orderBy: { id: 'asc' } },
+  storeCreditUse: {
+    select: {
+      amount: true,
+      storeCredit: { select: { id: true, holderName: true } },
+    },
+  },
 } satisfies Prisma.SaleInclude;
 
 export type SaleRecord = Prisma.SaleGetPayload<{
@@ -36,6 +42,7 @@ export const SALE_SUMMARY_INCLUDE = {
   seller: { select: { id: true, name: true } },
   items: { select: { quantity: true } },
   payments: { select: { method: true }, orderBy: { id: 'asc' } },
+  storeCreditUse: { select: { id: true } },
 } satisfies Prisma.SaleInclude;
 
 export type SaleSummaryRecord = Prisma.SaleGetPayload<{
@@ -85,6 +92,13 @@ export interface SaleView {
   voidReason: string | null;
   /** Cambios hechos sobre esta venta (contrato S5 §3.7). */
   exchanges: { id: number; createdAt: string }[];
+  /** Lo que cubrió un saldo a favor (contrato S5 §7). `used`: lo que se gastó de él. */
+  storeCredit: {
+    id: number;
+    holderName: string;
+    covered: number;
+    used: number;
+  } | null;
 }
 
 /** Contrato S3 §2, `SalePreview`: las líneas sin id y con el stock actual (`available`). */
@@ -92,6 +106,18 @@ export interface SalePreviewView {
   priceList: PriceList;
   items: (Omit<SaleItemView, 'id'> & { available: number })[];
   total: number;
+  /** Lo que falta cobrar: el total, menos lo que cubre el saldo a favor. */
+  amountDue: number;
+  storeCredit: {
+    id: number;
+    holderName: string;
+    expiresOn: string;
+    available: number;
+    covered: number;
+    /** Lo que se gasta del saldo; puede ser más que `covered` (contrato S5 §7.2). */
+    used: number;
+    remaining: number;
+  } | null;
   installmentAmount: number | null;
 }
 
@@ -104,6 +130,8 @@ export interface SaleSummaryView {
   createdAt: string;
   itemCount: number;
   methods: PaymentMethod[];
+  /** Se pagó, entera o en parte, con saldo a favor. */
+  usesStoreCredit: boolean;
 }
 
 const money = (value: Prisma.Decimal) => value.toNumber();
@@ -157,6 +185,11 @@ export function toSaleView(sale: SaleRecord): SaleView {
       id: e.id,
       createdAt: e.createdAt.toISOString(),
     })),
+    storeCredit: sale.storeCreditUse && {
+      ...sale.storeCreditUse.storeCredit,
+      covered: money(sale.total.sub(sum(sale.payments.map((p) => p.amount)))),
+      used: money(sale.storeCreditUse.amount),
+    },
   };
 }
 
@@ -170,5 +203,6 @@ export function toSaleSummaryView(sale: SaleSummaryRecord): SaleSummaryView {
     createdAt: sale.createdAt.toISOString(),
     itemCount: sale.items.reduce((acc, item) => acc + item.quantity, 0),
     methods: [...new Set(sale.payments.map((p) => p.method))],
+    usesStoreCredit: sale.storeCreditUse !== null,
   };
 }

@@ -2,6 +2,7 @@ import { PriceKind, type PriceList, Prisma, UserRole } from '@prisma/client';
 import { fromDateColumn } from '../closed-days/business-days.js';
 import { type SalePaymentView, toPaymentView } from '../sales/sale-view.js';
 import { sum } from '../sales/pricing.js';
+import { unspent, VALID_USES } from '../sales/store-credit.js';
 
 export const VARIANT_SELECT = {
   id: true,
@@ -154,30 +155,56 @@ export interface StoreCreditView {
   issuedAt: string;
   issuedBy: { id: number; name: string };
   expiresOn: string;
-  status: 'AVAILABLE' | 'EXPIRED';
+  status: 'AVAILABLE' | 'EXPIRED' | 'USED';
+  /** Las ventas en las que se usó, sin las anuladas (contrato S5 §7). */
+  uses: {
+    saleId: number;
+    amount: number;
+    createdAt: string;
+    seller: { id: number; name: string };
+  }[];
 }
 
+export const STORE_CREDIT_INCLUDE = {
+  issuedBy: { select: { id: true, name: true } },
+  uses: {
+    ...VALID_USES,
+    include: {
+      sale: {
+        select: {
+          createdAt: true,
+          seller: { select: { id: true, name: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.StoreCreditInclude;
+
 export function toStoreCreditView(
-  row: Prisma.StoreCreditGetPayload<{
-    include: { issuedBy: { select: { id: true; name: true } } };
-  }>,
+  row: Prisma.StoreCreditGetPayload<{ include: typeof STORE_CREDIT_INCLUDE }>,
   role: UserRole,
   today: string,
 ): StoreCreditView {
   const expiresOn = fromDateColumn(row.expiresOn);
   const expired = today > expiresOn;
-  const amount = row.originalAmount.toNumber();
+  const left = unspent(row).toNumber();
   return {
     id: row.id,
     exchangeId: row.exchangeId,
     ...(row.reservationId ? { reservationId: row.reservationId } : {}),
     holderName: row.holderName,
     ...(role === UserRole.OWNER ? { holderPhone: row.holderPhone } : {}),
-    originalAmount: amount,
-    availableAmount: expired ? 0 : amount,
+    originalAmount: row.originalAmount.toNumber(),
+    availableAmount: expired ? 0 : left,
     issuedAt: row.issuedAt.toISOString(),
     issuedBy: row.issuedBy,
     expiresOn,
-    status: expired ? 'EXPIRED' : 'AVAILABLE',
+    status: left <= 0 ? 'USED' : expired ? 'EXPIRED' : 'AVAILABLE',
+    uses: row.uses.map((u) => ({
+      saleId: u.saleId,
+      amount: u.amount.toNumber(),
+      createdAt: u.sale.createdAt.toISOString(),
+      seller: u.sale.seller,
+    })),
   };
 }

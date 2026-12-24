@@ -182,6 +182,8 @@ describe('Ventas (HU-07)', () => {
             },
           ],
           total: 28000,
+          amountDue: 28000,
+          storeCredit: null,
           installmentAmount: null,
         });
         expect(JSON.stringify(res.body)).not.toMatch(/cost|cardSurchargePct/i);
@@ -320,6 +322,7 @@ describe('Ventas (HU-07)', () => {
         voidedBy: null,
         voidReason: null,
         exchanges: [],
+        storeCredit: null,
       });
       const createdAt = new Date(res.body.createdAt).getTime();
       expect(createdAt).toBeGreaterThanOrEqual(before - 1000);
@@ -1425,6 +1428,7 @@ describe('Ventas (HU-07)', () => {
           createdAt: '2026-12-10T02:30:00.000Z',
           itemCount: 3,
           methods: ['CASH', 'TRANSFER'],
+          usesStoreCredit: false,
         });
         expect(res.body.items[1]).toMatchObject({
           status: 'VOIDED',

@@ -7,6 +7,7 @@ import {
   IsInt,
   IsUUID,
   IsNumber,
+  IsObject,
   IsOptional,
   IsPositive,
   IsString,
@@ -96,6 +97,34 @@ export class SalePaymentInputDto {
   reference?: string;
 }
 
+/** Sin pagos solo si hay un saldo a favor, que puede cubrir todo (contrato S5 §7). */
+function PaidSomehow() {
+  return ValidateBy({
+    name: 'paidSomehow',
+    validator: {
+      validate: (value: unknown, args) =>
+        (Array.isArray(value) && value.length > 0) ||
+        (args!.object as CreateSaleDto).storeCredit !== undefined,
+      defaultMessage: () => 'Elegí el medio de pago',
+    },
+  });
+}
+
+/** El saldo a favor y lo que se gasta de él, según el preview (contrato S5 §7). */
+export class SaleStoreCreditDto {
+  @IsInt({ message: 'Elegí un saldo a favor válido' })
+  @Min(1, { message: 'Elegí un saldo a favor válido' })
+  @Max(MAX_INT, { message: 'Elegí un saldo a favor válido' })
+  id: number;
+
+  @IsNumber(MONEY, {
+    message: 'El monto tiene que ser un número con hasta 2 decimales',
+  })
+  @IsPositive({ message: 'El monto tiene que ser mayor que 0' })
+  @Max(MAX_AMOUNT, { message: 'El monto es demasiado grande' })
+  amount: number;
+}
+
 /** POST /sales (contrato S3 §3.2). */
 export class CreateSaleDto {
   @IsOptional()
@@ -110,11 +139,18 @@ export class CreateSaleDto {
   items: SaleItemInputDto[];
 
   @IsArray({ message: 'Elegí el medio de pago' })
-  @ArrayMinSize(1, { message: 'Elegí el medio de pago' })
+  @PaidSomehow()
   @ArrayMaxSize(4, { message: 'La venta puede tener hasta 4 medios de pago' })
   @ValidateNested({ each: true })
   @Type(() => SalePaymentInputDto)
   payments: SalePaymentInputDto[];
+
+  /** Con saldo, `requestId` es obligatorio: un reintento no lo gasta dos veces. */
+  @IsOptional()
+  @IsObject({ message: 'Elegí un saldo a favor válido' })
+  @ValidateNested()
+  @Type(() => SaleStoreCreditDto)
+  storeCredit?: SaleStoreCreditDto;
 
   /** Por defecto STORE. CORDOBA descuenta del mismo stock (RF-26, §8 #13). */
   @IsOptional()

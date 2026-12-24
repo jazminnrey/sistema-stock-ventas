@@ -135,6 +135,13 @@ describe('paymentsText', () => {
     );
   });
 
+  it('lo que cubrió un saldo a favor va al final (S5 §7)', () => {
+    expect(paymentsText(venta.payments.slice(0, 1), d(13500))).toBe(
+      'Efectivo $ 5.000 + Saldo a favor $ 8.500',
+    );
+    expect(paymentsText([], d(500))).toBe('Saldo a favor $ 500');
+  });
+
   it('1 cuota en singular y centavos solo si los tiene', () => {
     expect(
       paymentsText([

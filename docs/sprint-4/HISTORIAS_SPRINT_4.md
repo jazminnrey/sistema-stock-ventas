@@ -321,7 +321,7 @@ Lo que la demo no resuelve o hay que cambiar de ella:
 | P2 | Nombre de la categoría de cada grupo de código | HU-16. **Respondida:** lista confirmada en `docs/PREGUNTAS_CLIENTA.md`. La columna CATEGORIA de la planilla va al nombre (#18). El 105-05 lo corrige la clienta en la planilla y avisa |
 | P3 | ¿Se importan las 208 prendas con stock 0? | HU-16. **Respondida:** no se importan (#21) |
 | P4 | ¿Completa los precios de las 23 prendas que no tienen antes de importar? | HU-16. Las que no tengan precio el día de la importación se omiten y se listan (#19). CB104-01 (ofertas) no lleva precio tarjeta: es "solo contado" (HU-29) |
-| P5 | Ofertas "solo contado": ¿se pueden pagar también con débito o transferencia? | HU-29. **Respondida (21/12):** no, solo efectivo o QR |
+| P5 | Ofertas "solo contado": ¿se pueden pagar también con débito o transferencia? | HU-29. **Respondida (21/12):** no, solo efectivo o QR. **Cambió el 23/12:** sí, también débito y transferencia |
 | P6 | CB104-01: ¿por qué tiene promo $3.500? | HU-29. **Respondida (21/12):** es 2 por $7.000; una sola sale $4.000. Lo que salen 3 o más lo configura la jefa en la app |
 
 ---
@@ -410,7 +410,7 @@ letra ni encabezado (decididos en los PR #4 a #13).
 importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21/12 (Plan v0.6).
 
 > Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
-> volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo o QR.
+> volver a comprarle; y marcar ofertas como "solo contado", para que no se vendan con crédito ni a cuenta.
 
 **Cambios al modelo (aprobados por jazmin el 21/12/2026):** ver `docs/modelo-de-datos.md`, sección
 "Proveedor y solo contado (HU-29)". **Contrato (aprobado):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
@@ -421,9 +421,9 @@ decisiones #23 a #30 (hecho, PR #35), y **§3.11, #32 y #33 (falta)**: solo efec
 - **CA-29.1** La jefa carga o cambia el proveedor al dar de alta o editar una prenda; es opcional.
 - **CA-29.2** En Stock se puede filtrar por proveedor (y "Sin proveedor"). La empleada también lo ve.
 - **CA-29.3** La jefa marca una prenda como "solo contado": no tiene precio tarjeta ni recargo.
-- **CA-29.4** Una venta con alguna prenda "solo contado" se paga entera en efectivo, QR o una mezcla de
-  los dos. Débito, crédito, transferencia o un pago mixto con alguno de ellos se rechazan (`CASH_ONLY_ITEM`, 400), y la pantalla
-  ofrece solo efectivo y QR. En etapa 2 tampoco se puede vender a cuenta.
+- **CA-29.4** Una venta con alguna prenda "solo contado" se paga en efectivo, QR, débito, transferencia o una
+  mezcla de ellos (cambio del 23/12, contrato §8 #41). Crédito, solo o en pago mixto, se rechaza (`CASH_ONLY_ITEM`, 400), y la
+  pantalla no lo ofrece. En etapa 2 tampoco se puede vender a cuenta.
 - **CA-29.5** La jefa configura en cada prenda, si quiere, cuánto se cobra **en total** por llevar 2, 3 o más
   unidades, y puede agregar, cambiar o quitar cantidades. Sin nada cargado, todo sigue como hoy. Las
   empleadas no lo editan: la venta lo aplica sola y muestra el total antes de cobrar.

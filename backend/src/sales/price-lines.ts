@@ -52,7 +52,7 @@ export async function priceLines(
   lock: boolean,
 ) {
   const lines = await loadLines(db, items, lock);
-  // 2 bis. Una prenda "solo contado" se paga solo con efectivo o QR (S4 §3.11.1, CA-29.4).
+  // 2 bis. Una prenda "solo contado" no se vende con crédito (S4 §3.11.1, CA-29.4).
   const notAllowed = cashOnlyAllowed
     ? null
     : cashOnlyError(lines.map((l) => l.variant));

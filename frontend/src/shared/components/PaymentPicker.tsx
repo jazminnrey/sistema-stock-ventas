@@ -30,8 +30,8 @@ interface Props {
   /** Total de la venta en centavos, para completar "Lo que falta". `null` mientras no hay preview. */
   totalCents: bigint | null
   /**
-   * Hay una prenda "solo contado" en el carrito: se apagan todos menos Efectivo y QR (S4 §3.11.1). Un medio
-   * que ya estaba elegido no se cambia solo; igual lo decide el backend (CASH_ONLY_ITEM).
+   * Hay una prenda "solo contado" en el carrito: se apaga Crédito (S4 §3.11.1). Si ya estaba
+   * elegido no se cambia solo; igual lo decide el backend (CASH_ONLY_ITEM).
    */
   cashOnly?: boolean
 }
@@ -52,7 +52,7 @@ export function PaymentPicker({
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)))
   const used = rows.map((row) => row.method)
   const isDisabled = (m: PaymentMethod) => cashOnly && !CASH_ONLY_METHODS.includes(m)
-  // Sin medios libres (por ejemplo, solo contado con efectivo y QR ya puestos) no se ofrece otro.
+  // Sin medios libres (por ejemplo, solo contado con los otros cuatro ya puestos) no se ofrece otro.
   const nextMethod = METHODS.find((m) => !used.includes(m) && !isDisabled(m))
 
   function addRow() {

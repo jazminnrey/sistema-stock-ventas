@@ -65,9 +65,11 @@ export function installmentAmount(
 const CASH_ONLY_METHODS: PaymentMethod[] = [
   PaymentMethod.CASH,
   PaymentMethod.QR,
+  PaymentMethod.DEBIT,
+  PaymentMethod.TRANSFER,
 ];
 
-/** Si todos los pagos son en efectivo o QR, solos o combinados. */
+/** Si ningún pago es con crédito: efectivo, QR, débito y transferencia, solos o combinados. */
 export function acceptsCashOnly(
   payments: { method: PaymentMethod }[],
 ): boolean {
@@ -86,7 +88,7 @@ export function cashOnlyError(
   return new ApiException(
     HttpStatus.BAD_REQUEST,
     'CASH_ONLY_ITEM',
-    `${line.productName} es solo contado: se paga con efectivo o QR`,
+    `${line.productName} es solo contado: no se vende con crédito ni a cuenta`,
   );
 }
 

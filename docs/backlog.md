@@ -42,7 +42,7 @@ con el mismo ID y cada commit la menciona (por ejemplo `HU-07`).
 | HU-26 | Como empleada, quiero registrar el cambio por etiqueta, vinculado a la venta cuando se identifica, y su diferencia de precio para actualizar las variantes sin ajustar stock manualmente. | RF-14, RF-42, RF-43, RF-47, RF-48 | 1 | 24–40 h | 5 |
 | HU-27 | Como usuaria autorizada, quiero consultar los dos saldos y transferir efectivo entre caja y chanchito sin generar ventas ni gastos. | RF-44, RF-45 | 1 | 10–16 h | 9 |
 | HU-28 | Como usuaria autorizada, quiero consultar el historial de efectivo y reconstruir los saldos para explicar las diferencias de cierre. | RF-38, RF-46 | 1 | 8–14 h | 9 |
-| HU-29 | Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién volver a comprarle; y marcar ofertas como "solo contado", para que se cobren solo en efectivo o QR. | RF-07, RF-11, RF-18 | 1 | 4 h | 4 |
+| HU-29 | Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién volver a comprarle; y marcar ofertas como "solo contado", para que no se vendan con crédito ni a cuenta. | RF-07, RF-11, RF-18 | 1 | 4 h | 4 |
 | HU-30 | Como jefa, quiero una pantalla solo para cargar mercadería y otra para ver el historial, para no mezclar la carga con la consulta. | RF-13, RF-14 | 2 | 2 h | 4 |
 | HU-31 | Como jefa, quiero consultar las ventas de los meses anteriores a la app, con el total por mes, los medios de pago y el detalle de cada venta. | RF-40 | Por definir | Por estimar | En revisión |
 

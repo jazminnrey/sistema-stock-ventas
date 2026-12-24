@@ -14,20 +14,17 @@ interface Props {
   errors: FieldErrors<ProductFormValues>['quantityPrices']
   /** Error del servidor (DUPLICATE_QUANTITY_PRICE). */
   serverError: string | null
-  /** "Solo contado": se paga solo con efectivo o QR. */
-  cashOnly: boolean
 }
 
 /** Precios por cantidad: cuánto se cobra en total por llevar 2, 3 o más (RF-07, CA-29.5). */
-export function QuantityPricesEditor({ control, register, errors, serverError, cashOnly }: Props) {
+export function QuantityPricesEditor({ control, register, errors, serverError }: Props) {
   const { fields, append, remove } = useFieldArray({ control, name: 'quantityPrices' })
 
   return (
     <fieldset className="flex flex-col gap-3" aria-describedby="quantity-prices-hint">
       <legend className="mb-1 font-semibold text-brand-ink">Precios por cantidad (opcional)</legend>
       <p id="quantity-prices-hint" className="text-sm text-muted">
-        Cuánto se cobra en total por llevar esa cantidad, en efectivo
-        {cashOnly ? ' o QR.' : ', débito, transferencia o QR.'}
+        Cuánto se cobra en total por llevar esa cantidad, en efectivo, débito, transferencia o QR.
       </p>
 
       {fields.map((row, i) => {

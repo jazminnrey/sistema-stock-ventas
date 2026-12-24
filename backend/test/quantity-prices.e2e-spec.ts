@@ -290,7 +290,7 @@ describe('Precios por cantidad (HU-29)', () => {
             { variantId: m, quantity: 1 },
           ],
           7000,
-          { method: 'QR' },
+          { method: 'TRANSFER' },
         ),
       ).toEqual([
         [3500, 3500],

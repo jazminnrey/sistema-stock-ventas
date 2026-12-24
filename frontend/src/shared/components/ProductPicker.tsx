@@ -14,7 +14,7 @@ export interface CartLine {
   sizeLabel: string
   color: string
   promo: boolean
-  /** "Solo contado": con ella en el carrito solo se ofrecen efectivo y QR (S4 §3.11.1). */
+  /** "Solo contado": con ella en el carrito no se ofrece crédito (S4 §3.11.1). */
   cashOnly: boolean
   /** Tiene precios por cantidad: el carrito muestra el total de la línea (HU-29, decisión de jazmin). */
   hasQuantityPrices: boolean

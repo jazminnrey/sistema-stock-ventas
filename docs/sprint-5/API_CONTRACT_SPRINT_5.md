@@ -256,8 +256,8 @@ El saldo a favor vence con la misma cuenta, desde el día en que se emite. La fe
 3. **Si hay diferencia**, la lista la define cómo se paga: con algo de crédito, `CARD`; si no, `CASH`. Si con esa lista la
    diferencia desaparece, no se cobra nada y **tampoco queda saldo**: elegir el medio de pago no genera plata a favor.
 
-Una entrega "solo contado" va siempre a su precio efectivo y no acepta `CARD` ni otro medio que efectivo o QR para la
-diferencia.
+Una entrega "solo contado" va siempre a su precio efectivo y no acepta `CARD`: la diferencia se paga
+con cualquier medio menos crédito (S4 §8 #41).
 
 | Caso | Devuelve | Lleva (efectivo / tarjeta) | Resultado |
 |---|---|---|---|

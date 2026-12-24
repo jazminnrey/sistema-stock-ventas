@@ -219,14 +219,14 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
         )}
       />
 
-      {/* "Solo contado" (HU-29): sin precio tarjeta ni recargo; se paga con efectivo o QR. */}
+      {/* "Solo contado" (HU-29): sin precio tarjeta ni recargo; no se vende con crédito. */}
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold text-brand-ink">
         <input
           type="checkbox"
           className="size-5 accent-brand-dark"
           {...form.register('cashOnly')}
         />
-        Solo contado (solo efectivo o QR)
+        Solo contado (sin crédito ni a cuenta)
       </label>
 
       <div className="flex flex-wrap gap-3">
@@ -273,7 +273,6 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
         register={form.register}
         errors={errors.quantityPrices}
         serverError={quantityPricesError}
-        cashOnly={cashOnly}
       />
 
       {!editing && (

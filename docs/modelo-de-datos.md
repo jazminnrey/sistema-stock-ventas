@@ -73,7 +73,7 @@ S4 §3.10.
   `card_surcharge_pct` quedan en `NULL` (las dos columnas pasaron a opcionales, también en
   `product_price_history`). CHECK: `cash_only = (card_price IS NULL)`, así una prenda común nunca queda
   sin precio tarjeta por error, y `(card_price IS NULL) = (card_surcharge_pct IS NULL)` en las dos tablas.
-- **Venta:** si alguna línea es `cash_only`, la venta solo acepta pagos `CASH` y `QR` (400 `CASH_ONLY_ITEM`;
+- **Venta:** si alguna línea es `cash_only`, la venta no acepta `CREDIT` (400 `CASH_ONLY_ITEM`;
   S4 §3.11.1). Es una regla del servicio, no de la base.
 - **Precios por cantidad (migración `precios_por_cantidad`; S4 §3.11.2):** tabla `product_quantity_prices`
   (`product_id`, `quantity`, `total_price`), única por prenda y cantidad, con CHECK `quantity >= 2` y

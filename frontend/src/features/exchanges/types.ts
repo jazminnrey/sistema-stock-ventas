@@ -18,6 +18,8 @@ export interface Candidate {
   saleId: number
   saleItemId: number
   createdAt: string
+  /** Solo las compras a cuenta o con seña tienen clienta. */
+  customerName: string | null
   variant: ExchangeVariant
   quantity: number
   /** Las que todavía se pueden cambiar. */

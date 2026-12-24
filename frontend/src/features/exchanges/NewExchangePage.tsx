@@ -205,7 +205,7 @@ export function NewExchangePage() {
               }}
               className="self-start font-semibold text-brand-dark underline underline-offset-2"
             >
-              {linked ? 'No encuentro la venta' : 'Buscar la venta por el código'}
+              {linked ? 'No encuentro la venta' : 'Buscar la venta'}
             </button>
           </div>
 

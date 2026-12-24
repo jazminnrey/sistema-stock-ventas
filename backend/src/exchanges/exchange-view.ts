@@ -73,6 +73,8 @@ export interface CandidateView {
   saleId: number;
   saleItemId: number;
   createdAt: string;
+  /** Solo las ventas que salieron de una cuenta o una seña tienen clienta. */
+  customerName: string | null;
   variant: ExchangeVariantView;
   quantity: number;
   remainingQuantity: number;

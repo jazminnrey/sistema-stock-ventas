@@ -29,7 +29,7 @@ Como empleada, quiero registrar lo que recibo y lo que entrego contra la venta o
 
 | Criterio propuesto | Verificación con datos ficticios |
 |---|---|
-| CA-26.1 | Buscar por etiqueta. Vincular venta y líneas cuando se identifiquen. Si la empleada recuerda la venta no localizada, registrar monto reconocido y motivo para revisión de la jefa. Conservar los precios históricos y las líneas ajenas al cambio. |
+| CA-26.1 | Buscar la compra por prenda, clienta o día. Vincular venta y líneas cuando se identifiquen. Si la empleada recuerda la venta no localizada, registrar monto reconocido y motivo para revisión de la jefa. Conservar los precios históricos y las líneas ajenas al cambio. |
 | CA-26.2 | Registrar variantes, talles, colores y cantidades devueltas y entregadas en cambios parciales, de una por varias y viceversa. |
 | CA-26.3 | Impedir superar las unidades disponibles para cambio, contemplando operaciones anteriores y simultáneas. |
 | CA-26.4 | Reintegrar lo que corresponda y descontar lo entregado. Si falta stock o falla un paso, no persiste ninguna parte del cambio. |

@@ -1,19 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSession } from '@/features/auth/session-context'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatDay, money } from '@/shared/lib/format'
 import { alertClass, card, field, primaryButton, secondaryButton } from '@/shared/lib/styles'
 import { cn } from '@/shared/lib/utils'
-import { useExchanges, useStoreCredit } from './api'
+import { useExchanges, useStoreCredit, useStoreCredits } from './api'
 import type { Exchange, StoreCredit } from './types'
 
 const title = 'font-serif text-[19px] font-semibold text-brand-ink'
 const linkText = 'font-semibold text-brand-dark underline underline-offset-2'
 
 /**
- * /cambios (HU-26; contrato S5 §3.5 y §3.6). Las dos registran un cambio y buscan un saldo por el número del
- * papel; la lista, para revisar los que no tienen venta, solo la jefa.
+ * /cambios (HU-26; contrato S5 §3.5 y §3.6). Las dos registran un cambio y buscan un saldo por el nombre de
+ * la clienta; la lista, para revisar los que no tienen venta, solo la jefa.
  */
 export function ExchangesPage() {
   const isOwner = useSession().user?.role === 'OWNER'
@@ -31,46 +31,69 @@ export function ExchangesPage() {
   )
 }
 
-/** El número va en la URL: el detalle de un cambio trae directo a su saldo. */
+/** Por el nombre de la clienta. El detalle de un cambio trae directo a su saldo con `?saldo=`. */
 function CreditSearch() {
   const [params, setParams] = useSearchParams()
   const id = params.get('saldo') ?? ''
-  const [text, setText] = useState(id)
-  const credit = useStoreCredit(id)
+  const [text, setText] = useState('')
+  const [q, setQ] = useState('')
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(text.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [text])
+
+  const linked = useStoreCredit(id)
+  const list = useStoreCredits(q)
+  const result = id !== '' ? linked : list
+  const credits =
+    id !== ''
+      ? linked.data
+        ? [linked.data]
+        : []
+      : (list.data?.pages.flatMap((p) => p.items) ?? [])
 
   return (
     <div className={cn(card, 'flex flex-col gap-3')}>
       <h2 className={title}>Buscar un saldo a favor</h2>
-      <form
-        className="flex flex-wrap items-end gap-2.5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setParams({ saldo: text.trim() }, { replace: true })
-        }}
-      >
-        <label className="flex flex-[1_1_160px] flex-col gap-1 sm:max-w-60">
-          <span className="text-sm font-semibold text-brand-ink">Número del papel</span>
-          <input
-            inputMode="numeric"
-            autoComplete="off"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className={field}
-          />
-        </label>
-        <button type="submit" disabled={text.trim() === ''} className={secondaryButton}>
-          Buscar
-        </button>
-      </form>
-      {id !== '' && (
-        <div aria-live="polite">
-          {credit.isPending && <p className="text-muted">Buscando…</p>}
-          {credit.isError && (
+      <label className="flex flex-col gap-1 sm:max-w-80">
+        <span className="text-sm font-semibold text-brand-ink">Nombre de la clienta</span>
+        <input
+          type="search"
+          autoComplete="off"
+          maxLength={80}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (id !== '') setParams({}, { replace: true })
+          }}
+          className={field}
+        />
+      </label>
+      {(id !== '' || q !== '') && (
+        <div aria-live="polite" className="flex flex-col gap-3">
+          {result.isPending && <p className="text-muted">Buscando…</p>}
+          {result.isError && (
             <p role="alert" className={alertClass}>
-              {apiErrorMessage(credit.error)}
+              {apiErrorMessage(result.error)}
             </p>
           )}
-          {credit.data && <Credit credit={credit.data} />}
+          {result.data && credits.length === 0 && (
+            <p className="text-muted">No hay saldos a favor con ese nombre.</p>
+          )}
+          {credits.map((c) => (
+            <Credit key={c.id} credit={c} />
+          ))}
+          {id === '' && list.hasNextPage && (
+            <button
+              type="button"
+              onClick={() => void list.fetchNextPage()}
+              disabled={list.isFetchingNextPage}
+              className={secondaryButton}
+            >
+              {list.isFetchingNextPage ? 'Cargando…' : 'Ver más'}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -82,7 +105,7 @@ function Credit({ credit: c }: { credit: StoreCredit }) {
   return (
     <div className="flex flex-col gap-1 border-t border-brand-line/70 pt-3 text-brand-ink">
       <p className="font-semibold">
-        N.º {c.id} · {c.holderName}
+        {c.holderName} · N.º {c.id}
       </p>
       {c.holderPhone && <p>Teléfono: {c.holderPhone}</p>}
       <p className="text-xl font-bold">Disponible: {money(c.availableAmount)}</p>

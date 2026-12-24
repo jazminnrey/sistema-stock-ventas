@@ -162,7 +162,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
   });
 
   describe('buscar la compra (CA-26.1)', () => {
-    it('por código, la más nueva primero, con lo que queda por cambiar y el último día', async () => {
+    it('por prenda, la más nueva primero, con lo que queda por cambiar y el último día', async () => {
       const first = await sell([[v.remeraM, 2]], 40000);
       const second = await sell([[v.remeraL, 1]], 27000, {}, 'CREDIT');
       await sell([[v.topM, 1]], 12000);
@@ -170,7 +170,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
         201,
       );
 
-      const res = await get('/exchanges/candidates?code=%20r-01').expect(200);
+      const res = await get('/exchanges/candidates?q=%20r-01').expect(200);
       expect(res.body).toMatchObject({ total: 2, page: 1, pageSize: 20 });
       expect(res.body.items[0]).toMatchObject({
         saleId: second.saleId,
@@ -181,6 +181,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
         saleId: first.saleId,
         saleItemId: first.lines[0],
         createdAt: expect.any(String),
+        customerName: null,
         variant: {
           id: v.remeraM,
           color: '',
@@ -215,7 +216,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
         'REGULAR',
       ]);
       const statuses = async (code: string) =>
-        (await get(`/exchanges/candidates?code=${code}`)).body.items.map(
+        (await get(`/exchanges/candidates?q=${code}`)).body.items.map(
           (i: { status: string }) => i.status,
         );
       expect(await statuses('P-01')).toEqual(['ELIGIBLE', 'EXCLUDED']);
@@ -226,7 +227,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
     it('una venta anterior dice que no se sabe, y se puede cambiar igual', async () => {
       const sale = await sell([[v.remeraM, 1]], 20000);
       await prisma.saleItem.updateMany({ data: { priceKind: null } });
-      const res = await get('/exchanges/candidates?code=R-01').expect(200);
+      const res = await get('/exchanges/candidates?q=R-01').expect(200);
       expect(res.body.items[0]).toMatchObject({
         priceKind: null,
         status: 'UNKNOWN',
@@ -236,7 +237,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
       );
     });
 
-    it('sin anuladas ni Córdoba; sin resultados, vacía; sin código, 400; "_" no es un comodín', async () => {
+    it('sin anuladas ni Córdoba; sin resultados, vacía; "_" no es un comodín', async () => {
       const voided = await sell([[v.remeraM, 1]], 20000);
       await post(
         `/sales/${voided.saleId}/void`,
@@ -245,11 +246,47 @@ describe('Cambios y devoluciones (HU-26)', () => {
       ).expect(200);
       await sell([[v.remeraM, 1]], 20000, { channel: 'CORDOBA' });
       for (const code of ['R-01', 'NADA', 'R_01']) {
-        const res = await get(`/exchanges/candidates?code=${code}`);
+        const res = await get(`/exchanges/candidates?q=${code}`);
         expect(res.body).toMatchObject({ items: [], total: 0 });
       }
-      await get('/exchanges/candidates').expect(400);
-      await get('/exchanges/candidates?code=R-01&pageSize=101').expect(400);
+      await get('/exchanges/candidates?q=R-01&pageSize=101').expect(400);
+      await get('/exchanges/candidates?date=24-12-2026').expect(400);
+    });
+
+    it('por palabras de la prenda, por día y por clienta; sin nada, las últimas', async () => {
+      const remera = await sell([[v.remeraM, 1]], 20000);
+      const top = await sell([[v.topM, 1]], 12000);
+      await setSaleDate(remera.saleId, '2026-06-01');
+      await prisma.productVariant.update({
+        where: { id: v.topM },
+        data: { color: 'Negro' },
+      });
+      await prisma.reservation.create({
+        data: {
+          customer: { create: { name: 'María Gómez' } },
+          kind: 'ACCOUNT',
+          status: 'PAID',
+          total: 12000,
+          paid: 12000,
+          description: 'x',
+          sale: { connect: { id: top.saleId } },
+        },
+      });
+      const find = async (query: string) =>
+        (
+          await get(`/exchanges/candidates?${query}`).expect(200)
+        ).body.items.map((i: { saleId: number }) => i.saleId);
+      const [r, t] = [remera.saleId, top.saleId];
+      expect(await find('')).toEqual([t, r]);
+      expect(await find('q=prenda')).toEqual([t, r]);
+      expect(await find('q=negro%20prenda')).toEqual([t]);
+      expect(await find('q=negro%20r-01')).toEqual([]);
+      expect(await find('q=maria')).toEqual([t]);
+      expect(await find('q=GOMEZ%20t-01')).toEqual([t]);
+      expect(await find('date=2026-06-01')).toEqual([r]);
+      expect(await find('q=maria&date=2026-06-01')).toEqual([]);
+      const res = await get('/exchanges/candidates?q=maria');
+      expect(res.body.items[0].customerName).toBe('María Gómez');
     });
   });
 
@@ -577,6 +614,23 @@ describe('Cambios y devoluciones (HU-26)', () => {
       expect((await get('/store-credits/2').expect(404)).body.code).toBe(
         'STORE_CREDIT_NOT_FOUND',
       );
+      // Por nombre, con palabras en cualquier orden y sin tildes; el teléfono, solo la jefa.
+      const byName = (q: string, token = employee) =>
+        get(`/store-credits?q=${encodeURIComponent(q)}`, token).expect(200);
+      expect((await byName('pruéba clienta')).body).toEqual({
+        items: [credit],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      });
+      expect((await byName('clienta', owner)).body.items[0].holderPhone).toBe(
+        HOLDER.phone,
+      );
+      expect((await byName('otra')).body).toMatchObject({
+        items: [],
+        total: 0,
+      });
+      await get('/store-credits?q=%20').expect(400);
     });
 
     it('vencido: no queda nada disponible', async () => {
@@ -680,7 +734,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
       await prisma.closedDay.create({
         data: { date: toDateColumn('2026-06-03'), name: 'Feriado' },
       });
-      const res = await get('/exchanges/candidates?code=R-01');
+      const res = await get('/exchanges/candidates?q=R-01');
       expect(res.body.items[0]).toMatchObject({
         lastDay: '2026-06-12',
         status: 'EXPIRED',
@@ -908,13 +962,14 @@ describe('Cambios y devoluciones (HU-26)', () => {
 
   describe('permisos, datos y validaciones (CA-26.8)', () => {
     it('pide sesión, y ninguna respuesta lleva costo ni recargo', async () => {
-      await http().get('/api/exchanges/candidates?code=R-01').expect(401);
+      await http().get('/api/exchanges/candidates?q=R-01').expect(401);
       await http().post('/api/exchanges').send({}).expect(401);
       await http().get('/api/store-credits/1').expect(401);
+      await http().get('/api/store-credits?q=x').expect(401);
       const sale = await sell([[v.remeraM, 1]], 20000);
       const body = swap(sale, [[v.remeraL, 1]]);
       const all = [
-        await get('/exchanges/candidates?code=R-01'),
+        await get('/exchanges/candidates?q=R-01'),
         await post('/exchanges/preview', body),
         await post('/exchanges', confirm(body)),
         await get('/exchanges/1'),

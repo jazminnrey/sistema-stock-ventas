@@ -7,6 +7,7 @@ import request from 'supertest';
 import {
   type ExcelOptions,
   formatExcelReport,
+  readExcelArgs,
   runImportExcel,
   runRemoveExcel,
 } from '../prisma/import-excel.js';
@@ -238,6 +239,44 @@ describe('Planilla anterior a la app (HU-31)', () => {
         );
     });
 
+    it('--solo suma una cuenta que había quedado afuera, con lo que falta corregido', async () => {
+      const all = await load({ apply: false });
+      const target = all.accounts.find((a) => !a.settled)!;
+      const place = `${target.sheet}:${target.row}`;
+      await load({ skip: [place] });
+      const before = await snapshot();
+      const totals = async () => [
+        await db.legacySale.count(),
+        await db.legacyTrial.count(),
+        await db.reservation.count(),
+      ];
+      const [sales, trials, reservations] = await totals();
+      const only = [{ sheet: target.sheet, row: target.row, owed: 1 }];
+
+      await load({ only, apply: false });
+      expect(await totals()).toEqual([sales, trials, reservations]);
+
+      const report = await load({ only });
+      expect(report.accounts).toHaveLength(1);
+      expect(await totals()).toEqual([sales, trials, reservations + 1]);
+      expect(await snapshot()).toBe(before);
+      const saved = await db.reservation.findUniqueOrThrow({
+        where: { legacyKey: target.key },
+      });
+      expect(saved.status).toBe('PENDING');
+      expect(saved.total.minus(saved.paid).toNumber()).toBe(1);
+
+      // Dos veces: la segunda no agrega nada.
+      expect((await load({ only })).already).toBe(1);
+      expect(await totals()).toEqual([sales, trials, reservations + 1]);
+
+      await expect(
+        load({ only: [{ ...only[0], owed: target.total + 1 }] }),
+      ).rejects.toThrow('lo que falta');
+      await expect(load({ only: [{ ...only[0], row: 9999 }] })).rejects.toThrow(
+        'no hay ninguna cuenta',
+      );
+    });
     it('--quitar saca solo lo importado y deja lo que tuvo movimientos', async () => {
       const before = await snapshot();
       await load();
@@ -264,6 +303,30 @@ describe('Planilla anterior a la app (HU-31)', () => {
       ).toBe(4);
     });
 
+    it('lee --solo con el monto que falta', () => {
+      const base = ['--file', 'x.xlsx', '--user', 'jefa'];
+      expect(
+        readExcelArgs([
+          ...base,
+          '--solo',
+          'VANE EPEC:7',
+          '--solo',
+          'CUENTAS:9=9000',
+        ]),
+      ).toMatchObject({
+        only: [
+          { sheet: 'VANE EPEC', row: 7, owed: null },
+          { sheet: 'CUENTAS', row: 9, owed: 9000 },
+        ],
+      });
+      for (const wrong of ['CUENTAS', 'CUENTAS:9=9.000,00'])
+        expect(() => readExcelArgs([...base, '--solo', wrong])).toThrow(
+          'HOJA:FILA',
+        );
+      expect(() =>
+        readExcelArgs([...base, '--solo', 'CUENTAS:9', '--sin', 'CUENTAS:8']),
+      ).toThrow('no van juntos');
+    });
     it('corre desde la línea de comandos', async () => {
       const script = fileURLToPath(
         new URL('../prisma/import-excel.ts', import.meta.url),

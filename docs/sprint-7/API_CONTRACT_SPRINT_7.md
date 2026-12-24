@@ -187,6 +187,7 @@ Lo de la planilla "CB - BASE DATOS GENERAL" se consulta en el apartado que le co
 5. Guardar: el mismo comando con `--apply`. Entra todo o nada, y una segunda vez se rechaza.
 6. En PowerShell, si `npm run` no toma las opciones, correr `node --experimental-strip-types prisma/import-excel.ts` con las mismas.
 7. Para dar marcha atrás: `npm run db:import-excel -- --quitar` muestra qué sacaría y con `--apply` lo saca. Solo borra lo importado; una cuenta que ya tuvo un movimiento en la app se queda. No volver a la copia de Neon: se perderían las ventas nuevas.
+8. Si una cuenta quedó afuera y al final se debe: `--solo "HOJA:FILA"` suma nada más que esa, aunque la planilla ya esté cargada. Con `--solo "HOJA:FILA=MONTO"` (sin puntos de miles) se corrige lo que falta pagar. No toca ventas, stock ni caja, y repetirlo no la duplica.
 
 **Decisiones tomadas a pedido de Jazmin (23/12/2026)**
 18. Colores de A prueba, pastel: verde (pagó), rojo (la devolvió) y amarillo (a prueba). Están en un solo lugar, `--color-trial-*` de `globals.css`.

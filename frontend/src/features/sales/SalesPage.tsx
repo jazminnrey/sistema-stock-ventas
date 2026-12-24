@@ -4,7 +4,7 @@ import { apiErrorMessage } from '@/shared/api/client'
 import { useDownload } from '@/shared/api/download'
 import { formatDateTime, formatDay, formatTime, money, todayInArgentina } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
-import { METHOD_LABEL } from '@/shared/lib/payments'
+import { methodsText } from '@/shared/lib/payments'
 import { useLegacySales, useSales } from './api'
 import { DaySummaryCard } from './DaySummaryCard'
 import { hasOtherFilters, readFilters, writeFilters } from './filters'
@@ -221,7 +221,7 @@ export function SalesPage() {
   )
 }
 
-const methods = (sale: SaleSummary) => sale.methods.map((m) => METHOD_LABEL[m]).join(' + ')
+const methods = (sale: SaleSummary) => methodsText(sale.methods, sale.usesStoreCredit)
 
 function Detail({ sale }: { sale: SaleSummary }) {
   return (

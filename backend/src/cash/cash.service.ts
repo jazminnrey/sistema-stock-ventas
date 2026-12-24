@@ -517,12 +517,19 @@ export async function collect(
     cashSessionId?: number;
     requestId?: string;
     payments: { method: string }[];
+    storeCredit?: { id: number; amount: number };
   },
   kind: 'SALE' | 'EXCHANGE',
   save: () => Promise<number>,
 ) {
-  if (!enabled() || !dto.payments.some((p) => p.method === 'CASH'))
-    return save();
+  if (!enabled() || !dto.payments.some((p) => p.method === 'CASH')) {
+    if (!dto.storeCredit) return save();
+    // Sin efectivo igual: un reintento no puede gastar el saldo dos veces. Ya está bloqueado.
+    const saved = await request(tx, user, kind, dto, async () => ({
+      id: await save(),
+    }));
+    return Number(saved.id);
+  }
   await lock(tx);
   const result = await request(tx, user, kind, dto, async () => {
     const session = await current(tx, dto.cashSessionId);

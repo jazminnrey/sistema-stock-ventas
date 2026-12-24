@@ -48,3 +48,9 @@ export const creditText = (installments: number) => `Crédito en ${installmentsT
 
 /** "M" o "M · Negro". */
 export const sizeAndColor = (size: string, color: string) => (color ? `${size} · ${color}` : size)
+
+/** "Efectivo + Saldo a favor": con qué se pagó una venta, para las listas. */
+export const methodsText = (methods: PaymentMethod[], usesStoreCredit = false) =>
+  [...methods.map((m) => METHOD_LABEL[m]), ...(usesStoreCredit ? ['Saldo a favor'] : [])].join(
+    ' + ',
+  )

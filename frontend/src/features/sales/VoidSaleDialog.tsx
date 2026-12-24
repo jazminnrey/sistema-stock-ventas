@@ -15,6 +15,8 @@ import { useVoidSale } from './api'
 import { alertClass, field, primaryButton, secondaryButton } from '@/shared/lib/styles'
 
 interface Props {
+  /** Se pagó con saldo a favor: al anular, vuelve (contrato S5 §7). */
+  hasStoreCredit: boolean
   hasCash: boolean
   saleId: number
   onVoided: () => void
@@ -25,7 +27,7 @@ interface Props {
  * Anular una venta (RF-25; contrato S3 §3.5). Solo la jefa; el backend igual lo controla (403). Se anula la
  * venta entera (§8 #11).
  */
-export function VoidSaleDialog({ hasCash, saleId, onVoided, onClose }: Props) {
+export function VoidSaleDialog({ hasStoreCredit, hasCash, saleId, onVoided, onClose }: Props) {
   const [reason, setReason] = useState('')
   const voidSale = useVoidSale(saleId)
   const trimmed = reason.trim()
@@ -59,6 +61,8 @@ export function VoidSaleDialog({ hasCash, saleId, onVoided, onClose }: Props) {
             {ask
               ? 'Si requiere revisión, la venta y el stock quedan sin cambios. La anulación confirmada devuelve las prendas al stock.'
               : 'Las prendas vuelven al stock y la venta queda marcada como anulada. No se puede deshacer.'}
+            {hasStoreCredit &&
+              ' El saldo a favor que se usó vuelve a la clienta, con el mismo vencimiento.'}
           </DialogDescription>
         </DialogHeader>
         {ask && (

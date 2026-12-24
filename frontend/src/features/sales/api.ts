@@ -33,11 +33,19 @@ export function usePreview(
   items: SaleItemInput[],
   priceList: PriceList,
   credit?: { installments: number; creditAmount?: number },
+  storeCreditId?: number,
 ) {
   return useQuery({
-    queryKey: ['sales', 'preview', priceList, credit, items],
+    queryKey: ['sales', 'preview', priceList, credit, storeCreditId, items],
     queryFn: async () =>
-      (await api.post<SalePreview>('/sales/preview', { items, priceList, ...credit })).data,
+      (
+        await api.post<SalePreview>('/sales/preview', {
+          items,
+          priceList,
+          ...credit,
+          storeCreditId,
+        })
+      ).data,
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
     retry: false,
@@ -53,6 +61,8 @@ export function useCreateSale() {
       void queryClient.invalidateQueries({ queryKey: ['cash'] })
       void queryClient.invalidateQueries({ queryKey: ['products'] })
       void queryClient.invalidateQueries({ queryKey: ['sales'] })
+      // El saldo a favor que se usó o que volvió.
+      void queryClient.invalidateQueries({ queryKey: ['exchanges'] })
     },
   })
 }
@@ -69,6 +79,8 @@ export function useVoidSale(id: number) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['cash'] })
       void queryClient.invalidateQueries({ queryKey: ['sales'] })
+      // El saldo a favor que se usó o que volvió.
+      void queryClient.invalidateQueries({ queryKey: ['exchanges'] })
       void queryClient.invalidateQueries({ queryKey: ['products'] })
     },
   })

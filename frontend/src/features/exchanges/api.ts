@@ -98,12 +98,16 @@ export function useExchanges(unlinked: boolean) {
   })
 }
 
-/** GET /store-credits (§3.6): por el nombre de la clienta. */
-export function useStoreCredits(q: string) {
+/** GET /store-credits (§3.6 y §7): por el nombre de la clienta. `usable`: solo los que se pueden usar hoy. */
+export function useStoreCredits(q: string, usable = false) {
   return useInfiniteQuery({
-    queryKey: ['exchanges', 'store-credits', q],
+    queryKey: ['exchanges', 'store-credits', q, usable],
     queryFn: async ({ pageParam }) =>
-      (await api.get<Page<StoreCredit>>('/store-credits', { params: { q, page: pageParam } })).data,
+      (
+        await api.get<Page<StoreCredit>>('/store-credits', {
+          params: { q, usable: usable || undefined, page: pageParam },
+        })
+      ).data,
     initialPageParam: 1,
     getNextPageParam: nextPage,
     enabled: q !== '',

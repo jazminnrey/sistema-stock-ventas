@@ -2,6 +2,7 @@ import { PaymentMethod, Prisma, SaleChannel, SaleStatus } from '@prisma/client';
 import type { Row } from 'write-excel-file/node';
 import { argentinaWallClock } from '../common/date-range.js';
 import { formatPesos } from '../common/money.js';
+import { sum } from '../sales/pricing.js';
 
 /**
  * Filas de las dos planillas (contrato S4 §3.6, en Excel por decisión de jazmin en HU-13): encabezado en
@@ -182,23 +183,31 @@ export interface ExportSale {
  * "Efectivo $ 5.000 + Crédito 3 cuotas $ 8.500" (§3.6). Con 1 cuota, "Crédito 1 cuota"; centavos solo si
  * los tiene (decisión de jazmin, HU-13).
  */
-export function paymentsText(payments: ExportSale['payments']): string {
-  return payments
-    .map((p) => {
+export function paymentsText(
+  payments: ExportSale['payments'],
+  total?: Prisma.Decimal,
+): string {
+  const covered = total?.sub(sum(payments.map((p) => p.amount)));
+  return [
+    ...payments.map((p) => {
       const installments =
         p.installments === null
           ? ''
           : ` ${p.installments} ${p.installments === 1 ? 'cuota' : 'cuotas'}`;
       return `${METHOD_LABEL[p.method]}${installments} ${formatPesos(p.amount)}`;
-    })
-    .join(' + ');
+    }),
+    // Lo que falta para el total lo cubrió un saldo a favor (contrato S5 §7).
+    ...(covered?.greaterThan(0)
+      ? [`Saldo a favor ${formatPesos(covered)}`]
+      : []),
+  ].join(' + ');
 }
 
 /** Una fila por línea de venta, de la más vieja a la más nueva, con las anuladas marcadas (§3.6). */
 export function saleRows(sales: ExportSale[]): Row[] {
   const rows: Row[] = [header(SALE_HEADERS)];
   for (const s of sales) {
-    const payments = paymentsText(s.payments);
+    const payments = paymentsText(s.payments, s.total);
     for (const item of s.items) {
       rows.push([
         { value: s.id, type: Number },

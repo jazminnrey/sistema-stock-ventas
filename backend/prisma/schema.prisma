@@ -325,7 +325,7 @@ model Sale {
   channel     SaleChannel  @default(STORE)
   status      SaleStatus   @default(COMPLETED)
   priceList   PriceList    @map("price_list")
-  /// Suma de las líneas. Igual a la suma de los pagos (se valida al guardar, RF-24).
+  /// Suma de las líneas. Igual a los pagos más lo cubierto con saldo a favor (se valida al guardar, RF-24).
   total       Decimal      @db.Decimal(12, 2)
   notes       String?
   sellerId    Int          @map("seller_id")
@@ -340,6 +340,7 @@ model Sale {
   payments       SalePayment[]
   stockMovements StockMovement[]
   exchanges      Exchange[]
+  storeCreditUse StoreCreditUse?
 
   @@index([createdAt])
   @@index([sellerId, createdAt])
@@ -627,10 +628,27 @@ model StoreCredit {
   issuedById     Int          @map("issued_by_id")
   issuedAt       DateTime     @default(now()) @map("issued_at")
 
-  exchange Exchange? @relation(fields: [exchangeId], references: [id])
-  issuedBy User      @relation(fields: [issuedById], references: [id])
+  exchange Exchange?        @relation(fields: [exchangeId], references: [id])
+  issuedBy User             @relation(fields: [issuedById], references: [id])
+  uses     StoreCreditUse[]
 
   @@map("store_credits")
+}
+
+/// Una venta pagada, entera o en parte, con un saldo a favor (RF-48, contrato S5 §7). No se edita ni se borra
+/// (trigger). Si la venta se anula, el uso deja de contar y el saldo vuelve solo.
+model StoreCreditUse {
+  id            Int     @id @default(autoincrement())
+  storeCreditId Int     @map("store_credit_id")
+  saleId        Int     @unique @map("sale_id")
+  /// Lo que se gastó del saldo. Lo cubierto de la venta es su total menos los pagos: puede ser menos (§7.2).
+  amount        Decimal @db.Decimal(12, 2)
+
+  storeCredit StoreCredit @relation(fields: [storeCreditId], references: [id], onDelete: Restrict)
+  sale        Sale        @relation(fields: [saleId], references: [id], onDelete: Restrict)
+
+  @@index([storeCreditId])
+  @@map("store_credit_uses")
 }
 
 model CashSession {

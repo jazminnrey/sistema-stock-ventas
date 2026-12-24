@@ -85,6 +85,12 @@ function Body({ data, isToday }: { data: DaySummary; isToday: boolean }) {
             suma en el total y no entra en la caja
           </p>
         )}
+        {!!data.storeCredit?.count && (
+          <p>
+            Pagado con saldo a favor: {money(data.storeCredit.amount)} (
+            {salesText(data.storeCredit.count)}), no suma porque ya se había cobrado antes
+          </p>
+        )}
         {data.legacy && (data.legacy.garments > 0 || data.legacy.collected > 0) && (
           <p>
             De la planilla: {money(data.legacy.collected)} ({garments(data.legacy.garments)}), ya

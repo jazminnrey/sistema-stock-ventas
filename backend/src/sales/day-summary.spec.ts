@@ -25,6 +25,25 @@ function sale(
 }
 
 describe('daySummary (contrato S4 §3.4)', () => {
+  it('lo cubierto con saldo a favor va aparte y no suma en lo cobrado (S5 §7.3)', () => {
+    const result = daySummary(
+      '2026-12-24',
+      [
+        sale([['CASH', 10000]], { total: d(30000) }),
+        sale([], { total: d(12000) }),
+        sale([], { total: d(5000), status: SaleStatus.VOIDED }),
+        sale([['QR', 7000]]),
+      ],
+      [],
+    );
+    expect(result).toMatchObject({
+      total: 17000,
+      salesCount: 3,
+      storeCredit: { count: 2, amount: 32000 },
+    });
+    expect(result.byChannel[0].amount).toBe(17000);
+  });
+
   it('el ejemplo aprobado: efectivo, mixto efectivo + crédito y una anulada', () => {
     const result = daySummary(
       '2026-12-18',
@@ -57,6 +76,7 @@ describe('daySummary (contrato S4 §3.4)', () => {
       exchanges: { count: 0, collected: 0 },
       payroll: { count: 0, amount: 0 },
       legacy: { garments: 0, collected: 0, unknownMethod: 0 },
+      storeCredit: { count: 0, amount: 0 },
       oldDebts: { count: 0, collected: 0 },
     });
   });

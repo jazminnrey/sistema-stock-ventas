@@ -14,6 +14,8 @@ export interface CreateSaleBody {
   cashSessionId?: number
   items: SaleItemInput[]
   payments: SalePaymentInput[]
+  /** El saldo a favor y lo que se gasta de él, según el preview (contrato S5 §7). */
+  storeCredit?: { id: number; amount: number }
   channel?: SaleChannel
   notes?: string
 }
@@ -51,6 +53,8 @@ export interface Sale {
   voidReason: string | null
   /** Cambios hechos sobre esta venta (contrato S5 §3.7). */
   exchanges: { id: number; createdAt: string }[]
+  /** Lo que cubrió un saldo a favor y lo que se gastó de él (contrato S5 §7). */
+  storeCredit?: { id: number; holderName: string; covered: number; used: number } | null
 }
 
 export interface SaleSummary {
@@ -63,6 +67,8 @@ export interface SaleSummary {
   /** Suma de las cantidades. */
   itemCount: number
   methods: PaymentMethod[]
+  /** Se pagó, entera o en parte, con saldo a favor. Falta mientras se publica el backend nuevo. */
+  usesStoreCredit?: boolean
 }
 
 export interface SalePreview {
@@ -70,6 +76,19 @@ export interface SalePreview {
   /** `available` = stock actual de la variante. */
   items: (Omit<SaleItem, 'id'> & { available: number })[]
   total: number
+  /** Lo que falta cobrar después del saldo a favor. Falta mientras se publica el backend nuevo. */
+  amountDue?: number
+  storeCredit?: {
+    id: number
+    holderName: string
+    /** aaaa-mm-dd, inclusive. */
+    expiresOn: string
+    available: number
+    covered: number
+    /** Lo que se gasta del saldo: puede ser más que `covered` (contrato S5 §7.2). */
+    used: number
+    remaining: number
+  } | null
   /** Si se pidieron cuotas: valor de cada una en pesos (§8 #14). */
   installmentAmount: number | null
 }
@@ -92,6 +111,8 @@ export interface DaySummary {
   exchanges: { count: number; collected: number }
   /** Descontado del sueldo (contrato S7): suma en el total y va aparte, no en byMethod. */
   payroll: { count: number; amount: number }
+  /** Lo cubierto con saldo a favor (contrato S5 §7): no suma, ya se había cobrado. */
+  storeCredit?: { count: number; amount: number }
   /** Lo de la planilla (HU-31), que ya suma en el total. Falta mientras se publica el backend nuevo. */
   legacy?: LegacyTotals
   /** Pagos de cuentas y señas que vinieron de la planilla, que ya suman en el total (HU-31). */

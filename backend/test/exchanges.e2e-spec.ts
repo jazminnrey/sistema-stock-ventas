@@ -600,6 +600,7 @@ describe('Cambios y devoluciones (HU-26)', () => {
         issuedBy: { id: expect.any(Number), name: 'zoe' },
         expiresOn,
         status: 'AVAILABLE',
+        uses: [],
       };
       expect((await get('/store-credits/1').expect(200)).body).toEqual(credit);
       expect((await get('/store-credits/1', owner)).body).toEqual({

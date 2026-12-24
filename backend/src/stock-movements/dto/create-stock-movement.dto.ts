@@ -22,22 +22,33 @@ import { MAX_INT } from '../../products/dto/variant-input.dto.js';
 export const MANUAL_MOVEMENT_TYPES: StockMovementType[] = [
   StockMovementType.RESTOCK,
   StockMovementType.ADJUSTMENT,
+  StockMovementType.OWNER_WITHDRAWAL,
 ];
 
 export const RESTOCK_QUANTITY_MESSAGE =
   'La cantidad tiene que ser un entero de 1 a 999';
 export const ADJUSTMENT_QUANTITY_MESSAGE =
   'La cantidad del ajuste tiene que ser un entero de −999 a 999, distinto de 0';
+export const WITHDRAWAL_QUANTITY_MESSAGE =
+  'La cantidad del retiro tiene que ser un entero de −999 a −1';
 
-/** Ingreso: de 1 a 999. Ajuste: de −999 a 999 y distinto de 0, porque suma o resta (§8 #3). */
+/**
+ * Ingreso: de 1 a 999. Ajuste: de −999 a 999 y distinto de 0, porque suma o resta (§8 #3).
+ * Retiro de la jefa: de −999 a −1, porque siempre sale.
+ */
 export function isValidQuantity(
   type: StockMovementType,
   quantity: unknown,
 ): boolean {
   if (typeof quantity !== 'number' || !Number.isInteger(quantity)) return false;
-  return type === StockMovementType.ADJUSTMENT
-    ? quantity >= -999 && quantity <= 999 && quantity !== 0
-    : quantity >= 1 && quantity <= 999;
+  switch (type) {
+    case StockMovementType.ADJUSTMENT:
+      return quantity >= -999 && quantity <= 999 && quantity !== 0;
+    case StockMovementType.OWNER_WITHDRAWAL:
+      return quantity >= -999 && quantity <= -1;
+    default:
+      return quantity >= 1 && quantity <= 999;
+  }
 }
 
 /**
@@ -62,10 +73,16 @@ function ValidQuantities() {
             isValidQuantity(type, (item as { quantity?: unknown }).quantity),
         );
       },
-      defaultMessage: (args) =>
-        typeOf(args!) === StockMovementType.ADJUSTMENT
-          ? ADJUSTMENT_QUANTITY_MESSAGE
-          : RESTOCK_QUANTITY_MESSAGE,
+      defaultMessage: (args) => {
+        switch (typeOf(args!)) {
+          case StockMovementType.ADJUSTMENT:
+            return ADJUSTMENT_QUANTITY_MESSAGE;
+          case StockMovementType.OWNER_WITHDRAWAL:
+            return WITHDRAWAL_QUANTITY_MESSAGE;
+          default:
+            return RESTOCK_QUANTITY_MESSAGE;
+        }
+      },
     },
   });
 }
@@ -85,7 +102,7 @@ export class StockMovementItemDto {
 /** POST /stock-movements (contrato S4 §3.1). */
 export class CreateStockMovementDto {
   @IsIn(MANUAL_MOVEMENT_TYPES, {
-    message: 'El movimiento tiene que ser un ingreso o un ajuste',
+    message: 'El movimiento tiene que ser un ingreso, un ajuste o un retiro',
   })
   type: StockMovementType;
 

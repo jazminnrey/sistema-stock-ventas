@@ -11,12 +11,14 @@ export const TYPE_LABEL: Record<StockMovementType, string> = {
   RESERVATION: 'Seña',
   RESERVATION_RELEASE: 'Cancelación de seña',
   EXCHANGE_DELIVERY: 'Entrega por cambio',
+  OWNER_WITHDRAWAL: 'Retiro de la jefa',
 }
 
 /** Opciones del filtro "Tipo", en el orden de §2.1 (sin seña ni venta a cuenta), con los de un cambio (HU-26). */
 export const TYPE_FILTER: StockMovementType[] = [
   'RESTOCK',
   'ADJUSTMENT',
+  'OWNER_WITHDRAWAL',
   'SALE',
   'SALE_VOID',
   'EXCHANGE_RETURN',

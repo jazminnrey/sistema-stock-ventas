@@ -225,7 +225,9 @@ describe('CreateStockMovementDto', () => {
   it('tipo que no se carga a mano', async () => {
     expect(
       await messagesOf(CreateStockMovementDto, { ...ok, type: 'SALE' }),
-    ).toEqual(['El movimiento tiene que ser un ingreso o un ajuste']);
+    ).toEqual([
+      'El movimiento tiene que ser un ingreso, un ajuste o un retiro',
+    ]);
   });
 
   it('ingreso con cantidad negativa', async () => {

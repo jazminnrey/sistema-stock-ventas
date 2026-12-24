@@ -83,7 +83,7 @@ function insufficientStock(variant: LockedVariant): ApiException {
   );
 }
 
-/** Ingresos, ajustes y su historial (RF-13, RF-14; contrato S4 §3.1 y §3.2). */
+/** Ingresos, ajustes, retiros de la jefa y su historial (RF-13, RF-14; contrato S4 §3.1 y §3.2). */
 @Injectable()
 export class StockMovementsService {
   constructor(private readonly prisma: PrismaService) {}

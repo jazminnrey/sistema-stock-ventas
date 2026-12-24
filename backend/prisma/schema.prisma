@@ -74,6 +74,7 @@ enum StockMovementType {
   SALE_VOID // anulación de venta (RF-25)
   EXCHANGE_RETURN // vuelve por un cambio o una devolución (HU-26)
   EXCHANGE_DELIVERY // sale por un cambio (HU-26)
+  OWNER_WITHDRAWAL // se la lleva la jefa sin pagar: no es venta ni pasa por la caja (HU-12)
 }
 
 // =====================================================================

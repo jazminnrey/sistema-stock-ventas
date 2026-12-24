@@ -7,7 +7,7 @@ import { ListStockMovementsQuery } from './dto/list-stock-movements.query.js';
 import { StockMovementsService } from './stock-movements.service.js';
 
 /**
- * Movimientos de stock (contrato S4 §3.1 y §3.2). Cargar ingresos y ajustes: solo la jefa (tabla 4.9,
+ * Movimientos de stock (contrato S4 §3.1 y §3.2). Cargar ingresos, ajustes y retiros: solo la jefa (tabla 4.9,
  * RNF-07). Ver el historial: jefa y empleadas (RF-14).
  */
 @Controller('stock-movements')

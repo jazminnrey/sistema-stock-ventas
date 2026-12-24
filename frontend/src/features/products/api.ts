@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 import type { Category, ProductOwner, Supplier, Variant } from '@/shared/api/catalog'
 import type { CreateProductBody, PriceHistoryRow, UpdateProductBody, VariantBody } from './types'
@@ -63,4 +63,25 @@ export async function addVariant(productId: number, body: VariantBody) {
 
 export async function deactivateVariant(productId: number, variantId: number) {
   await api.delete(`/products/${productId}/variants/${variantId}`)
+}
+
+/**
+ * La jefa se lleva unidades sin pagarlas (contrato S4 §3.1, `OWNER_WITHDRAWAL`): baja el stock y queda en el
+ * historial, sin venta ni caja. Después se vuelven a pedir el historial y el stock.
+ */
+export function useWithdraw() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: { variantId: number; quantity: number; reason: string }) => {
+      await api.post('/stock-movements', {
+        type: 'OWNER_WITHDRAWAL',
+        reason: body.reason,
+        items: [{ variantId: body.variantId, quantity: -body.quantity }],
+      })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['stock-movements'] })
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+    },
+  })
 }

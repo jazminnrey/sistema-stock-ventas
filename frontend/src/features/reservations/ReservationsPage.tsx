@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { apiErrorMessage } from '@/shared/api/client'
 import { formatDateTime, formatDay, money } from '@/shared/lib/format'
 import { METHOD_LABEL } from '@/shared/lib/payments'
+import { matchesSearch } from '@/shared/lib/search'
 import { card, field, alertClass, secondaryButton, optionClass } from '@/shared/lib/styles'
 import { useSession } from '@/features/auth/session-context'
 import { Abono } from './Abono'
@@ -12,9 +13,9 @@ import {
   useReservationsEnabled,
   useUpdateCustomer,
   bookingMethods,
-  type Debtor,
   type Entry,
 } from './api'
+import { countText, folders, isOwed, owedBy } from './folders'
 import { useConfirmed, type Submit } from './Operation'
 
 const statusLabel = { PENDING: 'Pendientes', PAID: 'Saldadas', CANCELLED: 'Canceladas' }
@@ -24,29 +25,32 @@ const stateLabel = {
   CANCELLED: 'Cancelada',
   RETURNED: 'Devuelta',
 }
-// Para buscar sin importar mayúsculas ni acentos ("sofia" encuentra "Sofía").
-const plain = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
 const kindLabel = {
   ACCOUNT: 'Cuenta',
   RESERVATION: 'Seña',
   UNKNOWN: 'Revisar origen',
   TRIAL: 'A prueba',
 }
-type Tab = 'DEBTORS' | keyof typeof statusLabel
+type Tab = 'FOLDERS' | keyof typeof statusLabel
 /** La solapa en la URL: `/senas?ver=pendientes&buscar=ana`, y la ficha en `&clienta=12`. */
 const TAB_PARAM: Record<Tab, string> = {
-  DEBTORS: '',
+  FOLDERS: '',
   PENDING: 'pendientes',
   PAID: 'saldadas',
   CANCELLED: 'canceladas',
 }
 
 /** Una seña o cuenta, con sus abonos, su venta y lo que se puede hacer si está pendiente. */
-function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
+function RecordCard({
+  r,
+  submit,
+  inFolder = false,
+}: {
+  r: Entry
+  submit: Submit
+  /** En la carpeta de la clienta el título es la prenda: el nombre ya está arriba. */
+  inFolder?: boolean
+}) {
   // Anular un fiado es solo de la jefa (contrato S7); el backend igual responde 403 a la empleada.
   const isOwner = useSession().user?.role === 'OWNER'
   const account = r.kind === 'ACCOUNT'
@@ -55,15 +59,25 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
     <details className={card}>
       <summary className="cursor-pointer">
         <strong>
-          #{r.id} · {r.customer.name} · {kindLabel[r.kind]}
+          {inFolder
+            ? r.description
+            : '#' + r.id + ' · ' + r.customer.name + ' · ' + kindLabel[r.kind]}
         </strong>
         <p>
+          {inFolder && kindLabel[r.kind] + ' #' + r.id + ' · '}
           {formatDateTime(r.createdAt)} ·{' '}
-          {r.status === 'PENDING' ? 'Falta ' + money(r.balance) : stateLabel[r.status]}
+          {r.status === 'PENDING'
+            ? (r.kind === 'TRIAL' ? 'Si la paga, ' : 'Falta ') + money(r.balance)
+            : stateLabel[r.status]}
         </p>
+        {inFolder && isOwed(r) && (
+          <p className="text-sm text-muted">
+            Total {money(r.total)} · Abonado {money(r.paid)}
+          </p>
+        )}
       </summary>
       <div className="mt-4 grid gap-3">
-        <p className="break-words">{r.description}</p>
+        {!inFolder && <p className="break-words">{r.description}</p>}
         {r.kind === 'TRIAL' && (
           <Link to="/a-prueba" className="font-semibold underline">
             Se maneja en «A prueba»
@@ -75,9 +89,11 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
             {r.deliveredBy ? ' por ' + r.deliveredBy.name : ''}
           </p>
         )}
-        <p>
-          Total {money(r.total)} · Abonado {money(r.paid)}
-        </p>
+        {!(inFolder && isOwed(r)) && (
+          <p>
+            Total {money(r.total)} · Abonado {money(r.paid)}
+          </p>
+        )}
         {r.legacy && (
           <p className="text-sm">
             {r.status === 'PENDING'
@@ -181,7 +197,7 @@ function RecordCard({ r, submit }: { r: Entry; submit: Submit }) {
   )
 }
 
-/** Ficha de la clienta (RF-29, RF-31): datos editables, deuda, abono a la deuda y sus registros. */
+/** Carpeta de la clienta (RF-29, RF-31): cuánto le falta en total, qué debe, abonos y sus datos. */
 function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
   const isOwner = useSession().user?.role === 'OWNER'
   const detail = useCustomerDetail(id)
@@ -195,6 +211,9 @@ function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
       </p>
     )
   const c = detail.data
+  const owed = owedBy(c.records)
+  const trials = c.records.filter((r) => r.kind === 'TRIAL' && r.status === 'PENDING')
+  const closed = c.records.filter((r) => r.status !== 'PENDING')
   return (
     <section className={card + ' grid gap-4'}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -205,7 +224,16 @@ function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
             <p className="text-sm font-semibold">Paga a precio efectivo (fiado y a prueba)</p>
           )}
         </div>
-        <strong className="font-serif text-2xl">Debe {money(c.debt)}</strong>
+        <div className="sm:text-right">
+          <strong className="font-serif text-2xl">
+            {owed.total > 0 ? 'Le falta pagar ' + money(owed.total) : 'No debe nada'}
+          </strong>
+          {owed.accounts.count > 0 && owed.deposits.count > 0 && (
+            <p className="text-sm text-muted">
+              Cuentas {money(owed.accounts.balance)} · Señas {money(owed.deposits.balance)}
+            </p>
+          )}
+        </div>
       </div>
       {editing ? (
         <form
@@ -275,10 +303,22 @@ function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
           </span>
         </label>
       )}
+      {owed.pending.length > 0 && (
+        <div className="grid gap-3 border-t border-brand-line/70 pt-4">
+          <h3 className="font-semibold">Lo que debe</h3>
+          <p className="text-sm text-muted">Tocá una prenda para ver sus abonos o cobrarla.</p>
+          {owed.pending.map((r) => (
+            <RecordCard key={r.id} r={r} submit={submit} inFolder />
+          ))}
+        </div>
+      )}
       {c.debt > 0 && (
         <div className="grid gap-2 border-t border-brand-line/70 pt-4">
-          <h3 className="font-semibold">Registrar abono a la deuda</h3>
-          <p className="text-sm text-muted">Se descuenta primero de la cuenta más vieja.</p>
+          <h3 className="font-semibold">Registrar abono a las cuentas</h3>
+          <p className="text-sm text-muted">
+            Se descuenta primero de la cuenta más vieja.
+            {owed.deposits.count > 0 && ' Las señas se cobran tocando cada una, más arriba.'}
+          </p>
           <Abono
             key={c.debt}
             max={c.debt}
@@ -290,13 +330,25 @@ function CustomerCard({ id, submit }: { id: number; submit: Submit }) {
           />
         </div>
       )}
-      <div className="grid gap-3 border-t border-brand-line/70 pt-4">
-        <h3 className="font-semibold">Cuentas y señas</h3>
-        {c.records.length === 0 && <p>No tiene registros.</p>}
-        {c.records.map((r) => (
-          <RecordCard key={r.id} r={r} submit={submit} />
-        ))}
-      </div>
+      {trials.length > 0 && (
+        <div className="grid gap-3 border-t border-brand-line/70 pt-4">
+          <h3 className="font-semibold">A prueba (todavía no es deuda)</h3>
+          {trials.map((r) => (
+            <RecordCard key={r.id} r={r} submit={submit} inFolder />
+          ))}
+        </div>
+      )}
+      {closed.length > 0 && (
+        <details className="border-t border-brand-line/70 pt-4">
+          <summary className="cursor-pointer font-semibold">Ya cerradas ({closed.length})</summary>
+          <div className="mt-3 grid gap-3">
+            {closed.map((r) => (
+              <RecordCard key={r.id} r={r} submit={submit} inFolder />
+            ))}
+          </div>
+        </details>
+      )}
+      {c.records.length === 0 && <p>No tiene registros.</p>}
     </section>
   )
 }
@@ -305,7 +357,6 @@ export function ReservationsPage() {
   const enabled = useReservationsEnabled()
   const on = !!enabled.data?.enabled
   const list = useRecords<Entry>('', on)
-  const debtors = useRecords<Debtor>('/debtors', on)
   // Todo en la URL: así «Volver» desde una ficha o una venta deja la lista como estaba.
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
@@ -313,7 +364,7 @@ export function ReservationsPage() {
   const [tab, setTabState] = useState<Tab>(
     () =>
       (Object.keys(TAB_PARAM) as Tab[]).find((k) => TAB_PARAM[k] === params.get('ver')) ??
-      'DEBTORS',
+      'FOLDERS',
   )
   const [search, setSearchText] = useState(params.get('buscar') ?? '')
   const customerId = Number(params.get('clienta')) || null
@@ -330,8 +381,11 @@ export function ReservationsPage() {
     setParams(listParams(tab, next), { replace: true })
   }
   // La ficha es otra pantalla: se agrega al historial.
-  const openCustomer = (id: number) =>
+  const openCustomer = (id: number) => {
+    setMessage('')
+    op.action.reset()
     setParams({ ...listParams(tab, search), clienta: String(id) }, { state: { fromList: true } })
+  }
   const closeCustomer = () => (fromList ? void navigate(-1) : setTab(tab))
   const [message, setMessage] = useState('')
   const op = useConfirmed((r, cmd) => {
@@ -347,8 +401,8 @@ export function ReservationsPage() {
     if (cmd.path.startsWith('/customers/')) {
       setMessage(
         r.debt === 0
-          ? 'Abono guardado. La clienta no debe nada.'
-          : 'Abono guardado. Debe ' + money(r.debt ?? 0) + '.',
+          ? 'Abono guardado. No le quedan cuentas por pagar.'
+          : 'Abono guardado. De las cuentas debe ' + money(r.debt ?? 0) + '.',
       )
       return
     }
@@ -369,26 +423,27 @@ export function ReservationsPage() {
   })
   if (enabled.isPending) return <p>Consultando…</p>
   if (!on) return <p>Cuentas y señas todavía no está habilitado.</p>
-  const text = plain(search.trim())
+  const text = search.trim()
   const match = (r: Entry) =>
-    plain([r.customer.name, r.customer.phone, r.description, '#' + r.id].join(' ')).includes(text)
+    matchesSearch(text, r.customer.name, [r.customer.phone, r.description, '#' + r.id])
   // Las prendas a prueba se manejan en su propia pantalla.
   const records = list.data?.filter((r) => r.kind !== 'TRIAL')
   const rows = records?.filter((r) => r.status === tab && match(r))
-  const people = debtors.data?.filter((d) =>
-    plain([d.customer.name, d.customer.phone].join(' ')).includes(text),
-  )
-  // Si lo que buscan está en otra pestaña (por ejemplo, una seña en Pendientes), se avisa.
+  const people =
+    records &&
+    folders(records).filter((f) => matchesSearch(text, f.customer.name, [f.customer.phone]))
+  // Si lo que buscan está en otra pestaña (por ejemplo, una prenda ya saldada), se avisa. Lo pendiente de
+  // las carpetas que se ven no hace falta repetirlo.
   const elsewhere = text
     ? (Object.keys(statusLabel) as (keyof typeof statusLabel)[])
-        .filter((k) => k !== tab)
+        .filter((k) => k !== tab && !(tab === 'FOLDERS' && k === 'PENDING' && people?.length))
         .map((k) => [k, records?.filter((r) => r.status === k && match(r)).length ?? 0] as const)
         .filter(([, n]) => n > 0)
     : []
-  const tabs: [Tab, string][] = [
-    ['DEBTORS', 'Clientas con deuda'],
-    ...Object.entries(statusLabel),
-  ] as [Tab, string][]
+  const tabs: [Tab, string][] = [['FOLDERS', 'Por clienta'], ...Object.entries(statusLabel)] as [
+    Tab,
+    string,
+  ][]
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-4 text-brand-ink">
       <h1 className="page-title">Cuentas y señas</h1>
@@ -425,7 +480,7 @@ export function ReservationsPage() {
           {apiErrorMessage(op.action.error)}
         </p>
       )}
-      {(list.isError || debtors.isError) && (
+      {list.isError && (
         <p className={alertClass}>No se pudieron consultar los registros. Actualizá la pantalla.</p>
       )}
       {customerId !== null ? (
@@ -442,14 +497,14 @@ export function ReservationsPage() {
             type="search"
             aria-label="Buscar"
             placeholder={
-              tab === 'DEBTORS' ? 'Nombre o teléfono' : 'Nombre, teléfono, prenda o número'
+              tab === 'FOLDERS' ? 'Nombre o teléfono' : 'Nombre, teléfono, prenda o número'
             }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          {tab === 'DEBTORS' && (
+          {tab === 'FOLDERS' && (
             <p className="text-sm text-muted">
-              Acá están los fiados. Las señas están en «Pendientes».
+              Una carpeta por clienta con todo lo que le falta pagar, cuentas y señas juntas.
             </p>
           )}
           {elsewhere.length > 0 && (
@@ -467,9 +522,15 @@ export function ReservationsPage() {
               ))}
             </p>
           )}
-          {tab === 'DEBTORS' ? (
+          {tab === 'FOLDERS' ? (
             <>
-              {people?.length === 0 && <p>No hay clientas con deuda.</p>}
+              {people?.length === 0 && (
+                <p>
+                  {text
+                    ? 'Ninguna clienta con ese nombre debe algo.'
+                    : 'No hay clientas con cuentas o señas pendientes.'}
+                </p>
+              )}
               {people?.map((d) => (
                 <button
                   type="button"
@@ -480,11 +541,13 @@ export function ReservationsPage() {
                   <span>
                     <strong>{d.customer.name}</strong>
                     <small className="block text-muted">
-                      {d.count === 1 ? '1 cuenta' : d.count + ' cuentas'} · desde{' '}
-                      {formatDateTime(d.oldest)}
+                      {countText(d)} · desde {formatDateTime(d.oldest)}
                     </small>
                   </span>
-                  <strong className="whitespace-nowrap">{money(d.debt)}</strong>
+                  <span className="text-right">
+                    <small className="block text-muted">Le falta</small>
+                    <strong className="whitespace-nowrap">{money(d.total)}</strong>
+                  </span>
                 </button>
               ))}
             </>
@@ -499,7 +562,7 @@ export function ReservationsPage() {
                     className="justify-self-start text-sm underline"
                     onClick={() => openCustomer(r.customer.id)}
                   >
-                    Ver ficha de {r.customer.name}
+                    Ver todo lo de {r.customer.name}
                   </button>
                 </div>
               ))}

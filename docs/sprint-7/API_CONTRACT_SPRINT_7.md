@@ -34,7 +34,10 @@ Agregado el 23/12/2026. Decisiones al final. Mismo prefijo, mismas banderas y mi
 
 **Pantallas**
 - Nueva venta: si señas está habilitado, arriba de la forma de pago se elige **Venta**, **Seña** o **A cuenta**, como en la demo. En Seña y A cuenta se elige o registra la clienta y el botón dice "Apartar con seña" o "Anotar a cuenta".
-- Cuentas y señas: pestañas **Clientas con deuda**, Pendientes, Saldadas y Canceladas. Desde una deudora se abre su ficha: editar nombre y teléfono, registrar un abono a la deuda y ver sus registros.
+- Cuentas y señas: pestañas **Por clienta**, Pendientes, Saldadas y Canceladas (pedido de la clienta, 24/12/2026; reemplaza «Clientas con deuda», que mostraba solo los fiados).
+  - **Por clienta** es una carpeta por clienta con el total que le falta, sumando cuentas y señas pendientes. La arma el front con `GET /`; `GET /debtors` sigue igual, solo con las cuentas. Lo que está a prueba no suma: todavía no es deuda.
+  - Adentro: el total, cada prenda con su total, lo abonado y lo que falta, lo que tiene a prueba, lo ya cerrado, y sus datos para editar. El abono a la deuda sigue siendo solo de las cuentas; cada seña se cobra en la suya.
+  - El nombre se busca por palabras sueltas, sin acentos y por cómo suena: "karina alamo" o "cari alamo" encuentran a "Carina Álamo". También al elegir la clienta en Nueva venta.
 
 **Fuera de esta parte:** anular un fiado, usar el saldo a favor, importar las deudas del Drive (HU-24) y el historial de caja (HU-28).
 

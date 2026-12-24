@@ -55,7 +55,8 @@ function notFound(): never {
 }
 /**
  * Precio de cada línea. Seña: efectivo sin promo. Cuenta (fiado): tarjeta normal, sin promo ni precios por
- * cantidad (RF-18); una prenda "solo contado" no se anota a cuenta. Con `cashAccount` (ficha de una empleada
+ * cantidad (RF-18); una prenda "solo contado" no va con seña, a cuenta ni a prueba (S4 §8 #41); lo que ya
+ * estaba anotado se cobra, se devuelve o se cancela igual. Con `cashAccount` (ficha de una empleada
  * que paga a precio efectivo) el fiado va al precio efectivo, o a la promo si tiene. A prueba: el precio
  * efectivo o la promo del día, y se guarda también el tarjeta por si después pasa a cuenta (contrato S7).
  */
@@ -82,7 +83,7 @@ async function quote(
   const lines = dto.items.map((i) => {
     const v = rows.find((r) => r.id === i.variantId);
     if (!v || v.stock < i.quantity) stock();
-    if (account && (v.product.cashOnly || !v.product.cardPrice))
+    if (v.product.cashOnly)
       throw cashOnlyError([{ cashOnly: true, productName: v.product.name }])!;
     const unitPrice =
       trial || (account && cashAccount)
@@ -94,7 +95,7 @@ async function quote(
     return {
       ...i,
       unitPrice,
-      cardUnitPrice: trial && !v.product.cashOnly ? v.product.cardPrice : null,
+      cardUnitPrice: trial ? v.product.cardPrice : null,
       label: [v.product.code, v.product.name, v.size.label, v.color]
         .filter(Boolean)
         .join(' · '),

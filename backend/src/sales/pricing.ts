@@ -88,7 +88,7 @@ export function cashOnlyError(
   return new ApiException(
     HttpStatus.BAD_REQUEST,
     'CASH_ONLY_ITEM',
-    `${line.productName} es solo contado: no se vende con crédito ni a cuenta`,
+    `${line.productName} es solo contado: no va con crédito, seña, a cuenta ni a prueba`,
   );
 }
 

@@ -513,7 +513,7 @@ describe('Proveedor y prendas "solo contado" (HU-29)', () => {
 
     it('con crédito, solo o en pago mixto: 400 CASH_ONLY_ITEM y no se guarda nada', async () => {
       const message =
-        'Oferta liquidación es solo contado: no se vende con crédito ni a cuenta';
+        'Oferta liquidación es solo contado: no va con crédito, seña, a cuenta ni a prueba';
       for (const token of [owner, employee]) {
         expectError(
           await sale(token, [
@@ -615,7 +615,7 @@ describe('Proveedor y prendas "solo contado" (HU-29)', () => {
         }),
         400,
         'CASH_ONLY_ITEM',
-        'Oferta liquidación es solo contado: no se vende con crédito ni a cuenta',
+        'Oferta liquidación es solo contado: no va con crédito, seña, a cuenta ni a prueba',
       );
       const res = await post(employee, '/api/sales/preview', {
         items,

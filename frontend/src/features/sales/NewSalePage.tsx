@@ -297,16 +297,22 @@ export function NewSalePage() {
                   key={value}
                   type="button"
                   aria-pressed={mode === value}
+                  disabled={hasCashOnly && value !== 'SALE'}
                   onClick={() => {
                     setMode(value)
                     setNotice(null)
                     setError(null)
                   }}
-                  className={optionClass(mode === value)}
+                  className={cn(optionClass(mode === value), 'disabled:opacity-50')}
                 >
                   {label}
                 </button>
               ))}
+              {hasCashOnly && (
+                <p className="w-full text-sm text-muted">
+                  Hay una prenda solo contado: va como Venta, sin crédito.
+                </p>
+              )}
             </div>
           )}
           {mode !== 'SALE' ? (

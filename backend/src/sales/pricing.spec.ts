@@ -144,7 +144,7 @@ describe('"solo contado" (contrato S4 §3.10.3 y §3.11.1, HU-29)', () => {
       statusCode: 400,
       code: 'CASH_ONLY_ITEM',
       message:
-        'Oferta liquidación es solo contado: no se vende con crédito ni a cuenta',
+        'Oferta liquidación es solo contado: no va con crédito, seña, a cuenta ni a prueba',
     });
   });
 

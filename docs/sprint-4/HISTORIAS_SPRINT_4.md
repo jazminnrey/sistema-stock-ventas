@@ -410,7 +410,7 @@ letra ni encabezado (decididos en los PR #4 a #13).
 importación ya traiga el proveedor. Sale de las respuestas de la clienta del 21/12 (Plan v0.6).
 
 > Como jefa, quiero guardar el proveedor de cada prenda y filtrar el stock por proveedor, para saber a quién
-> volver a comprarle; y marcar ofertas como "solo contado", para que no se vendan con crédito ni a cuenta.
+> volver a comprarle; y marcar ofertas como "solo contado", para que no se vendan con crédito, seña, a cuenta ni a prueba.
 
 **Cambios al modelo (aprobados por jazmin el 21/12/2026):** ver `docs/modelo-de-datos.md`, sección
 "Proveedor y solo contado (HU-29)". **Contrato (aprobado):** [`API_CONTRACT_SPRINT_4.md`](API_CONTRACT_SPRINT_4.md), §3.10 y
@@ -423,7 +423,7 @@ decisiones #23 a #30 (hecho, PR #35), y **§3.11, #32 y #33 (falta)**: solo efec
 - **CA-29.3** La jefa marca una prenda como "solo contado": no tiene precio tarjeta ni recargo.
 - **CA-29.4** Una venta con alguna prenda "solo contado" se paga en efectivo, QR, débito, transferencia o una
   mezcla de ellos (cambio del 23/12, contrato §8 #41). Crédito, solo o en pago mixto, se rechaza (`CASH_ONLY_ITEM`, 400), y la
-  pantalla no lo ofrece. En etapa 2 tampoco se puede vender a cuenta.
+  pantalla no lo ofrece. Tampoco se puede señar, anotar a cuenta ni dar a prueba.
 - **CA-29.5** La jefa configura en cada prenda, si quiere, cuánto se cobra **en total** por llevar 2, 3 o más
   unidades, y puede agregar, cambiar o quitar cantidades. Sin nada cargado, todo sigue como hoy. Las
   empleadas no lo editan: la venta lo aplica sola y muestra el total antes de cobrar.

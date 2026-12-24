@@ -459,7 +459,7 @@ recibir `cost` ni `cardSurchargePct` (RF-19); sí recibe `supplier` y `cashOnly`
 
 | Caso | Status | `code` | Mensaje |
 |---|---|---|---|
-| Crédito con una prenda "solo contado" | 400 | `CASH_ONLY_ITEM` | "{prenda} es solo contado: no se vende con crédito ni a cuenta" (la primera, en el orden de las líneas) |
+| Crédito con una prenda "solo contado" | 400 | `CASH_ONLY_ITEM` | "{prenda} es solo contado: no va con crédito, seña, a cuenta ni a prueba" (la primera, en el orden de las líneas) |
 
 #### 3.10.4 Exportar prendas (cambia §3.6)
 
@@ -476,8 +476,8 @@ CB104-01 lo necesita. Backend y frontend juntos.
 - `POST /sales`: si alguna línea es `cashOnly`, los pagos pueden ser `CASH`, `QR`, `DEBIT` o `TRANSFER`, solos o
   combinados. Con `CREDIT`, aunque sea en una parte, 400 `CASH_ONLY_ITEM` y no se guarda nada.
 - `POST /sales/preview`: sigue como en §3.10.3 (no recibe los medios).
-- Mensaje, en los dos: "{prenda} es solo contado: no se vende con crédito ni a cuenta".
-- La pantalla deshabilita Crédito si hay una prenda solo contado.
+- Mensaje, en los dos: "{prenda} es solo contado: no va con crédito, seña, a cuenta ni a prueba".
+- La pantalla deshabilita Crédito, Seña, A cuenta y A prueba si hay una prenda solo contado.
 
 #### 3.11.2 Precios por cantidad (RF-07, CA-29.5 a CA-29.7)
 
@@ -535,7 +535,7 @@ Mismo formato que el Sprint 1 (§5 de su contrato). Se reusan `VARIANT_NOT_AVAIL
 | `UNASSIGNED_SIZE_NOT_ALLOWED` | 400 | Alta de prenda o variante con el talle "Sin talle" (§3.7) |
 | `SUPPLIER_NAME_TAKEN` | 409 | Alta de un proveedor con un nombre que ya existe (§3.10.1) |
 | `SUPPLIER_NOT_FOUND` | 400 | Prenda con un proveedor inexistente o dado de baja (§3.10.2) |
-| `CASH_ONLY_ITEM` | 400 | Venta o preview con crédito que lleva una prenda "solo contado" (§3.10.3 y §3.11.1) o a cuenta (S7) |
+| `CASH_ONLY_ITEM` | 400 | Venta o preview con crédito que lleva una prenda "solo contado" (§3.10.3 y §3.11.1), o con seña, a cuenta o a prueba (S7) |
 | `DUPLICATE_QUANTITY_PRICE` | 400 | Dos precios para la misma cantidad (§3.11.2) |
 
 ---
@@ -619,7 +619,7 @@ número que `HISTORIAS_SPRINT_4.md`, sección 2. **Excepción:** las #23 a #31, 
 | 38 | HU-16: categorías | Grupo sin equivalencia: la fila se saltea y se lista. Categoría que no está en la app: se crea. `NO IMPORTAR` para el grupo 12 | Los nombres ya los confirmó la clienta. Un grupo olvidado se ve en la prueba y se agrega al archivo |
 | 39 | HU-16: formato del CSV | Separador y montos como dice §3.8, con `csv-parse` | En la planilla hay formatos de moneda distintos y 2 precios escritos como texto ("$9600") |
 | 40 | HU-16: rama y orden | Rama nueva desde `main`: HU-29 ya está (PR #35). Orden: programar HU-16 → §3.11 → carga real | El script no depende de los precios por cantidad; la oferta en el local, sí |
-| 41 | HU-29: medios con "solo contado" | **Pedida por jazmin (23/12).** `CASH`, `QR`, `DEBIT` y `TRANSFER`, solos o combinados, al mismo precio (§3.11.1). Crédito y a cuenta siguen sin aceptarse. Reemplaza la #32 | En el local las ofertas también se pagan con transferencia y débito |
+| 41 | HU-29: medios con "solo contado" | **Pedida por jazmin (23/12).** `CASH`, `QR`, `DEBIT` y `TRANSFER`, solos o combinados, al mismo precio (§3.11.1). Crédito, seña, a cuenta y a prueba no se aceptan; las señas y pruebas ya cargadas se cobran, se devuelven o se cancelan igual. Reemplaza la #32 | En el local las ofertas también se pagan con transferencia y débito |
 
 ---
 

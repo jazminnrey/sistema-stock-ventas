@@ -70,17 +70,18 @@ describe('Señas y abonos', () => {
         code: 'TEST',
         name: 'Prenda',
         category: { create: { name: 'Ficticia' } },
-        cashOnly: true,
         cost: 20,
         cashPrice: 100,
         promoPrice: 60,
+        cardPrice: 135,
+        cardSurchargePct: 35,
         variants: { create: { sizeId: size.id, color: '', stock: 1 } },
       },
       include: { variants: true },
     });
     variantId = product.variants[0].id;
   });
-  it('congela el efectivo sin promo incluso solo contado y no duplica cobros ni stock', async () => {
+  it('congela el efectivo sin promo y no duplica cobros ni stock', async () => {
     const quote = await http()
       .post('/api/reservations/preview')
       .auth(token, { type: 'bearer' })
@@ -118,6 +119,30 @@ describe('Señas y abonos', () => {
       balance: 0,
     });
     await post('reservations/1/cancel', { reason: 'Error' }).expect(400);
+  });
+  it('una prenda solo contado no se seña, pero una seña de antes se cobra o se cancela', async () => {
+    const product = await db.product.findFirstOrThrow();
+    await db.productVariant.update({
+      where: { id: variantId },
+      data: { stock: 3 },
+    });
+    await post('reservations', book()).expect(201);
+    await post('reservations', book()).expect(201);
+    await db.product.update({
+      where: { id: product.id },
+      data: { cashOnly: true, cardPrice: null, cardSurchargePct: null },
+    });
+    const res = await post('reservations', book()).expect(400);
+    expect(res.body.code).toBe('CASH_ONLY_ITEM');
+    expect((await db.productVariant.findFirstOrThrow()).stock).toBe(1);
+    const paid = await post('reservations/1/payments', {
+      payment: { method: 'TRANSFER', amount: 70 },
+    }).expect(201);
+    expect(paid.body.status).toBe('PAID');
+    await post('reservations/2/cancel', { reason: 'Cambio de idea' }).expect(
+      201,
+    );
+    expect((await db.productVariant.findFirstOrThrow()).stock).toBe(2);
   });
   it('al cancelar repone una vez y genera saldo por el total abonado', async () => {
     await post('reservations', book()).expect(201);

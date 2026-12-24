@@ -226,7 +226,7 @@ export function ProductForm({ product, onSaved, onError, onSubmitStart, onCancel
           className="size-5 accent-brand-dark"
           {...form.register('cashOnly')}
         />
-        Solo contado (sin crédito ni a cuenta)
+        Solo contado (sin crédito, seña, a cuenta ni a prueba)
       </label>
 
       <div className="flex flex-wrap gap-3">

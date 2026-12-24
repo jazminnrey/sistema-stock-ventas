@@ -178,6 +178,30 @@ describe('A prueba y precio efectivo de empleadas', () => {
     );
   });
 
+  it('una prenda solo contado no sale a prueba, pero la que ya salió se cobra o se devuelve', async () => {
+    const first = await trial(customerId).expect(201);
+    const second = await trial(customerId, { channel: 'CORDOBA' }).expect(201);
+    await db.product.updateMany({
+      data: { cashOnly: true, cardPrice: null, cardSurchargePct: null },
+    });
+    for (const channel of ['STORE', 'CORDOBA']) {
+      const res = await trial(customerId, { channel }).expect(400);
+      expect(res.body.code).toBe('CASH_ONLY_ITEM');
+    }
+    expect(await stock()).toBe(3);
+    await post(
+      'reservations/' + first.body.id + '/return',
+      {},
+      employee,
+    ).expect(201);
+    await post(
+      'reservations/' + second.body.id + '/payments',
+      { payment: { method: 'TRANSFER', amount: 90 } },
+      employee,
+    ).expect(201);
+    expect(await stock()).toBe(4);
+  });
+
   it('se la queda a cuenta: pasa a fiado a precio tarjeta sin mover el stock otra vez', async () => {
     const res = await trial(customerId).expect(201);
     const account = await post(

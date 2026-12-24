@@ -789,7 +789,7 @@ model ReservationItem {
   variant       ProductVariant @relation(fields: [variantId], references: [id])
   quantity      Int
   unitPrice     Decimal        @map("unit_price") @db.Decimal(12, 2)
-  /// A prueba: precio tarjeta del día en que salió, por si pasa a cuenta. NULL en las "solo contado".
+  /// A prueba: precio tarjeta del día en que salió, por si pasa a cuenta. NULL en las "solo contado" que salieron antes de bloquearlas (S4 §8 #41).
   cardUnitPrice Decimal?       @map("card_unit_price") @db.Decimal(12, 2)
 
   @@unique([reservationId, variantId])

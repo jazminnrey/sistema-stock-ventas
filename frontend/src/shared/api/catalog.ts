@@ -53,7 +53,7 @@ export interface ProductPublic {
   category: Category
   /** `null` = sin proveedor (contrato S4 §3.10.2). */
   supplier: Supplier | null
-  /** "Solo contado": sin precio tarjeta, se paga con efectivo o QR (S4 §3.10.2 y §3.11.1). */
+  /** "Solo contado": sin precio tarjeta, no se vende con crédito (S4 §3.10.2 y §3.11.1). */
   cashOnly: boolean
   cashPrice: number
   /** `null` solo si `cashOnly`. */

@@ -3,7 +3,7 @@
 Alcance aprobado el 23/12/2026, RF-15, 28 a 35 y 38. Ambas usuarias con sesión. El servidor habilita con RESERVATIONS_ENABLED=true y caja habilitada. Prefijo /api/reservations. GET 200, POST 201. Identificadores enteros positivos. Todo POST usa requestId UUID, con las garantías de caja. Dinero decimal exacto de dos lugares, JSON numérico. Fecha de servidor UTC, presentación en Argentina.
 
 - GET /customers?q= busca por nombre o teléfono. POST /customers recibe name y phone obligatorios. Devuelven lista o ficha con id, name y phone.
-- POST /preview recibe items de variantId y quantity. Responde total y detalle por variante. Usar efectivo sin promo ni precio por cantidad. POST raíz suma customerId, total confirmado y primer pago. Reserva y descuenta una sola vez en transacción. Se admiten efectivo, débito, crédito incluso en solo contado, transferencia y QR. Crédito en 1, 3 o 6 cuotas. Ningún recargo sobre la seña. Los pagos requieren amount positivo, method e installments solo en crédito y cashSessionId si hay efectivo.
+- POST /preview recibe items de variantId y quantity. Responde total y detalle por variante. Usar efectivo sin promo ni precio por cantidad. POST raíz suma customerId, total confirmado y primer pago. Reserva y descuenta una sola vez en transacción. Se admiten efectivo, débito, crédito, transferencia y QR. Crédito en 1, 3 o 6 cuotas. Ningún recargo sobre la seña. Los pagos requieren amount positivo, method e installments solo en crédito y cashSessionId si hay efectivo.
 - GET raíz devuelve fichas con id, cliente, tipo RESERVATION o ACCOUNT, descripción, fecha, estado, total, abonado, saldo, abonos con fecha y medio, referencia histórica, venta y saldo a favor cuando correspondan.
 - POST /:id/payments recibe un pago como el inicial. No exceder el saldo. Solo el efectivo crea movimiento del turno. Al completar una seña nueva registrar la venta por el total con los pagos documentados. No volver a mover stock ni caja. El resumen de ventas muestra la venta al completarse, el efectivo del turno solo sus propios cobros.
 - POST /:id/cancel con reason para seña pendiente. Reintegrar variantes reservadas, emitir StoreCredit por lo pagado, diez días hábiles del local desde cancelación según Sprint 5 §4.1. No entregar ni devolver dinero. Una seña ya saldada no se cancela por esta ruta.
@@ -22,7 +22,7 @@ Agregado el 23/12/2026. Decisiones al final. Mismo prefijo, mismas banderas y mi
 - `GET /debtors`: clientas con deuda, de mayor a menor: `[{ customer, debt, count, oldest }]`. `count` es la cantidad de cuentas pendientes y `oldest` la fecha de la más vieja. Incluye las cuentas importadas.
 
 **Venta a cuenta (fiado, RF-30)**
-- `POST /preview` acepta `kind`: `RESERVATION` (por defecto, precio efectivo sin promo) o `ACCOUNT`. Con `ACCOUNT` cada prenda va a **precio tarjeta normal**: sin promo ni precios por cantidad (RF-18). Una prenda "solo contado" responde 400 `CASH_ONLY_ITEM`.
+- `POST /preview` acepta `kind`: `RESERVATION` (por defecto, precio efectivo sin promo) o `ACCOUNT`. Con `ACCOUNT` cada prenda va a **precio tarjeta normal**: sin promo ni precios por cantidad (RF-18). Una prenda "solo contado" responde 400 `CASH_ONLY_ITEM` con cualquier `kind` (S4 §8 #41); lo que ya estaba cargado se cobra, se devuelve o se cancela igual.
 - `POST /` con `kind: "ACCOUNT"`: la clienta se lleva las prendas. El stock baja en la misma transacción con un movimiento `SALE` con motivo "Venta a cuenta #id" y sin venta vinculada. `payment` es **opcional** (entrega del momento) y no puede superar el total. En la seña sigue siendo obligatorio.
 - Al completar el total, la cuenta se registra como venta (`priceList: CARD`) por el total, con todos los abonos como pagos y sin volver a mover stock, igual que la seña. Las ventas del día y del mes la muestran cuando se salda. El efectivo de cada abono entra al turno del día en que se cobra.
 - Una cuenta no se cancela por la API.
@@ -115,7 +115,7 @@ Agregado el 23/12/2026, con lo que explicó la clienta y lo que confirmó Jazmin
 - No se cobra al salir: si viene `payment`, responde 400 "La prenda a prueba se cobra cuando decide quedársela".
 - Para el resto de los tipos, `channel: 'CORDOBA'` responde 400 "Córdoba se carga como venta o a prueba".
 - La prenda queda **apartada**: el stock baja con un movimiento `RESERVATION`, así que nadie más la puede vender. Todavía no figura como vendida.
-- Precio: el efectivo o la promo del día en que salió. Se guarda también el precio tarjeta de ese día (`reservation_items.card_unit_price`; `NULL` en las "solo contado").
+- Precio: el efectivo o la promo del día en que salió. Se guarda también el precio tarjeta de ese día (`reservation_items.card_unit_price`; `NULL` en las "solo contado" que salieron antes de la decisión S4 §8 #41).
 - `POST /reservations/preview` acepta `kind: 'TRIAL'` y un `customerId` opcional.
 - Respuestas: `Entry` suma `channel` y el estado `RETURNED`. `Customer` suma `cashPrice`.
 

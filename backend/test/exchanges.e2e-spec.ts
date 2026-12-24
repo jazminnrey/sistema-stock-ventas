@@ -714,18 +714,20 @@ describe('Cambios y devoluciones (HU-26)', () => {
       );
     });
 
-    it('una "solo contado" se lleva pagando la diferencia con efectivo o QR, no con débito', async () => {
+    it('una "solo contado" se lleva pagando la diferencia con débito, no con crédito', async () => {
       const sale = await sell([[v.remeraM, 1]], 20000);
-      const pay = (method: string) =>
+      const pay = (payment: object) =>
         post(
           '/exchanges',
           confirm(swap(sale, [[v.contadoM, 1]]), {
             amountDue: 5000,
-            payments: [{ method, amount: 5000 }],
+            payments: [{ ...payment, amount: 5000 }],
           }),
         );
-      expect((await pay('DEBIT').expect(400)).body.code).toBe('CASH_ONLY_ITEM');
-      await pay('QR').expect(201);
+      const credit = await pay({ method: 'CREDIT', installments: 1 });
+      expect(credit.status).toBe(400);
+      expect(credit.body.code).toBe('CASH_ONLY_ITEM');
+      await pay({ method: 'DEBIT' }).expect(201);
     });
   });
 

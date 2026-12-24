@@ -7,7 +7,6 @@ import { apiErrorCode, apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import {
-  CASH_ONLY_METHODS,
   creditText,
   METHOD_LABEL,
   sizeAndColor,
@@ -135,14 +134,8 @@ export function NewSalePage() {
     })
   }
 
-  // El preview no recibe los medios: con débito o transferencia ya elegidos y una prenda "solo contado", se
-  // avisa acá para no enterarse recién al confirmar (HU-29, decisión de jazmin). Decide el backend. Con
-  // crédito no hace falta: el preview ya responde CASH_ONLY_ITEM.
-  const cashOnlyLine = cart.find((line) => line.cashOnly)
-  const cashOnlyNotice =
-    cashOnlyLine && !isCredit && rows.some((row) => !CASH_ONLY_METHODS.includes(row.method))
-      ? `${cashOnlyLine.productName} es solo contado: se paga con efectivo o QR`
-      : null
+  // Con crédito y una prenda "solo contado", el aviso lo da el preview (CASH_ONLY_ITEM).
+  const hasCashOnly = cart.some((line) => line.cashOnly)
 
   const priceOf = (variantId: number) =>
     mode === 'SALE' ? preview.data?.items.find((item) => item.variantId === variantId) : undefined
@@ -304,16 +297,22 @@ export function NewSalePage() {
                   key={value}
                   type="button"
                   aria-pressed={mode === value}
+                  disabled={hasCashOnly && value !== 'SALE'}
                   onClick={() => {
                     setMode(value)
                     setNotice(null)
                     setError(null)
                   }}
-                  className={optionClass(mode === value)}
+                  className={cn(optionClass(mode === value), 'disabled:opacity-50')}
                 >
                   {label}
                 </button>
               ))}
+              {hasCashOnly && (
+                <p className="w-full text-sm text-muted">
+                  Hay una prenda solo contado: va como Venta, sin crédito.
+                </p>
+              )}
             </div>
           )}
           {mode !== 'SALE' ? (
@@ -337,13 +336,8 @@ export function NewSalePage() {
                 }}
                 installmentAmount={preview.data?.installmentAmount ?? null}
                 totalCents={totalCents}
-                cashOnly={cashOnlyLine !== undefined}
+                cashOnly={hasCashOnly}
               />
-              {cashOnlyNotice && (
-                <p role="alert" className={alertClass}>
-                  {cashOnlyNotice}
-                </p>
-              )}
 
               <div
                 aria-live="polite"
@@ -392,7 +386,7 @@ export function NewSalePage() {
 
               {/* Si el resumen ya muestra el mismo problema (por ejemplo, otra vendió antes y ya no alcanza),
               no se repite acá. */}
-              {error && !preview.isError && error !== cashOnlyNotice && (
+              {error && !preview.isError && (
                 <p role="alert" className={alertClass}>
                   {error}
                 </p>

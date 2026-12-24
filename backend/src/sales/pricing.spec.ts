@@ -117,11 +117,13 @@ describe('"solo contado" (contrato S4 §3.10.3 y §3.11.1, HU-29)', () => {
     [['CASH'], true],
     [['QR'], true],
     [['CASH', 'QR'], true],
-    [['DEBIT'], false],
+    [['DEBIT'], true],
+    [['TRANSFER'], true],
+    [['CASH', 'DEBIT'], true],
+    [['QR', 'TRANSFER'], true],
     [['CREDIT'], false],
-    [['TRANSFER'], false],
-    [['CASH', 'DEBIT'], false],
-    [['QR', 'TRANSFER'], false],
+    [['CASH', 'CREDIT'], false],
+    [['DEBIT', 'CREDIT'], false],
   ])('CA-29.4: pagar con %j se acepta: %s', (methods, expected) => {
     expect(acceptsCashOnly(methods.map((method) => ({ method })))).toBe(
       expected,
@@ -141,7 +143,8 @@ describe('"solo contado" (contrato S4 §3.10.3 y §3.11.1, HU-29)', () => {
     expect(error?.getResponse()).toEqual({
       statusCode: 400,
       code: 'CASH_ONLY_ITEM',
-      message: 'Oferta liquidación es solo contado: se paga con efectivo o QR',
+      message:
+        'Oferta liquidación es solo contado: no va con crédito, seña, a cuenta ni a prueba',
     });
   });
 

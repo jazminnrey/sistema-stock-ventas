@@ -72,7 +72,7 @@ export function useOperation() {
   })
 }
 export type Kind = 'RESERVATION' | 'ACCOUNT' | 'TRIAL'
-export type Debtor = { customer: Customer; debt: number; count: number; oldest: string }
+/** `debt` es solo lo de las cuentas (fiado): es lo que cobra el abono a la deuda. */
 export type CustomerDetail = Customer & { debt: number; records: Entry[] }
 export type Quote = {
   total: number

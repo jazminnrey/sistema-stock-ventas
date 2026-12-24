@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { apiErrorMessage } from '@/shared/api/client'
 import { money } from '@/shared/lib/format'
+import { matchesSearch } from '@/shared/lib/search'
 import { alertClass, field, primaryButton, secondaryButton } from '@/shared/lib/styles'
 import { Abono } from './Abono'
 import { useQuote, useRecords, type Customer, type Kind } from './api'
@@ -51,9 +52,8 @@ export function BookingPanel({
     )
   })
   const customer = customers.data?.find((c) => c.id === customerId)
-  const text = search.trim().toLowerCase()
   const options = (customers.data ?? []).filter(
-    (c) => c.id === customerId || (c.name + ' ' + (c.phone ?? '')).toLowerCase().includes(text),
+    (c) => c.id === customerId || matchesSearch(search, c.name, [c.phone]),
   )
 
   return (
